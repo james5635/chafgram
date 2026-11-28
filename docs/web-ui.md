@@ -1,27 +1,21 @@
-# Chafgram — Web UI Specification
+# Chafgram — Responsive Web UI Specification
 
-> Complete UI specification for the Chafgram member-facing web app (desktop + tablet).
-> This doc is the single source of truth for **what** each UI component is, **where** it
+> Complete UI specification for the Chafgram member-facing **web** app on every screen.
+> This document is the single source of truth for **what** each UI component is, **where** it
 > appears, and **how** it is built (tokens, markup structure, variants, states).
 >
-> It comprises two parts:
-> 1. **Wireframe** — screen layouts and assembly (§2–§10).
-> 2. **Component spec** — what/where/how for every component type (§11–§14).
+> It has two screen tracks — **desktop / tablet web** (Part II) and **mobile web** (Part III) —
+> over shared foundations (Part I) and a responsive behavior matrix (Part IV). The native
+> mobile app is specified separately in [`mobile-app-ui.md`](mobile-app-ui.md).
 >
-> Grounded in [`design.md`](design.md) (tokens, components, motion, a11y), the reference UI
-> example (`.tmp/web-ui.webp`), [`docs/functional-requirements.md`](functional-requirements.md)
-> (FR), [`docs/business-rules.md`](business-rules.md) (BR), and [`docs/architecture.md`](architecture.md)
-> (API surface).
->
-> Implemented in `frontend/src/` (TanStack Start + Tailwind v4). UI only — no backend
-> connection yet (mock data). Brand is blue (`#2563eb`) per the reference, not lagoon.
->
-> Status: design proposal. Confirm IA, right-rail visibility, and admin scope with the
-> owner before finalising (§15).
+> Grounded in [`design.md`](design.md), FR/BR docs, and [`architecture.md`](architecture.md).
+> Implemented in `frontend/src/` (TanStack Start + Tailwind v4).
 
 ---
 
-## 0. Reference update — 7-screen set
+## Part I — Shared web foundations
+
+### 1. Reference update — 7-screen set
 
 The reference image (`.tmp/web-ui.webp`) was expanded to seven screens. The earlier
 single-feed reference is still accurate for the home feed; everything below is **new or
@@ -42,7 +36,7 @@ screen with `LeftRail` + the `lg:pl-64` content offset, optionally with a right 
 
 ---
 
-## 1. Design tokens (web)
+### 2. Design tokens (web)
 
 All values are CSS custom properties from `design.md` §5 plus brand blue added in
 `frontend/src/styles.css`. Use tokens, never raw hex.
@@ -73,7 +67,7 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 
 ---
 
-## 2. Screen inventory (web)
+### 3. Screen inventory (web)
 
 | Path | Auth | Screen | Primary action |
 |------|------|--------|----------------|
@@ -96,7 +90,130 @@ Roles: `member`, `moderator`, `admin`. One workspace per deployment (BR-1.1).
 
 ---
 
-## 3. Global shell (authenticated screens)
+### 4. States (all screens)
+
+| State | Treatment |
+|-------|-----------|
+| Loading | `sand`/`foam` shimmer skeletons (no spinners; design.md §13 #7) |
+| Action busy | `BusyOverlay` — `aria-hidden`, `absolute inset-0` token surface + spinner + label over a `relative`, `aria-busy` region; content subtree `inert`; controls disabled; permanently mounted `sr-only` `role="status" aria-live="polite"` sibling of the busy root announces the label |
+| Empty | Empty-state pattern: kicker + one line + one action |
+| Error | `.demo-alert` tinted, 1rem radius, path forward (never bare code) |
+| Success | Lagoon/brand tinted confirmation; auto-dismiss toast (proposal, design.md §8) |
+| Skeleton | `sand`/`foam` shimmer |
+
+---
+
+### 5. Component library index (what/where/how)
+
+This section lists every reusable component type used across web screens. Each entry gives **what** it is, **where** it appears, and **how** it is constructed (classes, tokens, variants).
+
+| Component | What | Where | How (key classes/tokens) |
+|-----------|------|-------|--------------------------|
+| Brand chip | Circular brand mark + wordmark | Header, LeftRail, Welcome, Login | `inline-flex items-center gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)]`; dot `h-2 w-2 rounded-full bg-[linear-gradient(90deg,#56c6be,#7ed3bf)]` |
+| Nav link | Rail navigation item | LeftRail | `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition`; active `bg-[var(--brand-light)] text-[var(--brand-dark)] font-semibold`; inactive `text-[var(--sea-ink-soft)] hover:bg-[var(--brand-light)]/50`; badge `ml-auto inline-flex h-5 w-5 ... bg-[var(--brand)] text-white` |
+| Create Post pill | Primary CTA | LeftRail bottom | `w-full flex items-center justify-center gap-2 rounded-full border border-[var(--brand)] bg-[var(--brand)] px-4 py-3 text-sm font-bold text-white transition hover:bg-[var(--brand-dark)] hover:shadow-lg hover:shadow-[var(--brand)]/40` |
+| Search input | Header search | Header | `w-full pl-9 pr-3 py-1.5 rounded-full border border-[var(--line)] bg-white/80 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none transition focus:border-[var(--brand)] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--brand)24%,transparent)]` |
+| Theme toggle | Mode switcher | Settings | `rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)] shadow shadow-[0_8px_22px_rgba(57,91,158,0.08)] transition hover:-translate-y-0.5` |
+| Avatar | Circular profile image | Everywhere | `relative inline-flex shrink-0 items-center justify-center overflow-hidden border border-[var(--line)] rounded-full`; sizes 24/32/40/56; `img h-full w-full object-cover` or a single uppercase name initial on a deterministic `--avatar-tint-*` background (`text-[var(--sea-ink)] font-semibold`) |
+| Island shell | Card container | Every card | `.island-shell`: 1px `--line`, `165deg` `--surface-strong`→`--surface`, `--inset-glint`, soft blue shadow, `blur(4px)`, radius `0.75rem` |
+| Composer | Post creation | Home, Compose | `.island-shell rise-in relative overflow-hidden rounded-xl p-6 sm:p-8`; textarea + chips + blue Post button |
+| Post card | Feed item | Home, Explore, Profile | `.island-shell rounded-xl overflow-hidden border border-[var(--line)] bg-white shadow-sm`; header, body, media, interaction bar, action row, optional comment thread |
+| BusyOverlay | Regional indeterminate-action overlay | Login, Composer, Compose, PostCard, Messages, Notifications | `aria-hidden="true"`; `absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--surface-strong)] backdrop-blur-[2px]`; spinner `h-6 w-6 animate-spin rounded-full border-2 border-[var(--lagoon)] border-t-[var(--brand)] motion-reduce:animate-none`; label `text-sm font-semibold text-[var(--sea-ink)]`; sibling of an `inert` content subtree inside a `relative aria-busy` root; live status is a permanently mounted `sr-only` `role="status" aria-live="polite"` sibling of that root; driven by `useBusy` |
+| ImageLightbox | Full-size image preview with navigation | PostCard | Base UI `Dialog` portal; backdrop `fixed inset-0 z-50 bg-[color-mix(in_oklab,var(--sea-ink)70%,transparent)]`; centered `z-50` popup with `bg-[var(--surface-strong)]`, image `object-contain`, labelled Previous/Next buttons (disabled at bounds), `n / N` live counter, close button; ←/→ and Escape supported |
+| AccountMenu | Signed-in member chip and account popup | LeftRail bottom | `relative` wrapper; trigger is a `<button aria-label="Account menu" aria-expanded>` holding Avatar + name + `@username` + chevron; popup `absolute bottom-full mb-2 z-30 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] p-1`; Settings link + Sign out button only, closes on Escape / outside pointerdown / item activation / route change; Sign out uses `logoutRequest` + `useBusy` |
+| Pill / tag | Small label | RightRail, chips | `.demo-pill`: `inline-flex items-center gap-0.35 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-0.35 py-0.65 text-[0.75rem] font-weight-700 text-[var(--sea-ink-soft)]` |
+| Button primary | Main action | Login, Welcome, Composer | `rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)]` active; disabled variants |
+| Button secondary | Ghost action | Login, Welcome | `rounded-full border border-[var(--line)] bg-transparent px-6 py-3 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)]` |
+| Input | Text entry | Login, Settings | `.demo-input` per §4.2 |
+| Alert | Error/info message | Login | `.demo-alert`: `rounded-lg border ... bg-[rgba(...)] p-3 text-sm` tinted |
+| Empty state | No content | Feed, Explore | kicker + one line + one action; never dead end |
+| Badge | Unread/muted indicator | LeftRail, Messages, Notifications | `inline-flex h-5 w-5 items-center justify-center rounded-full ... text-[0.625rem] font-bold text-white shadow-sm` |
+
+---
+
+### 6. Accessibility (web)
+
+- Contrast ≥ 4.5:1 text; large display ≥ 3:1 (`design.md` §10).
+- Visible focus: 3px `--lagoon` 24% ring on inputs; `:focus-visible` outline on all interactives — never `outline: none` without replacement.
+- Meaningful icons `aria-label`; decorative `aria-hidden`.
+- `lang="en"` on `<html>`; theme toggle announces current mode.
+- All interactives keyboard-navigable; respects `prefers-reduced-motion` (disable `rise-in`, instant state changes only).
+- Touch targets ≥ 44px; color never the only signal (status pills pair tint + text).
+
+---
+
+### 7. Interaction flows (web)
+
+1. **Sign in:** welcome → `/login` → email/username + password → token pair (access in memory, refresh in an HttpOnly cookie) → `/`.
+2. **Create post:** composer → media picker (1..N images \| 1 video) → [Post] → feed insert with `rise-in`.
+3. **Follow:** profile → [Follow] ghost → brand active; follower count derived (BR-2.3, never stored).
+4. **Message:** `/messages` → open conversation → send → history cursor-paginated; unread badge via `last_read_message_id`.
+5. **Moderate:** `/admin/reports` → review → action/dismiss → audit entry (append-only).
+6. **Admin member action:** `/admin/members` → role/suspend/deactivate → audit entry; deactivated can't auth (FR-1.4).
+
+---
+
+### 8. Traceability matrix (web)
+
+| Screen | FR | BR |
+|--------|----|----|
+| Welcome/Login | FR-1.1, FR-1.3 | BR-1.3, BR-1.5 |
+| Home feed | FR-3.1, FR-3.2, FR-3.4, FR-3.7, FR-3.8, FR-5.1, FR-5.3 | BR-2.4, BR-3.1–BR-3.5 |
+| Explore/Watch | FR-3.5, FR-5.3 | BR-5.1, BR-12 #2 |
+| Notifications | FR-7.1, FR-7.2, FR-7.3 | BR-7.1–BR-7.3 |
+| Profile | FR-2.1–FR-2.5 | BR-2.1–BR-2.4 |
+| Messages | FR-6.1–FR-6.6 | BR-6.1–BR-6.6 |
+| Compose | FR-3.1, FR-3.2, FR-5.1, FR-5.2 | BR-3.2, BR-3.3 |
+| Admin | FR-1.4, FR-1.5, FR-9.x, FR-10.x | BR-1.4–BR-1.6, BR-9.x, BR-10.x, BR-11.3 |
+| Settings | FR-1.7, FR-7.3 | design.md §6 |
+
+---
+
+### 9. Implementation mapping (web → frontend/src)
+
+| Spec section | Screen/component | Frontend file |
+|--------------|------------------|---------------|
+| §0/§3 Global shell | AppShell | `src/components/AppShell.tsx` |
+| §3 Global shell | Header | `src/components/Header.tsx` (hidden on `/welcome`, `/login`) |
+| §3 Global shell | LeftRail | `src/components/LeftRail.tsx` (bottom user chip opens AccountMenu) |
+| §3 Global shell | AccountMenu | `src/components/AccountMenu.tsx` (Settings + Sign out popup) |
+| §3 Global shell | RightRail | `src/components/RightRail.tsx` |
+| §0 Explore | Suggested Topics panel | `src/routes/explore.tsx` |
+| §0 Profile | Cover + About/Skills panels | `src/routes/profile.$username.tsx` |
+| §0 Notifications | Tabs + items | `src/routes/notifications.tsx` |
+| §0 Compose | Drag-drop upload area | `src/routes/compose.tsx` |
+| §0 Messages | Two-pane list + thread | `src/routes/messages.tsx` |
+| §4.1 Welcome | Welcome page | `src/routes/welcome.tsx` |
+| §4.2 Login | Login page | `src/routes/login.tsx` |
+| §5.1 Home feed | Home page | `src/routes/index.tsx` |
+| §5.1.1 Post card | Post card | `src/components/PostCard.tsx` |
+| §5.1 Composer | Composer | `src/components/Composer.tsx` |
+| §5 Interaction notes | BusyOverlay (regional action overlay) | `src/components/BusyOverlay.tsx` |
+| §5 Interaction notes | useBusy (busy state + re-entry guard) | `src/hooks/useBusy.ts` |
+| §5.2 Explore / Watch | Explore page | `src/routes/explore.tsx` |
+| §5.3 Notifications | Notifications page | `src/routes/notifications.tsx` |
+| §5.4 Profile | Profile page | `src/routes/profile.\$username.tsx` |
+| §5.5 Messages list | Messages list | `src/routes/messages.tsx` |
+| §5.6 Messages thread | Message thread | `src/routes/messages.\$conversationId.tsx` |
+| §5.7 Create post | Compose page | `src/routes/compose.tsx` |
+| §5.8 Admin | Admin pages | *(not yet implemented — placeholder routes)* |
+| §5.9 Member settings | Settings page | `src/routes/settings.tsx` |
+| §7 Component library | Avatar | `src/components/Avatar.tsx` |
+| §7 Component library | Theme toggle | `src/components/ThemeToggle.tsx` |
+| §7 Component library | Footer | `src/components/Footer.tsx` |
+| §7 Component library | Utilities | `src/lib/utils.ts` |
+| §1 Design tokens | Token definitions | `src/styles.css` |
+| — | Route tree (generated) | `src/routeTree.gen.ts` |
+| — | Root shell | `src/routes/__root.tsx` |
+| — | Router | `src/router.tsx` |
+
+Tests: `src/components/Avatar.test.tsx`, `src/components/BusyOverlay.test.tsx`, `src/components/Composer.test.tsx`, `src/components/PostCard.test.tsx`, `src/hooks/useBusy.test.tsx`, `src/test/setupTests.ts`, `vitest.config.ts`
+
+---
+
+## Part II — Desktop / tablet web
+
+### 10. Global shell (desktop / tablet)
 
 Three-column layout: **left rail / content column / right rail**. Content column is
 `.page-wrap` — `min(1080px, 100% - 2rem)`, centered.
@@ -138,7 +255,7 @@ Three-column layout: **left rail / content column / right rail**. Content column
 
 ---
 
-## 4. Unauthenticated screens
+### 11. Unauthenticated screens — desktop / tablet
 
 ### 4.1 Welcome (`/welcome`)
 
@@ -183,7 +300,7 @@ Traceability: FR-1.3, BR-1.3, BR-1.5, architecture.md §4.1.
 
 ---
 
-## 5. Authenticated screens
+### 12. Authenticated screens — desktop / tablet
 
 **Interaction notes — regional busy overlays.** Explicit user mutations (login in §4.2,
 home and `/compose` composers, post-card like/comment, messages send, notifications
@@ -355,138 +472,262 @@ Traceability: FR-1.7, FR-7.3, design.md §6.
 
 ---
 
-## 6. States (all screens)
+## Part III — Mobile web
 
-| State | Treatment |
-|-------|-----------|
-| Loading | `sand`/`foam` shimmer skeletons (no spinners; design.md §13 #7) |
-| Action busy | `BusyOverlay` — `aria-hidden`, `absolute inset-0` token surface + spinner + label over a `relative`, `aria-busy` region; content subtree `inert`; controls disabled; permanently mounted `sr-only` `role="status" aria-live="polite"` sibling of the busy root announces the label |
-| Empty | Empty-state pattern: kicker + one line + one action |
-| Error | `.demo-alert` tinted, 1rem radius, path forward (never bare code) |
-| Success | Lagoon/brand tinted confirmation; auto-dismiss toast (proposal, design.md §8) |
-| Skeleton | `sand`/`foam` shimmer |
+The shared foundations in Part I apply to mobile web too; this track states only the
+differences in shell, navigation and screen assembly. A native app is not the same thing —
+see [`mobile-app-ui.md`](mobile-app-ui.md).
+
+### 13. Global shell (mobile web)
+
+Single column, full viewport height, safe-area insets (notch / home indicator).
+
+```
+┌───────────────────────────────────────────────┐
+│  Header: [Back ←]  Title / Search  [Notif 🔔] [ⓘ] │  ← header (--header-bg, --line bottom)
+├───────────────────────────────────────────────┤
+│                                               │
+│             <screen content>                  │
+│             single column                     │
+│                                               │
+│                                               │
+├───────────────────────────────────────────────┤
+│  Home  Explore   [ + ]   Messages   Profile   │  ← bottom tab bar (fixed, 44px+)
+└───────────────────────────────────────────────┘
+```
+
+**Header:** left back/chevron (or brand chip + wordmark on home), center title or search,
+right notification bell with unread badge (FR-7.2) + theme/overflow. Background
+`--header-bg` with backdrop-blur, hairline `--line` bottom.
+
+**Bottom tab bar** (fixed, five destinations, 44px+ touch targets):
+- `Home` (house), `Explore` (compass), `+` create (center, elevated brand FAB),
+  `Messages` (speech bubble, unread badge FR-6.4), `Profile` (person).
+- Active tab: `--brand` icon + label; inactive: `--sea-ink-soft`.
+- Center `+` FAB: rounded-full brand fill, `--brand-dark` text, opens `/compose` bottom
+  sheet (full-screen or bottom sheet).
+- Bottom-safe-area: respects mobile safe areas (notch / home indicator) as in the
+  reference frames.
+
+**Tablet (641–1023px):** same single-column pattern but wider content; may expose the web
+left rail or keep bottom tabs — confirm IA with owner (product.md Q1; design.md §13 #1).
 
 ---
 
-## 7. Component library index (what/where/how)
+### 14. Unauthenticated screens — mobile web
 
-This section lists every reusable component type used across web screens. Each entry gives **what** it is, **where** it appears, and **how** it is constructed (classes, tokens, variants).
+### 4.1 Welcome (`/welcome`)
+
+Single column, full viewport height, safe-area insets. Centered. Matches reference frame 1.
+
+**Components (what/where/how):**
+| Component | Where | How |
+|-----------|-------|-----|
+| Brand chip + wordmark | Top center | inline-flex items-center gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)] shadow; dot `h-2 w-2 rounded-full bg-[linear-gradient(90deg,#56c6be,#7ed3bf)]`; wordmark `font-bold tracking-tight` |
+| Kicker "Private social for your company" | Below brand | `island-kicker` |
+| h1 "Connect. Share. Belong." | Below kicker | `display-title` (Fraunces), `text-4xl font-bold text-[var(--sea-ink)] leading-[1.02] sm:text-6xl` |
+| Lead paragraph | Below h1 | `max-w-lg text-base leading-8 text-[var(--sea-ink-soft)] sm:text-lg`, `m-0` |
+| Illustration | Below lead | `relative h-64 sm:h-80 rounded-xl overflow-hidden border border-[var(--line)] bg-[color-mix(in_oklab,var(--surface-strong)80%,white_20%)]` with radial-gradient overlay + centered speech-bubble glyph |
+| [Sign in] | Primary CTA | `flex-1 rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)] transition hover:bg-[color-mix(in_oklab,var(--brand)30%,var(--surface-strong))] sm:flex-none sm:w-48` → `/login` |
+| [Contact your admin] | Secondary | `flex-1 rounded-full border border-[var(--line)] bg-transparent px-6 py-3 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] sm:flex-none sm:w-48` → `/welcome` |
+| Footer note | Bottom | `text-[0.75rem] text-[var(--sea-ink-soft)]`: "New to Chafgram? Your admin creates your account via invite. Signup is invite-only by default." |
+
+**Flow:** [Sign in] → `/login`. [Contact your admin] → info alert: signup is `invite_only` by default (BR-1.5); accepts at `POST /api/v1/invites/accept`. No public "Create account" unless `signup_mode=open`.
+
+Traceability: FR-1.1, FR-1.3, BR-1.3, BR-1.5.
+
+### 4.2 Login (`/login`)
+
+Single column, full viewport height, safe-area insets. No bottom tab bar (unauthenticated).
+
+**Components (what/where/how):**
+| Component | Where | How |
+|-----------|-------|-----|
+| Header | Top | `[Back ←]` left, `[Theme ⓘ]` right; minimal |
+| Kicker "Sign in" | Card top | `island-kicker` |
+| h1 "Welcome back" | Below kicker | `display-title` (Fraunces) |
+| Email/username input | Below heading | `.demo-input`: `w-full border border-[var(--line)] rounded-full bg-[color-mix(in_oklab,var(--surface-strong)88%,white_12%)] text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none transition focus:border-[color-mix(in_oklab,var(--brand)58%,var(--line))] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--brand)24%,transparent)]` |
+| Password input | Below email | Same `.demo-input`, `type="password"` |
+| [Continue] | Below inputs | `w-full rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)] transition disabled:opacity-55 disabled:transform-none hover:!bg-[color-mix(in_oklab,var(--brand)30%,var(--surface-strong))]` |
+| "Don't have an account? Contact your admin" | Below inputs | `mb-3 text-sm text-[var(--sea-ink-soft)]` + `font-semibold` "Contact your admin" |
+| [← Back to welcome] | Link | `text-sm font-semibold text-[var(--brand-dark)] no-underline transition hover:text-[var(--brand)]` → `/welcome` |
+| `.demo-alert` | Error state | tinted red, never a bare code — always a path forward |
+| [Need help?] | Footer area | link |
+
+**Flow:** email/username + password → [Continue] → BFF `loginRequest` → access token in browser memory + HttpOnly `chafgram_refresh` cookie → redirect `/`. A failed refresh clears the token and returns to `/login`.
+
+Traceability: FR-1.3, BR-1.3, BR-1.5, architecture.md §4.1.
+
+---
+
+### 15. Authenticated screens — mobile web
+
+### 5.1 Home feed (`/`) — default landing
+
+Single column, `rise-in` entrance staggered ~90ms per post (`design.md` §9).
+
+**Components (what/where/how):**
+| Component | Where | How |
+|-----------|-------|-----|
+| Story row | Top, horizontal scroll | `flex gap-2 overflow-x-auto pb-2 mb-6 no-scrollbar`: [+] Create Story chip (outlined, `--line` border) + story avatars circular 56px with `--line` ring, status ring when unwatched |
+| Composer | Below story row | `.island-shell`: avatar + "What's on your mind?" (Manrope lead) + chips [Photo][Video][Feeling][Poll] + primary [Post] button at right (rounded-full brand) |
+| Post cards | Full-width, `.island-shell`, `--line` hairline separators | avatar 32px · name · `2h ago` · more `···`; body text (optional for media-only, FR-3.1; 5,000 char cap, BR-3.3); media (image or exactly 1 video, BR-3.2); placeholder tonal blue/sand gradient + glyph; reaction row `👍❤️ 248` · `💬 72` · share · bookmark; secondary actions [Like] [Comment] [Share] [Save] |
+| Edited marker | Post body | `edited` shown (FR-3.2) |
+| Tombstone | Post | Invisible everywhere (BR-3.1) |
+| Deactivated/suspended | Profile | "Deactivated member" / suspended badge (BR-2.4) |
+
+**States:** loading → `sand`/`foam` shimmer skeletons; empty → empty-state pattern; error → `.demo-alert`.
+
+Traceability: FR-3.1, FR-3.2, FR-3.4, FR-3.7, FR-3.8, FR-5.1, FR-5.3, BR-2.4, BR-3.1–BR-3.5.
+
+### 5.2 Explore / Watch (`/explore`)
+
+Matches reference frame 3:
+
+| Component | Where | How |
+|-----------|-------|-----|
+| Header "Explore" + search | Top | h1 + search icon |
+| Tab pills | Below header | chip tokens: `For You` (active, brand fill) | `Following` | `Trending` | `Nearby` |
+| Content grid | Below tabs | 2 columns on mobile; short-video cards (`duration_ms ≤ 60000`, FR-5.3 / BR-5.1) plus photo posts |
+| Card | Each item | `.island-shell`, media, title overlay ("Better Together", "Good Morning"), heart count (12.5K / 24.1K / 11.3K / 15.6K), hover lift |
+
+Traceability: FR-3.5 (discover feed — proposal), FR-5.3, BR-5.1, BR-12 #2.
+
+### 5.3 Notifications (`/notifications`)
+
+List, newest first (FR-7.2), unread count + mark one/all read.
+
+Each item: actor avatar · action text ("liked your post", "commented on your post", "replied to your comment", "mentioned you", "sent you a message", "started following you") · target preview · timestamp · read indicator (bold / unread dot).
+
+Types per FR-7.1. In-app only (BR-7.1 — no email/push). Per-type mute preferences (FR-7.3).
+
+Traceability: FR-7.1, FR-7.2, FR-7.3, BR-7.1–BR-7.3.
+
+### 5.4 Profile (`/profile`)
+
+Matches reference frame 4:
+
+| Component | Where | How |
+|-----------|-------|-----|
+| Header avatar | Top | 56px · name "Rojame" · `@rojame` |
+| Stats row | Below avatar | `128 Posts` · `2.4K Followers` · `320 Following` |
+| [Edit Profile] | Stats row | Button (owner only) + share icon |
+| Bio | Below stats | ≤ 160 (FR-2.1): "Software Engineer & Tech Enthusiast 🚀 · Always exploring new things." |
+| Tabs | Below bio | `Posts` | `Replies` | `Media` | `Likes` (active underlined brand) |
+| Body | Below tabs | Grid of own posts per tab |
+
+Deactivated → "Deactivated member"; suspended → visible + suspended badge (BR-2.4). Blocked: mutual-effect hiding (BR-2.2); neither can follow/message (BR-2.1). Follow/unfollow (FR-2.2); block/unblock (FR-2.3); avatar upload via media pipeline (FR-2.4).
+
+Traceability: FR-2.1–FR-2.5, BR-2.1–BR-2.4.
+
+### 5.5 Direct messages — list (`/messages`)
+
+Conversation list (full screen on mobile):
+
+| Component | Where | How |
+|-----------|-------|-----|
+| Header | Top | "Messages" + search/new-conversation icon |
+| List items | Full screen | Avatar/name · last-message preview · unread badge (`last_read_message_id`, FR-6.4) · muted indicator (`muted_until`, FR-6.5) |
+| Tapping | Pushes | To conversation thread |
+
+At most one direct conversation per unordered user pair (BR-6.1). Blocked members cannot message each other (BR-6.2).
+
+Traceability: FR-6.1, FR-6.4, FR-6.5, BR-6.1, BR-6.2.
+
+### 5.6 Direct messages — thread (`/messages/:conversationId`)
+
+| Component | Where | How |
+|-----------|-------|-----|
+| Header | Top | Conversation name + back |
+| Message history | Main | Cursor pagination `(conversation_id, id)` (FR-6.3); sender name + `edited_at` (BR-6.4); media messages via `message_media` (FR-6.6) |
+| Bottom composer | Fixed | Text input + attach image/video |
+
+No per-message read receipts in v1 — conversation-level unread only (BR-6.6). Group conversations: create/title/add/remove, group admin role (FR-6.2); leave/removal (BR-6.3).
+
+Traceability: FR-6.2, FR-6.3, FR-6.4, FR-6.6, BR-6.3–BR-6.6.
+
+### 5.7 Create post (`/compose`) — bottom sheet or full screen
+
+One idea per screen; single primary action [Post].
+
+| Component | Where | How |
+|-----------|-------|-----|
+| Text body | Top | Optional for media-only (FR-3.1); 5,000 char cap (BR-3.3) |
+| Media picker | Below body | [1..N images \| 1 video] — mixed photo+video rejected (BR-3.2) |
+| Toggles | Below picker | [Photo] [Video] [Feeling] [Poll] |
+| Upload progress | Inline | Video upload progress (FR-5.2) |
+| Actions | Bottom | [Cancel] ghost / [Post] brand pill (disabled until valid) |
+
+Traceability: FR-3.1, FR-3.2, FR-5.1, FR-5.2, BR-3.2, BR-3.3.
+
+### 5.8 Admin surfaces (mobile-dense)
+
+Access: `admin` routes enforce `ROLE_ADMIN`; moderator routes `ROLE_MODERATOR|ROLE_ADMIN`
+(architecture.md §10). Auth failures return HTTP 200 + `errors[]` with
+`extensions.classification` — assert on `$.errors`, not status.
+
+On mobile, admin surfaces use the same single-column shell with denser lists (table patterns
+from `design.md` §8, `.demo-table-shell`).
+
+| Sub-screen | Components |
+|------------|------------|
+| Members | `/admin/members`: list/search/filter · avatar · username · role · status · last activity. Role change (only `admin` grants/revokes `admin`, BR-1.4; `moderator` may not change roles). Suspend / deactivate / reactivate (FR-1.4, FR-1.5). |
+| Workspace settings | `/admin/settings`: name, slug, logo, primary color, signup mode (`invite_only` default \| `open`, FR-1.1). Slug/name changes never rewrite member content (BR-1.6). `open` never means internet-public (BR-1.5). |
+| Audit log | `/admin/audit`: filter actor/action/target/date; append-only; moderator-visible only (BR-9.1, BR-9.2, BR-11.3). |
+| Reports queue | `/admin/reports`: list reports (reason: spam\|harassment\|nsfw\|violence\|impersonation\|other); take ownership (`reviewing`), action (`actioned`) or dismiss (`dismissed`); rate limit 1 per member per target per 24h (BR-9.3, proposal). |
+
+Traceability: FR-1.4, FR-1.5, FR-9.1–FR-9.6, FR-10.1–FR-10.5, BR-1.4–BR-1.6, BR-2.4, BR-9.1–BR-9.5, BR-10.1–BR-10.5, BR-11.3.
+
+### 5.9 Member settings (`/settings`)
+
+| Component | Where | How |
+|-----------|-------|-----|
+| Theme toggle | Top | light/dark/auto, persisted `localStorage["theme"]`, `design.md` §6 |
+| Notification preferences | Below theme | Per-type mute (FR-7.3) |
+| Email verification / password reset | Below notifs | Via single-use tokens (FR-1.7, proposal) |
+
+Traceability: FR-1.7, FR-7.3, design.md §6.
+
+---
+
+### 16. Component differences (mobile web)
 
 | Component | What | Where | How (key classes/tokens) |
 |-----------|------|-------|--------------------------|
-| Brand chip | Circular brand mark + wordmark | Header, LeftRail, Welcome, Login | `inline-flex items-center gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)]`; dot `h-2 w-2 rounded-full bg-[linear-gradient(90deg,#56c6be,#7ed3bf)]` |
-| Nav link | Rail navigation item | LeftRail | `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition`; active `bg-[var(--brand-light)] text-[var(--brand-dark)] font-semibold`; inactive `text-[var(--sea-ink-soft)] hover:bg-[var(--brand-light)]/50`; badge `ml-auto inline-flex h-5 w-5 ... bg-[var(--brand)] text-white` |
-| Create Post pill | Primary CTA | LeftRail bottom | `w-full flex items-center justify-center gap-2 rounded-full border border-[var(--brand)] bg-[var(--brand)] px-4 py-3 text-sm font-bold text-white transition hover:bg-[var(--brand-dark)] hover:shadow-lg hover:shadow-[var(--brand)]/40` |
-| Search input | Header search | Header | `w-full pl-9 pr-3 py-1.5 rounded-full border border-[var(--line)] bg-white/80 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none transition focus:border-[var(--brand)] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--brand)24%,transparent)]` |
-| Theme toggle | Mode switcher | Settings | `rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)] shadow shadow-[0_8px_22px_rgba(57,91,158,0.08)] transition hover:-translate-y-0.5` |
-| Avatar | Circular profile image | Everywhere | `relative inline-flex shrink-0 items-center justify-center overflow-hidden border border-[var(--line)] rounded-full`; sizes 24/32/40/56; `img h-full w-full object-cover` or a single uppercase name initial on a deterministic `--avatar-tint-*` background (`text-[var(--sea-ink)] font-semibold`) |
-| Island shell | Card container | Every card | `.island-shell`: 1px `--line`, `165deg` `--surface-strong`→`--surface`, `--inset-glint`, soft blue shadow, `blur(4px)`, radius `0.75rem` |
-| Composer | Post creation | Home, Compose | `.island-shell rise-in relative overflow-hidden rounded-xl p-6 sm:p-8`; textarea + chips + blue Post button |
-| Post card | Feed item | Home, Explore, Profile | `.island-shell rounded-xl overflow-hidden border border-[var(--line)] bg-white shadow-sm`; header, body, media, interaction bar, action row, optional comment thread |
-| BusyOverlay | Regional indeterminate-action overlay | Login, Composer, Compose, PostCard, Messages, Notifications | `aria-hidden="true"`; `absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--surface-strong)] backdrop-blur-[2px]`; spinner `h-6 w-6 animate-spin rounded-full border-2 border-[var(--lagoon)] border-t-[var(--brand)] motion-reduce:animate-none`; label `text-sm font-semibold text-[var(--sea-ink)]`; sibling of an `inert` content subtree inside a `relative aria-busy` root; live status is a permanently mounted `sr-only` `role="status" aria-live="polite"` sibling of that root; driven by `useBusy` |
-| ImageLightbox | Full-size image preview with navigation | PostCard | Base UI `Dialog` portal; backdrop `fixed inset-0 z-50 bg-[color-mix(in_oklab,var(--sea-ink)70%,transparent)]`; centered `z-50` popup with `bg-[var(--surface-strong)]`, image `object-contain`, labelled Previous/Next buttons (disabled at bounds), `n / N` live counter, close button; ←/→ and Escape supported |
-| AccountMenu | Signed-in member chip and account popup | LeftRail bottom | `relative` wrapper; trigger is a `<button aria-label="Account menu" aria-expanded>` holding Avatar + name + `@username` + chevron; popup `absolute bottom-full mb-2 z-30 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] p-1`; Settings link + Sign out button only, closes on Escape / outside pointerdown / item activation / route change; Sign out uses `logoutRequest` + `useBusy` |
-| Pill / tag | Small label | RightRail, chips | `.demo-pill`: `inline-flex items-center gap-0.35 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-0.35 py-0.65 text-[0.75rem] font-weight-700 text-[var(--sea-ink-soft)]` |
-| Button primary | Main action | Login, Welcome, Composer | `rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)]` active; disabled variants |
-| Button secondary | Ghost action | Login, Welcome | `rounded-full border border-[var(--line)] bg-transparent px-6 py-3 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)]` |
-| Input | Text entry | Login, Settings | `.demo-input` per §4.2 |
+| Brand chip | Circular brand mark + wordmark | Header, Welcome, Login | `inline-flex items-center gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)]`; dot `h-2 w-2 rounded-full bg-[linear-gradient(90deg,#56c6be,#7ed3bf)]` |
+| Bottom tab bar | Fixed nav | Every authenticated screen | Fixed bottom, safe-area inset; active `--brand` icon + label; inactive `--sea-ink-soft`; 44px+ targets |
+| Center FAB `+` | Create post | Tab bar center | Rounded-full brand fill, `--brand-dark` text, 44px+ target, opens `/compose` |
+| Header | Top bar | Every screen | `--header-bg` backdrop-blur, hairline `--line` bottom |
+| Tab pills | Segmented control | Explore | Chip tokens; active brand fill |
+| Avatar | Circular profile image | Everywhere | `relative inline-flex shrink-0 items-center justify-center overflow-hidden border border-[var(--line)] rounded-full bg-[color-mix(in_oklab,var(--surface-strong)88%,white_12%)]`; sizes 24/32/40/56 |
+| Island shell | Card container | Every card | `.island-shell`: 1px `--line`, `165deg` `--surface-strong`→`--surface`, `--inset-glint`, two-layer shadow, `blur(4px)`, radius `0.9–1rem` |
+| Composer | Post creation | Home, Compose | `.island-shell`; textarea + chips + brand Post button |
+| Post card | Feed item | Home, Explore, Profile | `.island-shell`; header, body, media, interaction bar, action row |
+| Pill / tag | Small label | Chips, tabs | `.demo-pill`: `inline-flex items-center gap-0.35 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-0.35 py-0.65 text-[0.75rem] font-weight-700 text-[var(--sea-ink-soft)]` |
+| Button primary | Main action | Login, Composer | `rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)]` |
+| Button secondary | Ghost action | Login | `rounded-full border border-[var(--line)] bg-transparent px-6 py-3 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)]` |
+| Input | Text entry | Login | `.demo-input` per §4.2 |
 | Alert | Error/info message | Login | `.demo-alert`: `rounded-lg border ... bg-[rgba(...)] p-3 text-sm` tinted |
 | Empty state | No content | Feed, Explore | kicker + one line + one action; never dead end |
-| Badge | Unread/muted indicator | LeftRail, Messages, Notifications | `inline-flex h-5 w-5 items-center justify-center rounded-full ... text-[0.625rem] font-bold text-white shadow-sm` |
+| Badge | Unread/muted indicator | Tab bar, Messages, Notifications | `inline-flex h-5 w-5 items-center justify-center rounded-full ... text-[0.625rem] font-bold text-white shadow-sm` |
 
 ---
 
-## 8. Responsive behavior
+## Part IV — Responsive behavior
 
-| Breakpoint | Layout |
-|------------|--------|
-| Desktop ≥ 1024px | Three-column shell: left rail / content `.page-wrap` / right rail |
-| Tablet 641–1023px | Left rail collapses to icons or hides behind menu; right rail hidden; content full width |
-| Mobile ≤ 640px | See `mobile-ui.md`; nav wraps to second row; header search may tuck into menu |
+| Width | Track | Shell | Right rail | Notes |
+|-------|-------|-------|------------|-------|
+| Desktop ≥ 1024px | Part II | Three columns (collapsible left rail / content / right rail) | Visible | Full component set |
+| Tablet 641–1023px | Part II, condensed | Left rail icon strip or hidden menu; content full width | Hidden | Tablet IA remains an open question (§17) |
+| Mobile ≤ 640px | Part III | Single column, bottom tab bar + FAB, safe-area insets | Hidden | Touch targets ≥ 44px; see Part III |
 
----
+Shared tokens, states, component semantics, accessibility and flows are in Part I; only
+shell and screen assembly change between tracks. Per-screen differences are listed in
+Part III. Tablet IA (icon rail, hidden menu or bottom tabs) is still to be confirmed.
 
-## 9. Accessibility (web)
+## Part V — Open questions and related links
 
-- Contrast ≥ 4.5:1 text; large display ≥ 3:1 (`design.md` §10).
-- Visible focus: 3px `--lagoon` 24% ring on inputs; `:focus-visible` outline on all interactives — never `outline: none` without replacement.
-- Meaningful icons `aria-label`; decorative `aria-hidden`.
-- `lang="en"` on `<html>`; theme toggle announces current mode.
-- All interactives keyboard-navigable; respects `prefers-reduced-motion` (disable `rise-in`, instant state changes only).
-- Touch targets ≥ 44px; color never the only signal (status pills pair tint + text).
-
----
-
-## 10. Interaction flows (web)
-
-1. **Sign in:** welcome → `/login` → email/username + password → token pair (access in memory, refresh in an HttpOnly cookie) → `/`.
-2. **Create post:** composer → media picker (1..N images \| 1 video) → [Post] → feed insert with `rise-in`.
-3. **Follow:** profile → [Follow] ghost → brand active; follower count derived (BR-2.3, never stored).
-4. **Message:** `/messages` → open conversation → send → history cursor-paginated; unread badge via `last_read_message_id`.
-5. **Moderate:** `/admin/reports` → review → action/dismiss → audit entry (append-only).
-6. **Admin member action:** `/admin/members` → role/suspend/deactivate → audit entry; deactivated can't auth (FR-1.4).
-
----
-
-## 11. Traceability matrix (web)
-
-| Screen | FR | BR |
-|--------|----|----|
-| Welcome/Login | FR-1.1, FR-1.3 | BR-1.3, BR-1.5 |
-| Home feed | FR-3.1, FR-3.2, FR-3.4, FR-3.7, FR-3.8, FR-5.1, FR-5.3 | BR-2.4, BR-3.1–BR-3.5 |
-| Explore/Watch | FR-3.5, FR-5.3 | BR-5.1, BR-12 #2 |
-| Notifications | FR-7.1, FR-7.2, FR-7.3 | BR-7.1–BR-7.3 |
-| Profile | FR-2.1–FR-2.5 | BR-2.1–BR-2.4 |
-| Messages | FR-6.1–FR-6.6 | BR-6.1–BR-6.6 |
-| Compose | FR-3.1, FR-3.2, FR-5.1, FR-5.2 | BR-3.2, BR-3.3 |
-| Admin | FR-1.4, FR-1.5, FR-9.x, FR-10.x | BR-1.4–BR-1.6, BR-9.x, BR-10.x, BR-11.3 |
-| Settings | FR-1.7, FR-7.3 | design.md §6 |
-
----
-
-## 13. Implementation mapping (web → frontend/src)
-
-| Spec section | Screen/component | Frontend file |
-|--------------|------------------|---------------|
-| §0/§3 Global shell | AppShell | `src/components/AppShell.tsx` |
-| §3 Global shell | Header | `src/components/Header.tsx` (hidden on `/welcome`, `/login`) |
-| §3 Global shell | LeftRail | `src/components/LeftRail.tsx` (bottom user chip opens AccountMenu) |
-| §3 Global shell | AccountMenu | `src/components/AccountMenu.tsx` (Settings + Sign out popup) |
-| §3 Global shell | RightRail | `src/components/RightRail.tsx` |
-| §0 Explore | Suggested Topics panel | `src/routes/explore.tsx` |
-| §0 Profile | Cover + About/Skills panels | `src/routes/profile.$username.tsx` |
-| §0 Notifications | Tabs + items | `src/routes/notifications.tsx` |
-| §0 Compose | Drag-drop upload area | `src/routes/compose.tsx` |
-| §0 Messages | Two-pane list + thread | `src/routes/messages.tsx` |
-| §4.1 Welcome | Welcome page | `src/routes/welcome.tsx` |
-| §4.2 Login | Login page | `src/routes/login.tsx` |
-| §5.1 Home feed | Home page | `src/routes/index.tsx` |
-| §5.1.1 Post card | Post card | `src/components/PostCard.tsx` |
-| §5.1 Composer | Composer | `src/components/Composer.tsx` |
-| §5 Interaction notes | BusyOverlay (regional action overlay) | `src/components/BusyOverlay.tsx` |
-| §5 Interaction notes | useBusy (busy state + re-entry guard) | `src/hooks/useBusy.ts` |
-| §5.2 Explore / Watch | Explore page | `src/routes/explore.tsx` |
-| §5.3 Notifications | Notifications page | `src/routes/notifications.tsx` |
-| §5.4 Profile | Profile page | `src/routes/profile.\$username.tsx` |
-| §5.5 Messages list | Messages list | `src/routes/messages.tsx` |
-| §5.6 Messages thread | Message thread | `src/routes/messages.\$conversationId.tsx` |
-| §5.7 Create post | Compose page | `src/routes/compose.tsx` |
-| §5.8 Admin | Admin pages | *(not yet implemented — placeholder routes)* |
-| §5.9 Member settings | Settings page | `src/routes/settings.tsx` |
-| §7 Component library | Avatar | `src/components/Avatar.tsx` |
-| §7 Component library | Theme toggle | `src/components/ThemeToggle.tsx` |
-| §7 Component library | Footer | `src/components/Footer.tsx` |
-| §7 Component library | Utilities | `src/lib/utils.ts` |
-| §1 Design tokens | Token definitions | `src/styles.css` |
-| — | Route tree (generated) | `src/routeTree.gen.ts` |
-| — | Root shell | `src/routes/__root.tsx` |
-| — | Router | `src/router.tsx` |
-
-Tests: `src/components/Avatar.test.tsx`, `src/components/BusyOverlay.test.tsx`, `src/components/Composer.test.tsx`, `src/components/PostCard.test.tsx`, `src/hooks/useBusy.test.tsx`, `src/test/setupTests.ts`, `vitest.config.ts`
-
----
-
-## 14. Open questions (confirm with owner)
+### 17. Open questions (confirm with owner)
 
 1. Final IA: left rail vs top tabs for Feed · Watch · Messages · Notifications — resolved for web (rail) per design.md §13 #1; still open for tablet.
 2. Right rail ("Who to follow"/"Trending") ships in v1 or behind a flag — discover feed on/off default (BR-12 #2).
@@ -498,4 +739,6 @@ Tests: `src/components/Avatar.test.tsx`, `src/components/BusyOverlay.test.tsx`, 
 
 ---
 
-*Related:* [`mobile-ui.md`](mobile-ui.md) · [`design.md`](design.md) · [`product.md`](../product.md) · [`docs/functional-requirements.md`](functional-requirements.md) · [`docs/business-rules.md`](business-rules.md) · [`docs/architecture.md`](architecture.md)
+Related: [`mobile-app-ui.md`](mobile-app-ui.md) · [`design.md`](design.md) ·
+[`product.md`](../product.md) · [`functional-requirements.md`](functional-requirements.md) ·
+[`business-rules.md`](business-rules.md) · [`architecture.md`](architecture.md)
