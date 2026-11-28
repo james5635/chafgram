@@ -26,6 +26,7 @@ product.md  Product definition (what/who/why, goals, non-goals)
 design.md   Design system (tokens, components, motion, a11y)
 docs/web-ui.md   Responsive web UI spec (desktop/tablet + mobile web tracks)
 docs/mobile-app-ui.md  Native app UI spec (React Native/Expo, proposal)
+docs/superpowers/  Git-ignored local designs and plans from superpowers skills (not shipped)
 README.md   Human-facing overview and quick start
 .agents/    Agent tooling/skills — tracked in the repo, dev-only, never shipped
 ```
@@ -206,6 +207,11 @@ pnpm run preview           # serve the production build
   - Test utilities: `import org.springframework.mock.web.MockMultipartFile;` → `new MockMultipartFile(...)`
   - All other code: same rule — import, don't FQCN.
   - Avoid `org.springframework.mock.web.MockMultipartFile` inline anywhere.
+- **Superpower skill documents:** when a superpowers skill calls for a design doc or an
+  implementation plan, write the design to `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`
+  and the plan to `docs/superpowers/plans/YYYY-MM-DD-<topic>-plan.md`. This directory is
+  git-ignored on purpose — do not commit these working documents. Shippable product specs
+  still belong in tracked files such as `docs/web-ui.md` and `docs/mobile-app-ui.md`.
 - **Docs-first for direction:** if a change contradicts `product.md`/`design.md`, update
   the doc in the same change or flag it — don't fork the truth in code.
 
