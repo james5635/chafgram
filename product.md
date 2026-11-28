@@ -15,6 +15,8 @@ leaving the organization's control or touching the public social web.
 
 - **License:** MIT
 - **Delivery:** self-hosted / on-premise, run by the company itself (not a hosted SaaS)
+- **Clients:** responsive web is the v1 client. Native companions are opt-in per company,
+  connect only to that company's instance, and are never internet-public.
 - **Model:** open source — any company can download, deploy, and run Chafgram
 - **Audience:** companies and their employees (B2B, sold/adopted via the organization, not
   as a consumer app)
@@ -169,7 +171,8 @@ These change what gets built and must be answered by the owner:
 6. **Data export** — member data export (GDPR-style) for the company's own obligations.
 7. **Release & support model** — release cadence, upgrade guarantees, security disclosure
    process for an MIT project.
-8. **Mobile** — responsive web only, PWA, or native companions?
+8. **Mobile** — resolved: responsive web for v1; optional native companions proposed in
+   [`docs/mobile-app-ui.md`](docs/mobile-app-ui.md) (React Native / Expo), opt-in per company.
 9. **Naming of the unit of deployment** — "workspace", "instance", or "org" in UI copy and
    docs.
 10. **The `.agents/` skills folder** currently in the repo is a local toolchain, not part

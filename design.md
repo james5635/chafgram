@@ -7,7 +7,8 @@
 >
 > **Status & related docs.** This is the *system* (tokens, principles, components). The
 > screen-by-screen contracts — wireframes plus what/where/how for every control — live in
-> [`docs/web-ui.md`](docs/web-ui.md) and [`docs/mobile-ui.md`](docs/mobile-ui.md). Where this
+> [`docs/web-ui.md`](docs/web-ui.md) (responsive web: desktop, tablet and mobile screens) and
+> [`docs/mobile-app-ui.md`](docs/mobile-app-ui.md) (future native app proposal). Where this
 > doc names a concrete value, that value is the one currently in `frontend/src/styles.css`;
 > proposals are marked *(proposal)*. Member surfaces are implemented; admin surfaces are
 > still mocked.
@@ -58,8 +59,8 @@ harbor, not a public square* — with brand blue as the signal of "you can act h
 - Errors say what happened and what to do next; never a bare code without a path forward.
 - Empty states invite action ("Nothing here yet — be the first to post") rather than
   apologizing.
-- UI copy for the shipped screens is enumerated in [`docs/web-ui.md`](docs/web-ui.md) §4–§5
-  and [`docs/mobile-ui.md`](docs/mobile-ui.md) §4–§5.
+- UI copy for the shipped screens is enumerated in [`docs/web-ui.md`](docs/web-ui.md)
+  Parts II–III (§11–§12 desktop/tablet, §14–§15 mobile web).
 
 ## 4. Typography
 
@@ -185,7 +186,9 @@ use blue for static text or decoration.
 - **Right rail:** Who to follow · Trending · Join card. Hidden below `lg` so the feed stays
   readable on tablet.
 - **Mobile shell:** single column with a fixed bottom tab bar (Home · Explore · `+` ·
-  Messages · Profile), 44px+ targets and safe-area insets. See `docs/mobile-ui.md` §3.
+  Messages · Profile), 44px+ targets and safe-area insets. This is the **mobile web** shell —
+  see [`docs/web-ui.md`](docs/web-ui.md) Part III; the native app shell is proposed in
+  [`docs/mobile-app-ui.md`](docs/mobile-app-ui.md) §3.
 - **Shells:** `.island-shell` — 1px `--line` border, `165deg` gradient from
   `--surface-strong` to `--surface`, inner `--inset-glint` top highlight, two-layer soft
   blue shadow, `blur(4px)`. Corner radii: screen shells `0.75rem`; nested cards `0.75rem`.
@@ -217,8 +220,8 @@ use blue for static text or decoration.
 | Empty state | kicker + one line of guidance + one action; never a dead end |
 | Toast *(proposal)* | bottom-center, `surface-strong`, `--line` border, auto-dismiss 4s |
 
-Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) §7 and
-[`docs/mobile-ui.md`](docs/mobile-ui.md) §6.
+Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) Part I §5 for web and
+[`docs/mobile-app-ui.md`](docs/mobile-app-ui.md) §7 for the native equivalent.
 
 ## 9. Motion
 
@@ -318,7 +321,7 @@ backend connection). It follows this system as follows:
 8. **What stays:** the token set, the flat canvas, `island-shell`, `rise-in`, theme toggle,
    Fraunces/Manrope pairing — these are the brand.
 
-Screen contracts: [`docs/web-ui.md`](docs/web-ui.md) and [`docs/mobile-ui.md`](docs/mobile-ui.md).
+Screen contracts: [`docs/web-ui.md`](docs/web-ui.md) and [`docs/mobile-app-ui.md`](docs/mobile-app-ui.md).
 
 ## 14. Open questions
 
@@ -338,4 +341,4 @@ Screen contracts: [`docs/web-ui.md`](docs/web-ui.md) and [`docs/mobile-ui.md`](d
 ---
 
 *Related:* [`product.md`](product.md) · [`docs/web-ui.md`](docs/web-ui.md) ·
-[`docs/mobile-ui.md`](docs/mobile-ui.md) · [`docs/architecture.md`](docs/architecture.md)
+[`docs/mobile-app-ui.md`](docs/mobile-app-ui.md) · [`docs/architecture.md`](docs/architecture.md)

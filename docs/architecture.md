@@ -27,6 +27,7 @@
 ┌────────────────────────── company infrastructure ──────────────────────────┐
 │                                                                           │
 │   browser / PWA ── HTTPS ──▶ ┌────────────────────────┐                  │
+│   native app (proposal) ─────▶ backend GraphQL/REST (bearer, direct)    │
 │                              │ frontend (TanStack     │                  │
 │                              │  Start, SSR, :3000)    │                  │
 │                              └───────────┬────────────┘                  │
@@ -371,7 +372,16 @@ upload (REST multipart)            in-app async pipeline
 
 Multi-tenant; microservices; Kafka/queue-first architecture; mandatory Kubernetes;
 `node_modules` on servers (build in CI); external SaaS dependencies in the request
-path; read replicas and sharding; mobile native apps (responsive web/PWA only).
+path; read replicas and sharding; a native app in v1 (proposed separately in
+[`docs/mobile-app-ui.md`](mobile-app-ui.md)).
+
+## 11a. Native clients *(proposal)*
+
+Native companions are opt-in per company and connect directly to the same GraphQL + REST
+API with a bearer token held in platform secure storage. The browser BFF and its
+HttpOnly refresh cookie remain browser-only; the current cookie-oriented `/refresh`
+endpoint may need a native-friendly contract before implementation. Push notifications
+stay out of v1 (`BR-7.1`). UI contract: [`docs/mobile-app-ui.md`](mobile-app-ui.md).
 
 ## 12. Open decisions (block specific modules)
 
