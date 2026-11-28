@@ -251,7 +251,7 @@ Three-column layout: **left rail / content column / right rail**. Content column
 
 **Right rail** (`RightRail` component): `w-80`, hidden below `lg` breakpoint. "Who to follow" (kicker + member list + "See all →"), "Trending" (numbered list + external arrows), "Join Chafgram Today" card (kicker + line + blue "Sign Up" pill). **Note:** private/invite-only default (BR-1.5) — copy confirmed with owner.
 
-**Responsive:** Desktop ≥ 1024px: three columns. Tablet 641–1023px: left rail collapses to icons or hides behind menu; right rail hidden; content full width. Mobile ≤ 640px: see `mobile-ui.md`.
+**Responsive:** Desktop ≥ 1024px: three columns. Tablet 641–1023px: left rail collapses to icons or hides behind menu; right rail hidden; content full width. Mobile ≤ 640px: see Part III of this document.
 
 ---
 

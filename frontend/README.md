@@ -17,8 +17,9 @@ pnpm run preview   # serve the production build
 pnpm run test      # Vitest + React Testing Library
 ```
 
-See `docs/web-ui.md` and `docs/mobile-ui.md` for the complete UI specification (wireframes
-plus what/where/how for every component), and `design.md` for tokens and motion.
+See `docs/web-ui.md` for the responsive web specification (desktop/tablet and mobile web
+tracks, with wireframes plus what/where/how for every component), `docs/mobile-app-ui.md`
+for the future native app proposal, and `design.md` for tokens and motion.
 
 ## Routes
 
