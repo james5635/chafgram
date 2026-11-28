@@ -124,7 +124,7 @@ This section lists every reusable component type used across web screens. Each e
 | Pill / tag | Small label | RightRail, chips | `.demo-pill`: `inline-flex items-center gap-0.35 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-0.35 py-0.65 text-[0.75rem] font-weight-700 text-[var(--sea-ink-soft)]` |
 | Button primary | Main action | Login, Welcome, Composer | `rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)]` active; disabled variants |
 | Button secondary | Ghost action | Login, Welcome | `rounded-full border border-[var(--line)] bg-transparent px-6 py-3 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)]` |
-| Input | Text entry | Login, Settings | `.demo-input` per §4.2 |
+| Input | Text entry | Login, Settings | `.demo-input` per the Login screens in Parts II/III |
 | Alert | Error/info message | Login | `.demo-alert`: `rounded-lg border ... bg-[rgba(...)] p-3 text-sm` tinted |
 | Empty state | No content | Feed, Explore | kicker + one line + one action; never dead end |
 | Badge | Unread/muted indicator | LeftRail, Messages, Notifications | `inline-flex h-5 w-5 items-center justify-center rounded-full ... text-[0.625rem] font-bold text-white shadow-sm` |
@@ -173,36 +173,36 @@ This section lists every reusable component type used across web screens. Each e
 
 | Spec section | Screen/component | Frontend file |
 |--------------|------------------|---------------|
-| §0/§3 Global shell | AppShell | `src/components/AppShell.tsx` |
-| §3 Global shell | Header | `src/components/Header.tsx` (hidden on `/welcome`, `/login`) |
-| §3 Global shell | LeftRail | `src/components/LeftRail.tsx` (bottom user chip opens AccountMenu) |
-| §3 Global shell | AccountMenu | `src/components/AccountMenu.tsx` (Settings + Sign out popup) |
-| §3 Global shell | RightRail | `src/components/RightRail.tsx` |
-| §0 Explore | Suggested Topics panel | `src/routes/explore.tsx` |
-| §0 Profile | Cover + About/Skills panels | `src/routes/profile.$username.tsx` |
-| §0 Notifications | Tabs + items | `src/routes/notifications.tsx` |
-| §0 Compose | Drag-drop upload area | `src/routes/compose.tsx` |
-| §0 Messages | Two-pane list + thread | `src/routes/messages.tsx` |
-| §4.1 Welcome | Welcome page | `src/routes/welcome.tsx` |
-| §4.2 Login | Login page | `src/routes/login.tsx` |
-| §5.1 Home feed | Home page | `src/routes/index.tsx` |
-| §5.1.1 Post card | Post card | `src/components/PostCard.tsx` |
-| §5.1 Composer | Composer | `src/components/Composer.tsx` |
-| §5 Interaction notes | BusyOverlay (regional action overlay) | `src/components/BusyOverlay.tsx` |
-| §5 Interaction notes | useBusy (busy state + re-entry guard) | `src/hooks/useBusy.ts` |
-| §5.2 Explore / Watch | Explore page | `src/routes/explore.tsx` |
-| §5.3 Notifications | Notifications page | `src/routes/notifications.tsx` |
-| §5.4 Profile | Profile page | `src/routes/profile.\$username.tsx` |
-| §5.5 Messages list | Messages list | `src/routes/messages.tsx` |
-| §5.6 Messages thread | Message thread | `src/routes/messages.\$conversationId.tsx` |
-| §5.7 Create post | Compose page | `src/routes/compose.tsx` |
-| §5.8 Admin | Admin pages | *(not yet implemented — placeholder routes)* |
-| §5.9 Member settings | Settings page | `src/routes/settings.tsx` |
-| §7 Component library | Avatar | `src/components/Avatar.tsx` |
-| §7 Component library | Theme toggle | `src/components/ThemeToggle.tsx` |
-| §7 Component library | Footer | `src/components/Footer.tsx` |
-| §7 Component library | Utilities | `src/lib/utils.ts` |
-| §1 Design tokens | Token definitions | `src/styles.css` |
+| Global shell | AppShell | `src/components/AppShell.tsx` |
+| Global shell | Header | `src/components/Header.tsx` (hidden on `/welcome`, `/login`) |
+| Global shell | LeftRail | `src/components/LeftRail.tsx` (bottom user chip opens AccountMenu) |
+| Global shell | AccountMenu | `src/components/AccountMenu.tsx` (Settings + Sign out popup) |
+| Global shell | RightRail | `src/components/RightRail.tsx` |
+| Explore | Suggested Topics panel | `src/routes/explore.tsx` |
+| Profile | Cover + About/Skills panels | `src/routes/profile.$username.tsx` |
+| Notifications | Tabs + items | `src/routes/notifications.tsx` |
+| Compose | Drag-drop upload area | `src/routes/compose.tsx` |
+| Messages | Two-pane list + thread | `src/routes/messages.tsx` |
+| Welcome | Welcome page | `src/routes/welcome.tsx` |
+| Login | Login page | `src/routes/login.tsx` |
+| Home feed | Home page | `src/routes/index.tsx` |
+| Post card | Post card | `src/components/PostCard.tsx` |
+| Composer | Composer | `src/components/Composer.tsx` |
+| Interaction notes | BusyOverlay (regional action overlay) | `src/components/BusyOverlay.tsx` |
+| Interaction notes | useBusy (busy state + re-entry guard) | `src/hooks/useBusy.ts` |
+| Explore / Watch | Explore page | `src/routes/explore.tsx` |
+| Notifications | Notifications page | `src/routes/notifications.tsx` |
+| Profile | Profile page | `src/routes/profile.\$username.tsx` |
+| Messages list | Messages list | `src/routes/messages.tsx` |
+| Messages thread | Message thread | `src/routes/messages.\$conversationId.tsx` |
+| Create post | Compose page | `src/routes/compose.tsx` |
+| Admin | Admin pages | *(not yet implemented — placeholder routes)* |
+| Member settings | Settings page | `src/routes/settings.tsx` |
+| Component library | Avatar | `src/components/Avatar.tsx` |
+| Component library | Theme toggle | `src/components/ThemeToggle.tsx` |
+| Component library | Footer | `src/components/Footer.tsx` |
+| Component library | Utilities | `src/lib/utils.ts` |
+| Design tokens | Token definitions | `src/styles.css` |
 | — | Route tree (generated) | `src/routeTree.gen.ts` |
 | — | Root shell | `src/routes/__root.tsx` |
 | — | Router | `src/router.tsx` |
@@ -302,10 +302,10 @@ Traceability: FR-1.3, BR-1.3, BR-1.5, architecture.md §4.1.
 
 ### 12. Authenticated screens — desktop / tablet
 
-**Interaction notes — regional busy overlays.** Explicit user mutations (login in §4.2,
+**Interaction notes — regional busy overlays.** Explicit user mutations (login in Parts II/III,
 home and `/compose` composers, post-card like/comment, messages send, notifications
 mark-all-read) wrap their control region in a `relative` root with `aria-busy={busy}`.
-The content subtree is `inert` while busy, and a `BusyOverlay` child (§7) renders an
+The content subtree is `inert` while busy, and a `BusyOverlay` child (Part I §5) renders an
 `aria-hidden`, `absolute inset-0` token surface with a spinner and an action-specific label
 (e.g. `Signing in…`, `Posting…`, `Saving…`, `Sending…`, `Updating…`). A permanently mounted
 `sr-only` sibling of the busy root carries `role="status" aria-live="polite"` with that label
@@ -326,7 +326,7 @@ never shows an overlay; effect-driven `markRead` is excluded too. See [`design.m
 | Textarea | Below header | `w-full mt-2 text-base text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] no-underline focus:ring-0 resize-none`, `rows={3}` |
 | Chips [Photo][Video][Feeling][Poll] | Action row below textarea | `flex flex-wrap items-center gap-1 sm:gap-2`; icon + label. [Photo] opens a hidden `input[type=file][accept="image/*"][multiple]`, [Video] opens `accept="video/*"`; both upload through the `uploadMedia` BFF server function on [Post] and pass the resulting `mediaIds` and post type to `createPost`. Selected files show removable thumbnails before posting; upload failures appear in a `role="alert"` line. [Feeling] and [Poll] are disabled until implemented |
 | [Post] button | Right of composer | `rounded-full border px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-[var(--brand)]/30`; active `bg-[var(--brand)] hover:bg-[var(--brand-dark)]`; disabled `bg-[color-mix(in_oklab,var(--brand)20%,white_80%)] border-transparent text-[var(--brand-dark)]` disabled:opacity-60 |
-| Post cards | Below composer, `mt-8 space-y-6` | See §5.1.1 |
+| Post cards | Below composer, `mt-8 space-y-6` | See the Post card table below |
 | "End of feed" | Bottom | `h-24 flex items-center justify-center text-[var(--sea-ink-soft)] text-sm` |
 
 ### 5.1.1 Post card (`.island-shell`)
@@ -706,7 +706,7 @@ Traceability: FR-1.7, FR-7.3, design.md §6.
 | Pill / tag | Small label | Chips, tabs | `.demo-pill`: `inline-flex items-center gap-0.35 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-0.35 py-0.65 text-[0.75rem] font-weight-700 text-[var(--sea-ink-soft)]` |
 | Button primary | Main action | Login, Composer | `rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)]` |
 | Button secondary | Ghost action | Login | `rounded-full border border-[var(--line)] bg-transparent px-6 py-3 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)]` |
-| Input | Text entry | Login | `.demo-input` per §4.2 |
+| Input | Text entry | Login | `.demo-input` per the Login screen in Parts II/III |
 | Alert | Error/info message | Login | `.demo-alert`: `rounded-lg border ... bg-[rgba(...)] p-3 text-sm` tinted |
 | Empty state | No content | Feed, Explore | kicker + one line + one action; never dead end |
 | Badge | Unread/muted indicator | Tab bar, Messages, Notifications | `inline-flex h-5 w-5 items-center justify-center rounded-full ... text-[0.625rem] font-bold text-white shadow-sm` |

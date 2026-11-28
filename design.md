@@ -59,8 +59,8 @@ harbor, not a public square* — with brand blue as the signal of "you can act h
 - Errors say what happened and what to do next; never a bare code without a path forward.
 - Empty states invite action ("Nothing here yet — be the first to post") rather than
   apologizing.
-- UI copy for the shipped screens is enumerated in [`docs/web-ui.md`](docs/web-ui.md) §4–§5
-  and [`docs/mobile-app-ui.md`](docs/mobile-app-ui.md) §4–§5.
+- UI copy for the shipped screens is enumerated in [`docs/web-ui.md`](docs/web-ui.md)
+  Parts II–III (§11–§12 desktop/tablet, §14–§15 mobile web).
 
 ## 4. Typography
 
@@ -220,8 +220,7 @@ use blue for static text or decoration.
 | Empty state | kicker + one line of guidance + one action; never a dead end |
 | Toast *(proposal)* | bottom-center, `surface-strong`, `--line` border, auto-dismiss 4s |
 
-Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) §7 and
-[`docs/web-ui.md`](docs/web-ui.md) Part I §5 for web and
+Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) Part I §5 for web and
 [`docs/mobile-app-ui.md`](docs/mobile-app-ui.md) §7 for the native equivalent.
 
 ## 9. Motion
