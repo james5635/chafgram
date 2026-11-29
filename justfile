@@ -117,3 +117,8 @@ start-docker-dev:
 exec-docker-dev:
     docker exec -it chafgram-dev bash
 
+# Remove the dev container and image (safe to run when they do not exist)
+clean-docker-dev:
+    docker rm -f chafgram-dev 2>/dev/null || true
+    docker rmi chafgram-dev 2>/dev/null || true
+
