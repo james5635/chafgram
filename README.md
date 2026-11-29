@@ -294,7 +294,8 @@ mise install
 
 ### docker
 
-read [./scripts/Dockerfile.dev.md](./scripts/Dockerfile.dev.md)
+Run `just build-docker-dev` then `just start-docker-dev` from the repository root.
+See [./scripts/Dockerfile.dev.md](./scripts/Dockerfile.dev.md) for details and alternatives.
 
 ## Contributing
 

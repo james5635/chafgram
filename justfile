@@ -104,3 +104,17 @@ verify: test build
 
 # Remove build artifacts in backend and frontend (not node_modules, not .agents, not sources)
 clean: backend::clean frontend::clean
+
+# Build the systemd-based dev container image from scripts/Dockerfile.dev
+build-docker-dev:
+    cd "{{justfile_directory()}}/scripts" && docker build -t chafgram-dev -f Dockerfile.dev .
+
+# Start the dev container (privileged systemd with a cgroup mount)
+start-docker-dev:
+    docker run -d \
+      --name chafgram-dev \
+      --privileged \
+      -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
+      --cgroupns=host \
+      chafgram-dev
+
