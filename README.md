@@ -278,6 +278,23 @@ curl -fsSL https://mise.run | sh
 # install node, java, pnpm, just
 mise install
 ```
+### ubuntu
+```bash
+# install docker & curl
+sudo apt update
+sudo apt install -y docker.io docker-compose curl
+sudo usermod -aG docker $USER
+newgrp docker
+
+# install mise
+curl -fsSL https://mise.run | sh
+# install node, java, pnpm, just
+mise install
+```
+
+### docker
+
+read [./scripts/Dockerfile.dev.md](./scripts/Dockerfile.dev.md)
 
 ## Contributing
 
