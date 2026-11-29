@@ -1,23 +1,11 @@
 ### Build the Image
 
-From the repository root:
-```sh
-just build-docker-dev
-```
-
-Equivalent raw command (from `scripts/`):
+Build the container image using terminal:
 ```sh
 docker build -t chafgram-dev -f Dockerfile.dev .
 ```
 
 ### Run the Container
-
-From the repository root:
-```sh
-just start-docker-dev
-```
-
-Equivalent raw command:
 ```sh
 docker run -d \
   --name chafgram-dev \

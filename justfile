@@ -109,12 +109,11 @@ clean: backend::clean frontend::clean
 build-docker-dev:
     cd "{{justfile_directory()}}/scripts" && docker build -t chafgram-dev -f Dockerfile.dev .
 
-# Start the dev container (privileged systemd with a cgroup mount)
+# Start the dev container with the sysbox runtime (unprivileged, fully isolated)
 start-docker-dev:
-    docker run -d \
-      --name chafgram-dev \
-      --privileged \
-      -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
-      --cgroupns=host \
-      chafgram-dev
+    docker run -d --name chafgram-dev --runtime=sysbox-runc chafgram-dev
+
+# Open a shell in the running dev container
+exec-docker-dev:
+    docker exec -it chafgram-dev bash
 
