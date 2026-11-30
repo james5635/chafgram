@@ -1,10 +1,10 @@
 import { useMutation, useQuery } from '@apollo/client/react'
 import { createFileRoute } from '@tanstack/react-router'
+import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { gradientPlaceholder } from '@/lib/placeholders'
 import Avatar from '../components/Avatar'
 import AppShell from '../components/AppShell'
-import { BusyOverlay } from '../components/BusyOverlay'
 import { useBusy } from '../hooks/useBusy'
 import {
   MarkNotificationsReadDocument,
@@ -59,26 +59,29 @@ export function Notifications() {
   return (
     <AppShell>
       <div className="page-wrap px-4 pb-8 pt-6">
-        <>
-          <span className="sr-only" role="status" aria-live="polite">{busy ? busyLabel : ''}</span>
-          <div className="relative mb-4 flex items-center justify-between" aria-busy={busy}>
-            <div inert={busy ? true : undefined} className="flex w-full items-center justify-between">
-              <div>
-                <h1 className="m-0 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">Notifications</h1>
-                {unread > 0 && <p className="m-0 mt-1 text-xs text-[var(--sea-ink-soft)]">{unread} unread</p>}
-              </div>
-              <button
-                type="button"
-                onClick={() => void markAllRead()}
-                disabled={unread === 0 || busy}
-                className="rounded-full border border-[var(--line)] bg-white/80 px-3 py-1.5 text-xs font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--brand-light)] disabled:opacity-50"
-              >
-                Mark all as read
-              </button>
-            </div>
-            {busy && <BusyOverlay label={busyLabel} />}
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h1 className="m-0 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">Notifications</h1>
+            {unread > 0 && <p className="m-0 mt-1 text-xs text-[var(--sea-ink-soft)]">{unread} unread</p>}
           </div>
-        </>
+          <button
+            type="button"
+            onClick={() => void markAllRead()}
+            disabled={unread === 0 || busy}
+            aria-busy={busy}
+            aria-label={busy ? 'Updating notifications' : undefined}
+            className="flex items-center gap-2 rounded-full border border-[var(--line)] bg-white/80 px-3 py-1.5 text-xs font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--brand-light)] disabled:opacity-50"
+          >
+            {busy ? (
+              <>
+                <LoaderCircle className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                <span>{busyLabel}</span>
+              </>
+            ) : (
+              'Mark all as read'
+            )}
+          </button>
+        </div>
 
         <div className="flex gap-5 mb-5 border-b border-[var(--line)] overflow-x-auto no-scrollbar">
           {TABS.map((tab, i) => (

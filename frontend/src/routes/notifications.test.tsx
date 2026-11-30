@@ -119,7 +119,7 @@ describe('Notifications screen', () => {
     expect(button).toBeInTheDocument()
   })
 
-  it('shows Updating… while marking all read and ignores a second rapid click', async () => {
+  it('shows an inline spinner while marking all read and ignores a second rapid click', async () => {
     const markAllRequest = vi.fn(() => true)
     const slowMocks = [
       mocks[0],
@@ -141,17 +141,10 @@ describe('Notifications screen', () => {
     fireEvent.click(button)
 
     await waitFor(() => expect(markAllRequest).toHaveBeenCalledTimes(1))
-    const status = screen.getByRole('status')
-    expect(status).toHaveTextContent('Updating…')
-    const region = button.closest('[aria-busy="true"]')
-    expect(region).toHaveClass('relative')
-    expect(region).not.toContainElement(status)
-    expect(status.closest('[aria-busy]')).toBeNull()
-    expect(status.closest('[inert]')).toBeNull()
-    const inertContent = button.closest('[inert]')
-    expect(inertContent).not.toBeNull()
-    expect(inertContent).toContainElement(button)
-    expect(inertContent).not.toContainElement(status)
+    expect(button.querySelector('svg')).toHaveClass('animate-spin')
+    expect(button).toHaveAccessibleName('Updating notifications')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(button.closest('.relative')).toBeNull()
     expect(button).toBeDisabled()
   })
 })

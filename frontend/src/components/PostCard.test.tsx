@@ -638,8 +638,8 @@ describe('PostCard engagement', () => {
   })
 })
 
-describe('PostCard busy overlays', () => {
-  it('blocks a rapid second Like and shows Updating… while the reaction is pending', async () => {
+describe('PostCard optimistic actions', () => {
+  it('updates Like immediately without showing an overlay while the reaction is pending', async () => {
     const { link, calls, release } = gatedLink({
       ReactToPost: {
         reactToPost: {
@@ -658,32 +658,19 @@ describe('PostCard busy overlays', () => {
     const like = screen.getByLabelText('Like')
     fireEvent.click(like)
 
-    const status = await screen.findByRole('status')
-    expect(status).toHaveTextContent('Updating…')
+    expect(screen.getByLabelText('Unlike')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(calls.filter((name) => name === 'ReactToPost')).toHaveLength(1)
-    expect(like).toBeDisabled()
+    expect(screen.queryByText('Updating…')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Unlike')).toBeDisabled()
 
-    const region = like.closest('[aria-busy="true"]')
-    expect(region).not.toBeNull()
-    expect(region).toHaveClass('relative')
-    expect(region).not.toContainElement(status)
-    expect(status.closest('[aria-busy]')).toBeNull()
-    expect(status.closest('[inert]')).toBeNull()
-    const inertSubtree = like.closest('[inert]')
-    expect(inertSubtree).not.toBeNull()
-    expect(inertSubtree).not.toContainElement(status)
-
-    // A second click while the first request is in flight cannot duplicate it.
-    fireEvent.click(like)
     expect(calls.filter((name) => name === 'ReactToPost')).toHaveLength(1)
 
     release()
-    await waitFor(() => expect(screen.getByRole('status')).toBeEmptyDOMElement())
-    expect(region).toHaveAttribute('aria-busy', 'false')
-    expect(like).toBeEnabled()
+    await waitFor(() => expect(screen.getByLabelText('Unlike')).toBeEnabled())
   })
 
-  it('blocks a rapid second comment submit and shows Saving… while pending', async () => {
+  it('adds a comment immediately without showing an overlay while the mutation is pending', async () => {
     const { link, calls, release } = gatedLink({
       CreateComment: {
         createComment: {
@@ -716,24 +703,54 @@ describe('PostCard busy overlays', () => {
     const submit = screen.getByRole('button', { name: 'Post' })
     fireEvent.click(submit)
 
-    const status = await screen.findByRole('status')
-    expect(status).toHaveTextContent('Saving…')
+    expect(await screen.findByText('Looks good')).toBeInTheDocument()
     expect(calls.filter((name) => name === 'CreateComment')).toHaveLength(1)
     expect(submit).toBeDisabled()
     expect(input).toBeDisabled()
-
-    fireEvent.click(submit)
-    expect(calls.filter((name) => name === 'CreateComment')).toHaveLength(1)
+    expect(screen.queryByText('Saving…')).not.toBeInTheDocument()
 
     release()
-    await waitFor(() => expect(screen.getByRole('status')).toBeEmptyDOMElement())
+    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument())
     await waitFor(() =>
       expect(screen.queryByPlaceholderText('Write a comment…')).not.toBeInTheDocument(),
     )
     expect(screen.getByText('Looks good')).toBeInTheDocument()
   })
 
-  it('keeps comment query loading visible without a status overlay', async () => {
+  it('shows the optimistic comment even while the comment query is still loading', async () => {
+    const { link, release } = gatedLink({
+      PostComments: { postComments: [] },
+        CreateComment: {
+          createComment: {
+            __typename: 'Comment',
+            id: 'c3',
+            postId: '1',
+            body: 'Looks good',
+            createdAt: '2026-11-25T11:00:00Z',
+            author,
+            reactionCount: 0,
+            myReaction: null,
+          },
+        },
+    })
+    render(
+      <MockedProvider link={link} mocks={[]}>
+        <PostCard post={post} />
+      </MockedProvider>,
+    )
+
+    fireEvent.click(screen.getByLabelText('Comment'))
+    expect(await screen.findByLabelText('Loading comments')).toBeInTheDocument()
+    fireEvent.change(screen.getByPlaceholderText('Write a comment…'), {
+      target: { value: 'Looks good' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }))
+
+    expect(await screen.findByText('Looks good')).toBeInTheDocument()
+    release()
+  })
+
+  it('shows a skeleton while the comment query is loading', async () => {
     const { link, calls, release } = gatedLink({ PostComments: { postComments: [] } })
     render(
       <MockedProvider link={link} mocks={[]}>
@@ -743,12 +760,13 @@ describe('PostCard busy overlays', () => {
 
     fireEvent.click(screen.getByLabelText('Comment'))
 
-    expect(await screen.findByText('Loading comments…')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(await screen.findByLabelText('Loading comments')).toBeInTheDocument()
+    expect(screen.getByLabelText('Loading comments')).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByRole('status')).toHaveAccessibleName('Loading comments')
     expect(calls.filter((name) => name === 'PostComments')).toHaveLength(1)
 
     release()
-    await waitFor(() => expect(screen.queryByText('Loading comments…')).not.toBeInTheDocument())
-    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    await waitFor(() => expect(screen.queryByLabelText('Loading comments')).not.toBeInTheDocument())
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 })

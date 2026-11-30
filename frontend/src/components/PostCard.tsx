@@ -13,9 +13,7 @@ import {
 } from '@/generated/graphql'
 import type { PostCommentsQuery, ReactToPostMutation } from '@/generated/graphql'
 import { refreshMediaUrl } from '@/lib/media-server'
-import { BusyOverlay } from './BusyOverlay'
 import ImageLightbox from './ImageLightbox'
-import { useBusy } from '../hooks/useBusy'
 import { formatCreatedAt } from '../lib/post-mappers'
 
 type ThreadComment = PostCommentsQuery['postComments'][number]
@@ -36,20 +34,24 @@ interface PostCardProps {
 
 export default function PostCard({ post }: PostCardProps) {
   const postRef = { __typename: 'Post' as const, id: post.id }
-  const isLiked = post.reactions.myReaction === 'LIKE'
-  // Like and comment share one busy region, so they share one re-entry guard.
-  const { busy, run } = useBusy()
-  const [busyLabel, setBusyLabel] = useState('Updating…')
+  const [reaction, setReaction] = useState(post.reactions)
+  const isLiked = reaction.myReaction === 'LIKE'
+  const reactionInFlight = useRef(false)
+  const commentInFlight = useRef(false)
+
+  useEffect(() => {
+    setReaction(post.reactions)
+  }, [post.reactions.count, post.reactions.myReaction])
 
   // reactToPost only upserts/changes a reaction. Removing it is a separate
   // mutation, so the Like button has to choose based on the viewer's reaction.
-  const [reactToPost] = useMutation(ReactToPostDocument, {
+  const [reactToPost, { loading: reacting }] = useMutation(ReactToPostDocument, {
     // The generated mutation type omits __typename, but Apollo needs it to
     // normalize the optimistic ReactionSummary in the cache.
     optimisticResponse: {
       reactToPost: {
         __typename: 'ReactionSummary',
-        count: post.reactions.count + (post.reactions.myReaction ? 0 : 1),
+        count: reaction.count + (reaction.myReaction ? 0 : 1),
         myReaction: 'LIKE',
       },
     } as ReactToPostMutation,
@@ -66,7 +68,7 @@ export default function PostCard({ post }: PostCardProps) {
       })
     },
   })
-  const [unreactToPost] = useMutation(UnreactToPostDocument, {
+  const [unreactToPost, { loading: unreacting }] = useMutation(UnreactToPostDocument, {
     optimisticResponse: { unreactToPost: true },
     update(cache) {
       cache.modify({
@@ -78,25 +80,7 @@ export default function PostCard({ post }: PostCardProps) {
       })
     },
   })
-  const [createComment] = useMutation(CreateCommentDocument, {
-    optimisticResponse: (vars) => ({
-      createComment: {
-        id: `temp-${Date.now()}`,
-        postId: vars.postId,
-        body: vars.body,
-        createdAt: new Date().toISOString(),
-        author: {
-          id: 'me',
-          username: 'me',
-          displayName: 'You',
-          avatarMediaId: null,
-          __typename: 'Member',
-        },
-        reactionCount: 0,
-        myReaction: null,
-        __typename: 'Comment',
-      },
-    }),
+  const [createComment, { loading: creatingComment }] = useMutation(CreateCommentDocument, {
     update(cache, { data }) {
       const comment = data?.createComment
       if (!comment) return
@@ -172,51 +156,73 @@ export default function PostCard({ post }: PostCardProps) {
   )
 
   const handleLike = async () => {
-    setBusyLabel('Updating…')
-    await run(async () => {
-      try {
-        if (isLiked) {
-          await unreactToPost({ variables: { id: post.id } })
-        } else {
-          await reactToPost({ variables: { id: post.id, type: 'LIKE' } })
-        }
-      } catch (error) {
-        console.error('Failed to update reaction:', error)
+    if (reactionInFlight.current) return
+    reactionInFlight.current = true
+    const previous = reaction
+    const next = isLiked
+      ? { count: Math.max(0, reaction.count - 1), myReaction: null }
+      : { count: reaction.count + (reaction.myReaction ? 0 : 1), myReaction: 'LIKE' }
+    setReaction(next)
+    try {
+      if (isLiked) {
+        await unreactToPost({ variables: { id: post.id } })
+      } else {
+        await reactToPost({ variables: { id: post.id, type: 'LIKE' } })
       }
-    })
+    } catch (error) {
+      setReaction(previous)
+      console.error('Failed to update reaction:', error)
+    } finally {
+      reactionInFlight.current = false
+    }
   }
 
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!commentText.trim()) return
-    setBusyLabel('Saving…')
-    await run(async () => {
-      try {
-        const { data } = await createComment({
-          variables: { postId: post.id, body: commentText.trim() },
-        })
-        const created = data?.createComment
-        if (created) {
-          setPostedComments((current) => [
-            ...current,
-            {
-              id: created.id,
-              body: created.body,
-              createdAt: created.createdAt,
-              author: {
-                id: created.author.id,
-                username: created.author.username,
-                displayName: created.author.displayName,
-              },
-            },
-          ])
-        }
-        setCommentText('')
-        setShowCommentInput(false)
-      } catch (error) {
-        console.error('Failed to create comment:', error)
+    if (!commentText.trim() || commentInFlight.current) return
+    commentInFlight.current = true
+    const body = commentText.trim()
+    const optimisticId = `local-${Date.now()}`
+    setPostedComments((current) => [
+      ...current,
+      {
+        id: optimisticId,
+        body,
+        createdAt: new Date().toISOString(),
+        author: { id: 'me', username: 'me', displayName: 'You' },
+      },
+    ])
+    try {
+      const { data } = await createComment({
+        variables: { postId: post.id, body },
+      })
+      const created = data?.createComment
+      if (created) {
+        setPostedComments((current) => current.map((comment) =>
+          comment.id === optimisticId
+            ? {
+                id: created.id,
+                body: created.body,
+                createdAt: created.createdAt,
+                author: {
+                  id: created.author.id,
+                  username: created.author.username,
+                  displayName: created.author.displayName,
+                },
+              }
+            : comment,
+        ))
+      } else {
+        setPostedComments((current) => current.filter((comment) => comment.id !== optimisticId))
       }
-    })
+      setCommentText('')
+      setShowCommentInput(false)
+    } catch (error) {
+      setPostedComments((current) => current.filter((comment) => comment.id !== optimisticId))
+      console.error('Failed to create comment:', error)
+    } finally {
+      commentInFlight.current = false
+    }
   }
 
   return (
@@ -308,118 +314,110 @@ export default function PostCard({ post }: PostCardProps) {
         </div>
       )}
 
-      <>
-        <span className="sr-only" role="status" aria-live="polite">{busy ? busyLabel : ''}</span>
-        <div
-          className="relative px-4 sm:px-5 pt-4 pb-5 sm:pt-0 border-t border-[var(--line)]"
-          aria-busy={busy}
-        >
-          <div inert={busy ? true : undefined}>
-            <div className="flex items-baseline justify-between gap-4 sm:gap-6 mb-3">
-              <div className="flex items-center gap-1 text-sm font-semibold text-[var(--sea-ink)]">
-                <Heart className="h-4 w-4" aria-hidden="true" />
-                <span className="ml-1">{post.reactions.count}</span>
-              </div>
-              <div className="flex items-center gap-4 sm:gap-6">
-                <span className="text-[var(--sea-ink-soft)] text-sm">{post.comments} comments</span>
-                <span className="text-[var(--sea-ink-soft)] text-sm">{post.shares} shares</span>
-              </div>
-            </div>
-  
-            <div className="flex items-center gap-5 sm:gap-8 pt-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                className={`gap-1.5 text-sm font-medium transition hover:text-[var(--brand-dark)] ${isLiked ? 'text-[var(--brand-dark)]' : 'text-[var(--sea-ink-soft)]'}`}
-                onClick={handleLike}
-                aria-label={isLiked ? 'Unlike' : 'Like'}
-                aria-pressed={isLiked}
-                disabled={busy}
-              >
-                <Heart className="h-4 w-4" aria-hidden="true" />
-                {isLiked ? 'Unlike' : 'Like'}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-1.5 text-sm font-medium text-[var(--sea-ink-soft)] transition hover:text-[var(--brand-dark)]"
-                onClick={() => {
-                  setShowComments(true)
-                  setShowCommentInput(true)
-                }}
-                aria-label="Comment"
-                disabled={busy}
-              >
-                <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                Comment
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-1.5 text-sm font-medium text-[var(--sea-ink-soft)] transition hover:text-[var(--brand-dark)]"
-                aria-label="Share"
-                disabled={busy}
-              >
-                <Share2 className="h-4 w-4" aria-hidden="true" />
-                Share
-              </Button>
-              <Button variant="ghost" size="icon" className="ml-auto text-[var(--sea-ink-soft)]" aria-label="Save" disabled={busy}>
-                <Bookmark className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </div>
-  
-            {showComments && (
-              <div className="mt-4 border-t border-[var(--line)] pt-4" aria-label="Comments">
-                {commentsLoading && comments.length === 0 && (
-                  <p className="m-0 text-sm text-[var(--sea-ink-soft)]">Loading comments…</p>
-                )}
-                {!commentsLoading && comments.length === 0 && (
-                  <p className="m-0 text-sm text-[var(--sea-ink-soft)]">No comments yet.</p>
-                )}
-                <ul className="m-0 list-none space-y-3 p-0">
-                  {comments.map((comment) => (
-                    <li key={comment.id} className="flex gap-2">
-                      <Avatar size="sm" aria-label={comment.author.displayName}>
-                        <AvatarFallback name={comment.author.displayName} />
-                      </Avatar>
-                      <div className="min-w-0">
-                        <p className="m-0 text-xs font-semibold text-[var(--sea-ink)]">
-                          {comment.author.displayName}
-                          <span className="ml-2 font-normal text-[var(--sea-ink-soft)]">
-                            {formatCreatedAt(comment.createdAt)}
-                          </span>
-                        </p>
-                        <p className="m-0 text-sm leading-6 text-[var(--sea-ink)]">{comment.body}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-  
-            {showCommentInput && (
-              <form onSubmit={handleCommentSubmit} className="mt-4 flex gap-2">
-                <Input
-                  type="text"
-                  value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
-                  placeholder="Write a comment…"
-                  className="flex-1"
-                  autoFocus
-                  disabled={busy}
-                />
-                <Button type="submit" className="gap-1.5" disabled={busy || !commentText.trim()}>
-                  Post
-                </Button>
-                <Button variant="ghost" size="icon" onClick={() => setShowCommentInput(false)} aria-label="Cancel" disabled={busy}>
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-                </Button>
-              </form>
-            )}
+      <div className="px-4 sm:px-5 pt-4 pb-5 sm:pt-0 border-t border-[var(--line)]">
+        <div className="flex items-baseline justify-between gap-4 sm:gap-6 mb-3">
+          <div className="flex items-center gap-1 text-sm font-semibold text-[var(--sea-ink)]">
+            <Heart className="h-4 w-4" aria-hidden="true" />
+            <span className="ml-1">{reaction.count}</span>
           </div>
-          {busy && <BusyOverlay label={busyLabel} />}
+          <div className="flex items-center gap-4 sm:gap-6">
+            <span className="text-[var(--sea-ink-soft)] text-sm">{post.comments} comments</span>
+            <span className="text-[var(--sea-ink-soft)] text-sm">{post.shares} shares</span>
+          </div>
         </div>
-      </>
+  
+        <div className="flex items-center gap-5 sm:gap-8 pt-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className={`gap-1.5 text-sm font-medium transition hover:text-[var(--brand-dark)] ${isLiked ? 'text-[var(--brand-dark)]' : 'text-[var(--sea-ink-soft)]'}`}
+            onClick={handleLike}
+            aria-label={isLiked ? 'Unlike' : 'Like'}
+            aria-pressed={isLiked}
+            disabled={reacting || unreacting}
+          >
+            <Heart className="h-4 w-4" aria-hidden="true" />
+            {isLiked ? 'Unlike' : 'Like'}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 text-sm font-medium text-[var(--sea-ink-soft)] transition hover:text-[var(--brand-dark)]"
+            onClick={() => {
+              setShowComments(true)
+              setShowCommentInput(true)
+            }}
+            aria-label="Comment"
+          >
+            <MessageSquare className="h-4 w-4" aria-hidden="true" />
+            Comment
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 text-sm font-medium text-[var(--sea-ink-soft)] transition hover:text-[var(--brand-dark)]"
+            aria-label="Share"
+          >
+            <Share2 className="h-4 w-4" aria-hidden="true" />
+            Share
+          </Button>
+          <Button variant="ghost" size="icon" className="ml-auto text-[var(--sea-ink-soft)]" aria-label="Save">
+            <Bookmark className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
+  
+        {showComments && (
+          <div className="mt-4 border-t border-[var(--line)] pt-4" aria-label="Comments">
+            {commentsLoading && comments.length === 0 && (
+              <div role="status" aria-label="Loading comments" aria-busy="true" className="space-y-3">
+                <div aria-hidden="true" className="h-4 w-2/3 animate-pulse rounded bg-[var(--foam)]" />
+                <div aria-hidden="true" className="h-4 w-1/2 animate-pulse rounded bg-[var(--foam)]" />
+              </div>
+            )}
+            {!commentsLoading && comments.length === 0 && (
+              <p className="m-0 text-sm text-[var(--sea-ink-soft)]">No comments yet.</p>
+            )}
+            <ul className="m-0 list-none space-y-3 p-0">
+              {comments.map((comment) => (
+                <li key={comment.id} className="flex gap-2">
+                  <Avatar size="sm" aria-label={comment.author.displayName}>
+                    <AvatarFallback name={comment.author.displayName} />
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="m-0 text-xs font-semibold text-[var(--sea-ink)]">
+                      {comment.author.displayName}
+                      <span className="ml-2 font-normal text-[var(--sea-ink-soft)]">
+                        {formatCreatedAt(comment.createdAt)}
+                      </span>
+                    </p>
+                    <p className="m-0 text-sm leading-6 text-[var(--sea-ink)]">{comment.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {showCommentInput && (
+          <form onSubmit={handleCommentSubmit} className="mt-4 flex gap-2">
+            <Input
+              type="text"
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              placeholder="Write a comment…"
+              className="flex-1"
+              autoFocus
+              disabled={creatingComment}
+            />
+            <Button type="submit" className="gap-1.5" disabled={creatingComment || !commentText.trim()}>
+              Post
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => setShowCommentInput(false)} aria-label="Cancel" disabled={creatingComment}>
+              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            </Button>
+          </form>
+        )}
+      </div>
       <ImageLightbox
         images={lightboxImages}
         initialIndex={lightboxIndex ?? 0}
