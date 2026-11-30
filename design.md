@@ -234,11 +234,19 @@ Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) 
 - **Rules:** no springs/bounce; no parallax; durations ≤ 700ms; everything must respect
   `prefers-reduced-motion: reduce` (disable `rise-in`, keep only instant state changes).
   Infinite motion (spinners, pulsing dots) only for genuinely indeterminate states.
-- **Indeterminate action overlays:** an action with no known duration (login, posting,
-  liking, commenting, sending, mark-all-read) uses a busy overlay — a token
-  (`--surface-strong`) surface with a short `animate-spin` ring, not a skeleton, plus an
-  action-specific label. The spinner uses `motion-reduce:animate-none`. **Content
-  regions keep `sand`/`foam` skeletons** (§13 #7): never use a spinner for data loading.
+- **Loading pattern mapping:** each loading state has one specified UI pattern. Use
+  `sand`/`foam` skeleton screens for feed, search results, profile content, notification lists,
+  conversation/message lists, and comment queries. Use optimistic UI for post like/unlike and
+  comment submission. Use a regional loading overlay for login, post submission from either
+  composer, and sending a message. Use a spinner for Mark all notifications read. Use a
+  progress bar for media upload only when real progress is reported; never guess a percentage.
+  Automatic work such as marking a conversation read gets no loading pattern. Don't layer a
+  second loading pattern onto these same states. See §10 for overlay accessibility details and
+  `docs/web-ui.md` for the screen mapping.
+- **Regional loading overlays:** keep the affected region as small as practical, use a
+  `--surface-strong` surface with a short `animate-spin` ring and action-specific label, and
+  apply `motion-reduce:animate-none`. Do not use overlays for content queries. See §10 for
+  accessibility details.
 
 ## 10. Accessibility
 

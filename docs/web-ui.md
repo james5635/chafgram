@@ -94,8 +94,15 @@ Roles: `member`, `moderator`, `admin`. One workspace per deployment (BR-1.1).
 
 | State | Treatment |
 |-------|-----------|
-| Loading | `sand`/`foam` shimmer skeletons (no spinners; design.md §13 #7) |
-| Action busy | `BusyOverlay` — `aria-hidden`, `absolute inset-0` token surface + spinner + label over a `relative`, `aria-busy` region; content subtree `inert`; controls disabled; permanently mounted `sr-only` `role="status" aria-live="polite"` sibling of the busy root announces the label |
+| Content queries | Skeleton screen for feed, search results, profile content, notification list, conversation list, message history, and comment queries |
+| Like/Unlike | Optimistic UI |
+| Comment submission | Optimistic UI |
+| Login submission | Loading Overlay |
+| Post submission (home Composer or `/compose`) | Loading Overlay |
+| Send message | Loading Overlay |
+| Mark all notifications read | Spinner |
+| Media upload | Progress Bar, only when real progress is available |
+| Automatic mark-as-read | No loading pattern |
 | Empty | Empty-state pattern: kicker + one line + one action |
 | Error | `.demo-alert` tinted, 1rem radius, path forward (never bare code) |
 | Success | Lagoon/brand tinted confirmation; auto-dismiss toast (proposal, design.md §8) |
@@ -118,7 +125,7 @@ This section lists every reusable component type used across web screens. Each e
 | Island shell | Card container | Every card | `.island-shell`: 1px `--line`, `165deg` `--surface-strong`→`--surface`, `--inset-glint`, soft blue shadow, `blur(4px)`, radius `0.75rem` |
 | Composer | Post creation | Home, Compose | `.island-shell rise-in relative overflow-hidden rounded-xl p-6 sm:p-8`; textarea + chips + blue Post button |
 | Post card | Feed item | Home, Explore, Profile | `.island-shell rounded-xl overflow-hidden border border-[var(--line)] bg-white shadow-sm`; header, body, media, interaction bar, action row, optional comment thread |
-| BusyOverlay | Regional indeterminate-action overlay | Login, Composer, Compose, PostCard, Messages, Notifications | `aria-hidden="true"`; `absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--surface-strong)] backdrop-blur-[2px]`; spinner `h-6 w-6 animate-spin rounded-full border-2 border-[var(--lagoon)] border-t-[var(--brand)] motion-reduce:animate-none`; label `text-sm font-semibold text-[var(--sea-ink)]`; sibling of an `inert` content subtree inside a `relative aria-busy` root; live status is a permanently mounted `sr-only` `role="status" aria-live="polite"` sibling of that root; driven by `useBusy` |
+| BusyOverlay | Regional loading overlay | Login, home Composer submission, `/compose` submission, message send | `aria-hidden="true"`; `absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--surface-strong)] backdrop-blur-[2px]`; spinner `h-6 w-6 animate-spin rounded-full border-2 border-[var(--lagoon)] border-t-[var(--brand)] motion-reduce:animate-none`; label `text-sm font-semibold text-[var(--sea-ink)]`; sibling of an `inert` content subtree inside a `relative aria-busy` root; live status is a permanently mounted `sr-only` `role="status" aria-live="polite"` sibling of that root; driven by `useBusy` |
 | ImageLightbox | Full-size image preview with navigation | PostCard | Base UI `Dialog` portal; backdrop `fixed inset-0 z-50 bg-[color-mix(in_oklab,var(--sea-ink)70%,transparent)]`; centered `z-50` popup with `bg-[var(--surface-strong)]`, image `object-contain`, labelled Previous/Next buttons (disabled at bounds), `n / N` live counter, close button; ←/→ and Escape supported |
 | AccountMenu | Signed-in member chip and account popup | LeftRail bottom | `relative` wrapper; trigger is a `<button aria-label="Account menu" aria-expanded>` holding Avatar + name + `@username` + chevron; popup `absolute bottom-full mb-2 z-30 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] p-1`; Settings link + Sign out button only, closes on Escape / outside pointerdown / item activation / route change; Sign out uses `logoutRequest` + `useBusy` |
 | Pill / tag | Small label | RightRail, chips | `.demo-pill`: `inline-flex items-center gap-0.35 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-0.35 py-0.65 text-[0.75rem] font-weight-700 text-[var(--sea-ink-soft)]` |
@@ -187,7 +194,7 @@ This section lists every reusable component type used across web screens. Each e
 | Home feed | Home page | `src/routes/index.tsx` |
 | Post card | Post card | `src/components/PostCard.tsx` |
 | Composer | Composer | `src/components/Composer.tsx` |
-| Interaction notes | BusyOverlay (regional action overlay) | `src/components/BusyOverlay.tsx` |
+| Interaction notes | BusyOverlay (regional loading overlay) | `src/components/BusyOverlay.tsx` |
 | Interaction notes | useBusy (busy state + re-entry guard) | `src/hooks/useBusy.ts` |
 | Explore / Watch | Explore page | `src/routes/explore.tsx` |
 | Notifications | Notifications page | `src/routes/notifications.tsx` |
@@ -298,9 +305,14 @@ Traceability: FR-1.3, BR-1.3, BR-1.5, architecture.md §4.1.
 
 ### 12. Authenticated screens — desktop / tablet
 
-**Interaction notes — regional busy overlays.** Explicit user mutations (login in Parts II/III,
-home and `/compose` composers, post-card like/comment, messages send, notifications
-mark-all-read) wrap their control region in a `relative` root with `aria-busy={busy}`.
+**Interaction notes — loading patterns.** Use one pattern per item as listed in Part I §4:
+content queries use skeleton screens; like/unlike and comment submission use optimistic UI;
+login, post submission, and message sending use a loading overlay; Mark all notifications read
+uses a spinner; media upload uses a progress bar only when real progress is available. The
+conversation `markRead` effect is automatic and gets no loading pattern. Do not combine a
+spinner or overlay with optimistic UI for the same action.
+
+For an overlay, wrap its control region in a `relative` root with `aria-busy={busy}`.
 The content subtree is `inert` while busy, and a `BusyOverlay` child (Part I §5) renders an
 `aria-hidden`, `absolute inset-0` token surface with a spinner and an action-specific label
 (e.g. `Signing in…`, `Posting…`, `Saving…`, `Sending…`, `Updating…`). A permanently mounted
