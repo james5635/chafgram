@@ -274,7 +274,7 @@ newgrp docker
 
 # install mise
 curl -fsSL https://mise.run | sh
-
+eval "$(/root/.local/bin/mise activate)"
 # install node, java, pnpm, just
 mise install
 ```
@@ -288,6 +288,7 @@ newgrp docker
 
 # install mise
 curl -fsSL https://mise.run | sh
+eval "$(/root/.local/bin/mise activate)"
 # install node, java, pnpm, just
 mise install
 ```
