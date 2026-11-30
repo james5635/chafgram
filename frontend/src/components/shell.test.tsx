@@ -69,7 +69,7 @@ describe('LeftRail', () => {
     renderShell(<LeftRail />)
 
     expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeInTheDocument()
-    for (const label of ['Home', 'Explore', 'Messages', 'Notifications', 'Profile']) {
+    for (const label of ['Home', 'Search', 'Explore', 'Messages', 'Notifications', 'Profile']) {
       expect(screen.getByText(label)).toBeInTheDocument()
     }
   })
@@ -83,7 +83,7 @@ describe('LeftRail', () => {
     expect(rail).toHaveClass('w-16')
     expect(rail).not.toHaveClass('w-64')
 
-    for (const label of ['Home', 'Explore', 'Messages', 'Notifications', 'Profile']) {
+    for (const label of ['Home', 'Search', 'Explore', 'Messages', 'Notifications', 'Profile']) {
       const link = screen.getByRole('link', { name: label })
       expect(link).toBeInTheDocument()
       expect(link).not.toHaveTextContent(label)
@@ -92,6 +92,19 @@ describe('LeftRail', () => {
     expect(screen.getByRole('button', { name: 'Create post' })).toBeInTheDocument()
     expect(screen.queryByText('Create Post')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Account menu' })).toBeInTheDocument()
+  })
+
+  it('shows the brand and collapse toggle in the rail', () => {
+    renderShell(<LeftRail />)
+
+    const rail = screen.getByRole('complementary', { name: 'Main navigation' })
+    expect(rail).toHaveClass('top-0')
+    expect(rail).not.toHaveClass('top-14')
+    expect(screen.getByRole('link', { name: 'Chafgram home' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/search')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse navigation' }))
+    expect(screen.getByRole('button', { name: 'Expand navigation' })).toBeInTheDocument()
   })
 
   it('shows unread badges for messages and notifications', () => {
@@ -166,12 +179,13 @@ describe('AppShell', () => {
     )
     const offset = screen.getByTestId('content').parentElement!.parentElement!
 
-    expect(offset).toHaveClass('lg:pl-64')
+    expect(offset).toHaveClass('pl-64', 'pt-6')
+    expect(offset).not.toHaveClass('lg:pl-64')
 
     fireEvent.click(screen.getByRole('button', { name: 'Toggle rail' }))
 
-    expect(offset).toHaveClass('lg:pl-16')
-    expect(offset).not.toHaveClass('lg:pl-64')
+    expect(offset).toHaveClass('pl-16')
+    expect(offset).not.toHaveClass('pl-64')
     expect(container).toBeInTheDocument()
   })
 
