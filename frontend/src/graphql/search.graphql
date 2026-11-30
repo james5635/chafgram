@@ -1,0 +1,9 @@
+query SearchMembers($query: String!, $first: Int = 20) {
+  searchMembers(query: $query, first: $first) {
+    id
+    username
+    displayName
+    bio
+    avatarMediaId
+  }
+}
