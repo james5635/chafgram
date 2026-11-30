@@ -110,8 +110,17 @@ build-docker-dev:
     cd "{{justfile_directory()}}/scripts" && docker build -t chafgram-dev -f Dockerfile.dev .
 
 # Start the dev container with the sysbox runtime (unprivileged, fully isolated)
+# Reuses an existing container: starts it if stopped, no-op if already running.
 start-docker-dev:
-    docker run -d --name chafgram-dev --runtime=sysbox-runc chafgram-dev
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ! docker container inspect chafgram-dev >/dev/null 2>&1; then
+      docker run -d --name chafgram-dev --runtime=sysbox-runc chafgram-dev
+    elif [ "$(docker inspect -f '{{{{.State.Running}}' chafgram-dev)" = "true" ]; then
+      echo "chafgram-dev is already running"
+    else
+      docker start chafgram-dev
+    fi
 
 # Open a shell in the running dev container
 exec-docker-dev:
