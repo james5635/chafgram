@@ -5,6 +5,7 @@ import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.identity.repository.WorkspaceSettingsRepository;
 import io.github.james5635.chafgram.identity.User;
+import io.github.james5635.chafgram.identity.UserStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +46,50 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 	void setUp() {
 		wipeSocial();
 		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password");
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void searchMembersFindsPeopleByPrefix() throws Exception {
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('bob', 'Bob', 'bob@example.com')");
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('bcarter', 'Bea Carter', 'bea@example.com')");
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('aaron', 'Bella', 'aaron@example.com')");
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ searchMembers(query: \\\"b\\\", first: 20) { username displayName } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.searchMembers", hasSize(3)))
+				.andExpect(jsonPath("$.data.searchMembers[0].username", is("bcarter")))
+				.andExpect(jsonPath("$.data.searchMembers[1].username", is("bob")))
+				.andExpect(jsonPath("$.data.searchMembers[2].username", is("aaron")));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void searchMembersExcludesBlockedDeactivatedAndSelf() throws Exception {
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('bella', 'Bella', 'bella@example.com')");
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('ben', 'Ben', 'ben@example.com')");
+		User alice = users.findByUsername("alice").orElseThrow();
+		User bella = users.findByUsername("bella").orElseThrow();
+		User ben = users.findByUsername("ben").orElseThrow();
+		blocks.block(alice, bella.getId());
+		memberService.setStatus("alice", ben.getId(), UserStatus.DEACTIVATED);
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ searchMembers(query: \\\"b\\\") { username } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.searchMembers", hasSize(0)));
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ searchMembers(query: \\\"a\\\") { username } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.searchMembers", hasSize(0)));
 	}
 
 	@Test

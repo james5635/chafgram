@@ -112,7 +112,7 @@ raw hex, in components.
 | `--surface-strong` | `rgba(255,255,255,0.9)` | Elevated card fill |
 | `--line` | `rgba(61,91,148,0.15)` | Hairline borders |
 | `--kicker` | `#31558e` | Eyebrow text |
-| `--header-bg` | `rgba(255,255,255,0.86)` | Sticky header (backdrop-blur) |
+| `--header-bg` | `rgba(255,255,255,0.86)` | No global header (token retained) |
 | `--chip-bg` / `--chip-line` | `rgba(255,255,255,0.8)` / `rgba(61,91,148,0.18)` | Pills, brand chip |
 | `--hero-a` / `--hero-b` | `rgba(96,165,250,0.3)` / `rgba(37,99,235,0.14)` | Background washes (marketing/welcome only — see below) |
 | `--inset-glint` | `rgba(255,255,255,0.82)` | Inner top highlight on shells |
@@ -132,7 +132,7 @@ raw hex, in components.
 | `--surface` / `--surface-strong` | `rgba(20,34,58,0.82)` / `rgba(17,29,50,0.94)` | Cards |
 | `--line` | `rgba(166,192,255,0.18)` | Hairline |
 | `--kicker` | `#a6c4ff` | Eyebrow text |
-| `--header-bg` | `rgba(9,18,33,0.86)` | Sticky header |
+| `--header-bg` | `rgba(9,18,33,0.86)` | No global header (token retained) |
 | `--chip-bg` / `--chip-line` | `rgba(20,34,58,0.9)` / `rgba(166,192,255,0.24)` | Pills |
 | `--hero-a` / `--hero-b` | `rgba(96,165,250,0.18)` / `rgba(37,99,235,0.12)` | Background washes |
 | `--inset-glint` | `rgba(206,222,255,0.12)` | Inner highlight |
@@ -177,16 +177,15 @@ use blue for static text or decoration.
 - **Content column:** `.page-wrap` — `min(1080px, 100% - 2rem)`, centered. Wide canvases
   (tables, video grids) may extend to 1280px as `.demo-page-wide` does.
 - **App shell (web):** three columns — a fixed `w-64` left rail (`LeftRail`), a fluid content
-  column offset by `lg:pl-64`, and a `w-80` right rail (`RightRail`) shown at `lg` and up.
-  The sticky header sits above the content region and is also offset by `lg:pl-64`.
-- **Left rail:** brand chip + wordmark; nav links Home · Explore · Messages · Notifications
-  · Profile · More with unread badges; bottom "Create Post" pill and the tagline
-  "Connect. Share. Belong." Active item uses `--brand-light` background + `--brand-dark`
-  text; inactive uses `--sea-ink-soft`.
+  column offset by `pl-64` / collapsed `pl-16`, and a `w-80` right rail (`RightRail`) shown at `lg` and up.
+- **Left rail:** brand chip + "Chafgram" wordmark with the collapse toggle to its right;
+  nav links Home · Search · Explore · Messages · Notifications · Profile with unread badges;
+  bottom "Create Post" pill and the user chip. Active item uses `--brand-light` background
+  + `--brand-dark` text; inactive uses `--sea-ink-soft`.
 - **Right rail:** Who to follow · Trending · Join card. Hidden below `lg` so the feed stays
   readable on tablet.
-- **Mobile shell:** single column with a fixed bottom tab bar (Home · Explore · `+` ·
-  Messages · Profile), 44px+ targets and safe-area insets. This is the **mobile web** shell —
+- **Mobile shell:** the same collapsible left rail as desktop with single-column content,
+  44px+ targets and safe-area insets. This is the **mobile web** shell —
   see [`docs/web-ui.md`](docs/web-ui.md) Part III; the native app shell is proposed in
   [`docs/mobile-app-ui.md`](docs/mobile-app-ui.md) §3.
 - **Shells:** `.island-shell` — 1px `--line` border, `165deg` gradient from
@@ -216,7 +215,7 @@ use blue for static text or decoration.
 | Input | `.demo-input` — 0.75rem radius, `--line` border, focus `--lagoon-deep` border + 3px `--lagoon` 24% ring *(legacy; new inputs use `--brand` focus — migrate on touch)* |
 | Alert | `.demo-alert` tinted amber/red variants, 1rem radius |
 | Table | `.demo-table-shell` overflow-x; header `chip-bg`; row hover `lagoon` 8% |
-| Bottom tab bar | fixed, five destinations, active `--brand` icon + label, `--sea-ink-soft` inactive, safe-area inset |
+| Search nav item | labelled "Search", links to `/search`, active `--brand-light` |
 | Empty state | kicker + one line of guidance + one action; never a dead end |
 | Toast *(proposal)* | bottom-center, `surface-strong`, `--line` border, auto-dismiss 4s |
 
@@ -265,7 +264,7 @@ Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) 
 ## 11. Iconography & imagery
 
 - Stroke icons, 1.5px, round caps/joins; 16–24px grid; currentColor. (X/GitHub brand glyphs
-  in header/footer are filled exceptions.)
+  in the footer are filled exceptions.)
 - Avatars: circular, `--line` ring; without an image, show **one** uppercase initial of
   the name on a stable tint derived from that name (`--avatar-tint-1`…`--avatar-tint-6`
   in `styles.css`, computed in `src/lib/avatar.ts`). Sizes 24/32/40/56. Do not point `src`
@@ -298,10 +297,9 @@ Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) 
 The member-facing UI is implemented in `frontend/src/` as UI-only screens (mock data, no
 backend connection). It follows this system as follows:
 
-1. **Shell → app shell (done).** Sticky header + fixed left rail + content column + optional
-   right rail on web; bottom tab bar on mobile. `AppShell` provides the shared rail/offset.
-   The left rail ends with a user chip; the header and footer are hidden on public pages.
-   The rail-vs-tabs IA question is resolved for web; mobile keeps the bottom bar.
+1. **Shell → app shell (done).** Fixed left rail with the brand row and collapse toggle +
+   content column + optional right rail on web and mobile. `AppShell` provides the shared
+   rail/offset. The rail ends with a user chip; the footer is hidden on public pages.
 2. **Feed (done).** Composer + reverse-chronological post cards in `.island-shell` cards;
    media is locally generated SVG; video posts will open an immersive watch view later.
 3. **Explore / Profile / Notifications / Messages (done).** Explore has a Suggested Topics

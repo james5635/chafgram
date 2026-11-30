@@ -12,6 +12,7 @@ type Query {
   # social (see MemberDto.graphqls, PostDto.graphqls, …)
   me: Member!
   member(username: String!): Member
+  searchMembers(query: String!, first: Int = 20): [Member!]!
   memberById(id: ID!): Member
   members(first: Int = 50, query: String): [MemberDetail!]!
   followers(username: String!, first: Int = 50): [Member!]!

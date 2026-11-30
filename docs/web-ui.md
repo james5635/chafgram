@@ -23,7 +23,7 @@ changed** and is implemented in `frontend/src/`.
 
 | Screen | What changed / added |
 |--------|----------------------|
-| **Landing** (`/welcome`) | Full-viewport marketing card with its own nav (Home · Explore · About anchor), "Sign In" + "Get Started" buttons, hero "Connect. Share. Belong.", subtitle, "Get Started →" + "Learn More ↓", and a blue chat-bubble/people illustration. The app Header/Footer are hidden on `/welcome` and `/login`. |
+| **Landing** (`/welcome`) | Full-viewport marketing card with its own nav (Home · Explore · About anchor), "Sign In" + "Get Started" buttons, hero "Connect. Share. Belong.", subtitle, "Get Started →" + "Learn More ↓", and a blue chat-bubble/people illustration. The app Footer is hidden on `/welcome` and `/login` (there is no global header). |
 | **Home feed** (`/`) | Unchanged layout; left rail now ends with a **user chip** (avatar + name + `@handle` + chevron) instead of the tagline. |
 | **Explore** (`/explore`) | Added a **Suggested Topics** panel (Technology 234K, Travel 156K, Lifestyle 108K, Education 142K, Gaming 128K) with per-topic `+` buttons. Active tab is a solid brand pill. |
 | **Profile** (`/profile/:username`) | Added a **cover photo** banner with an overlapping avatar, Edit Profile + settings buttons below the cover, stats row, Posts/Replies/Media/Likes tabs; right rail has **About** (location, GitHub link, joined date) and **Skills** panels. |
@@ -54,7 +54,7 @@ All values are CSS custom properties from `design.md` §5 plus brand blue added 
 | Card fill | `--surface` | `rgba(255,255,255,0.74)` / `rgba(20,34,58,0.82)` | `.island-shell` cards |
 | Card fill strong | `--surface-strong` | `rgba(255,255,255,0.9)` / `rgba(17,29,50,0.94)` | Elevated cards |
 | Hairline | `--line` | `rgba(61,91,148,0.15)` / `rgba(166,192,255,0.18)` | Dividers, input borders |
-| Header bg | `--header-bg` | `rgba(255,255,255,0.86)` / `rgba(9,18,33,0.86)` | Sticky header (backdrop-blur) |
+| Header bg | `--header-bg` | `rgba(255,255,255,0.86)` / `rgba(9,18,33,0.86)` | Unused — no global header |
 | Chip | `--chip-bg` / `--chip-line` | — | Pills, brand chip |
 | Link bg hover | `--link-bg-hover` | `rgba(255,255,255,0.9)` / `rgba(24,44,49,0.8)` | Ghost button hover |
 
@@ -109,10 +109,10 @@ This section lists every reusable component type used across web screens. Each e
 
 | Component | What | Where | How (key classes/tokens) |
 |-----------|------|-------|--------------------------|
-| Brand chip | Circular brand mark + wordmark | Header, LeftRail, Welcome, Login | `inline-flex items-center gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)]`; dot `h-2 w-2 rounded-full bg-[linear-gradient(90deg,#56c6be,#7ed3bf)]` |
+| Brand chip | Circular brand mark + wordmark | LeftRail, Welcome, Login | `inline-flex items-center gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)]`; dot `h-2 w-2 rounded-full bg-[linear-gradient(90deg,#56c6be,#7ed3bf)]` |
 | Nav link | Rail navigation item | LeftRail | `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition`; active `bg-[var(--brand-light)] text-[var(--brand-dark)] font-semibold`; inactive `text-[var(--sea-ink-soft)] hover:bg-[var(--brand-light)]/50`; badge `ml-auto inline-flex h-5 w-5 ... bg-[var(--brand)] text-white` |
 | Create Post pill | Primary CTA | LeftRail bottom | `w-full flex items-center justify-center gap-2 rounded-full border border-[var(--brand)] bg-[var(--brand)] px-4 py-3 text-sm font-bold text-white transition hover:bg-[var(--brand-dark)] hover:shadow-lg hover:shadow-[var(--brand)]/40` |
-| Search input | Header search | Header | `w-full pl-9 pr-3 py-1.5 rounded-full border border-[var(--line)] bg-white/80 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none transition focus:border-[var(--brand)] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--brand)24%,transparent)]` |
+| Search input | People search | `/search` | `w-full rounded-full border border-[var(--line)] bg-[var(--surface-strong)] py-2 pl-9 pr-3 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] focus:border-[var(--brand)]` with a leading search icon; 250ms debounce |
 | Theme toggle | Mode switcher | Settings | `rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)] shadow shadow-[0_8px_22px_rgba(57,91,158,0.08)] transition hover:-translate-y-0.5` |
 | Avatar | Circular profile image | Everywhere | `relative inline-flex shrink-0 items-center justify-center overflow-hidden border border-[var(--line)] rounded-full`; sizes 24/32/40/56; `img h-full w-full object-cover` or a single uppercase name initial on a deterministic `--avatar-tint-*` background (`text-[var(--sea-ink)] font-semibold`) |
 | Island shell | Card container | Every card | `.island-shell`: 1px `--line`, `165deg` `--surface-strong`→`--surface`, `--inset-glint`, soft blue shadow, `blur(4px)`, radius `0.75rem` |
@@ -174,7 +174,6 @@ This section lists every reusable component type used across web screens. Each e
 | Spec section | Screen/component | Frontend file |
 |--------------|------------------|---------------|
 | Global shell | AppShell | `src/components/AppShell.tsx` |
-| Global shell | Header | `src/components/Header.tsx` (hidden on `/welcome`, `/login`) |
 | Global shell | LeftRail | `src/components/LeftRail.tsx` (bottom user chip opens AccountMenu) |
 | Global shell | AccountMenu | `src/components/AccountMenu.tsx` (Settings + Sign out popup) |
 | Global shell | RightRail | `src/components/RightRail.tsx` |
@@ -220,16 +219,15 @@ Three-column layout: **left rail / content column / right rail**. Content column
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│  Header (sticky): [Brand chip] Search Chafgram…                             │
 ├──────────┬──────────────────────────────────────────────┬──────────────────┤
 │ Left Rail│  Content column  .page-wrap                  │ Right Rail       │
 │ (w-64)   │                                              │ (w-80, lg+)      │
-│ Home●    │  ┌─────────────────────────────────────────┐ │ Who to follow    │
+│ Chafgram ▸│  ┌─────────────────────────────────────────┐ │ Who to follow    │
 │ Explore  │  │ Composer: "What's on your mind?"        │ │ [See all →]      │
 │ Messages │  │ [Photo] [Video] [Feeling] [Poll] [Post]│ │ ┌─────────┐      │
 │ Notifications│ │                                         │ │ avatar · Mey │
 │ Profile  │  ┌─────────────────────────────────────────┐ │ Sokka 12.5K f │[Follow]│
-│ More     │  │ Post card                               │ │ ┌─────────┐      │
+│ Search   │  │ Post card                               │ │ ┌─────────┐      │
 │          │  │ avatar · Dara · 2h ago · ···            │ │ avatar · Dara  │[Follow]│
 │          │  │  body text                              │ │ Chan 8.7K f │[Follow]│
 │          │  │  [media image]                          │ │ ┌─────────┐      │
@@ -245,9 +243,7 @@ Three-column layout: **left rail / content column / right rail**. Content column
 └──────────┴──────────────────────────────────────────────┴──────────────────┘
 ```
 
-**Header** (sticky, `design.md` §7): panel-left toggle button (labels "Collapse navigation" / "Expand navigation") that switches the shared rail state, brand chip + "Chafgram" wordmark (Manrope bold, wordmark hidden when collapsed) and a search input (`.demo-input`). Header padding tracks the rail: expanded `pl-32 sm:pl-40 lg:pl-64`, collapsed `pl-16`. No theme toggle or avatar here — theme switching lives in Settings and the user chip lives in the left rail. No nav links here — nav lives in LeftRail.
-
-**Left rail** (`LeftRail` component): fixed `w-64`, `top-14 bottom-0`, `border-r`, `bg-white/60 backdrop-blur-md`. Brand chip + wordmark at top. Nav links: Home, Explore, Messages (badge 3), Notifications (badge 5), Profile. Active link: `bg-[var(--brand-light)] text-[var(--brand-dark)] font-semibold`. Inactive: `text-[var(--sea-ink-soft)] hover:bg-[var(--brand-light)]/50`. Bottom: blue "Create Post" pill (rounded-full, `border-[var(--brand)] bg-[var(--brand)] text-white`, hover `bg-[var(--brand-dark)] shadow-lg shadow-[var(--brand)]/40`) + user chip with the signed-in member's display name and `@username` from `me`, with a name-initial avatar fallback. The chip is the `AccountMenu` trigger: clicking it opens a popup with only Settings (`/settings`) and Sign out. No hardcoded member names in the shell. **Collapsible:** the header toggle switches the rail between `w-64` and a `w-16` icon-only strip; collapsed links, Create Post and the account trigger keep `aria-label`s and the unread badges remain visible. `AppShell`'s content offset switches from `lg:pl-64` to `lg:pl-16`. The choice persists in `localStorage['rail-collapsed']`.
+**Left rail** (`LeftRail` component): fixed `top-0 bottom-0 left-0`, `border-r`, `bg-[var(--surface)] backdrop-blur-md`, `w-64` expanded or `w-16` collapsed. The top row holds the brand chip + "Chafgram" wordmark (`Link to="/"` labelled "Chafgram home") with the panel-left collapse button immediately to its right; collapsed, the chip and toggle stack and the wordmark is hidden. Nav links: Home · Search (`/search`) · Explore · Messages (badge 3) · Notifications (badge 5) · Profile. Active link: `bg-[var(--brand-light)] text-[var(--brand-dark)] font-semibold`. Inactive: `text-[var(--sea-ink-soft)] hover:bg-[var(--brand-light)]/50`. Bottom: blue "Create Post" pill + the `AccountMenu` avatar trigger (Settings / Sign out) using `me`. Collapsed controls keep `aria-label`s and badges remain visible. `AppShell` offsets content by `pl-64` / collapsed `pl-16` at every breakpoint with `pt-6` spacing. The choice persists in `localStorage['rail-collapsed']`.
 
 **Right rail** (`RightRail` component): `w-80`, hidden below `lg` breakpoint. "Who to follow" (kicker + member list + "See all →"), "Trending" (numbered list + external arrows), "Join Chafgram Today" card (kicker + line + blue "Sign Up" pill). **Note:** private/invite-only default (BR-1.5) — copy confirmed with owner.
 
@@ -447,6 +443,18 @@ Traceability: FR-6.2, FR-6.3, FR-6.4, FR-6.6, BR-6.3–BR-6.6.
 
 Traceability: FR-3.1, FR-3.2, FR-5.1, FR-5.2, BR-3.2, BR-3.3.
 
+### Search people (`/search`)
+
+| Component | Where | How |
+|-----------|-------|-----|
+| Search input | Below page title | `type="search"` labelled "Search people", placeholder "Search people by name or username…", 250ms debounce into the query term |
+| Idle prompt | Before typing | "Search for colleagues by name or username." |
+| Result list | After a query | Single-column `<ul>` of `.island-shell` rows linking to `/profile/$username`; each row has `Avatar` size 40, display name, `@username` and optional bio |
+| Empty / error | Query states | "No people found." or a `role="alert"` message with a path forward |
+| Data source | GraphQL | `searchMembers(query: String!, first: 20)` returning public `Member` fields; blocked, deactivated and self rows omitted |
+
+Traceability: FR-2.2, BR-2.2.
+
 ### 5.8 Admin console
 
 Access: `admin` routes enforce `ROLE_ADMIN`; moderator routes `ROLE_MODERATOR|ROLE_ADMIN` (architecture.md §10). Auth failures return HTTP 200 + `errors[]` with `extensions.classification` — assert on `$.errors`, not status.
@@ -480,39 +488,7 @@ see [`mobile-app-ui.md`](mobile-app-ui.md).
 
 ### 13. Global shell (mobile web)
 
-Single column, full viewport height, safe-area insets (notch / home indicator).
-
-```
-┌───────────────────────────────────────────────┐
-│  Header: [Back ←]  Title / Search  [Notif 🔔] [ⓘ] │  ← header (--header-bg, --line bottom)
-├───────────────────────────────────────────────┤
-│                                               │
-│             <screen content>                  │
-│             single column                     │
-│                                               │
-│                                               │
-├───────────────────────────────────────────────┤
-│  Home  Explore   [ + ]   Messages   Profile   │  ← bottom tab bar (fixed, 44px+)
-└───────────────────────────────────────────────┘
-```
-
-**Header:** left back/chevron (or brand chip + wordmark on home), center title or search,
-right notification bell with unread badge (FR-7.2) + theme/overflow. Background
-`--header-bg` with backdrop-blur, hairline `--line` bottom.
-
-**Bottom tab bar** (fixed, five destinations, 44px+ touch targets):
-- `Home` (house), `Explore` (compass), `+` create (center, elevated brand FAB),
-  `Messages` (speech bubble, unread badge FR-6.4), `Profile` (person).
-- Active tab: `--brand` icon + label; inactive: `--sea-ink-soft`.
-- Center `+` FAB: rounded-full brand fill, `--brand-dark` text, opens `/compose` bottom
-  sheet (full-screen or bottom sheet).
-- Bottom-safe-area: respects mobile safe areas (notch / home indicator) as in the
-  reference frames.
-
-**Tablet (641–1023px):** same single-column pattern but wider content; may expose the web
-left rail or keep bottom tabs — confirm IA with owner (product.md Q1; design.md §13 #1).
-
----
+Mobile web uses the **same collapsible left rail** as desktop — there is no mobile header and no bottom tab bar. The rail carries the brand row, collapse toggle and Search item; when collapsed it becomes a `w-16` icon strip. Content fills the remaining width with `pl-64` / collapsed `pl-16` and `pt-6`. Touch targets stay ≥ 44px and safe-area insets are respected. Screen content is single-column with the same components as Part II, condensed.
 
 ### 14. Unauthenticated screens — mobile web
 
@@ -538,7 +514,7 @@ Traceability: FR-1.1, FR-1.3, BR-1.3, BR-1.5.
 
 ### 4.2 Login (`/login`)
 
-Single column, full viewport height, safe-area insets. No bottom tab bar (unauthenticated).
+Single column, full viewport height, safe-area insets. The collapsible rail and footer are hidden on unauthenticated screens.
 
 **Components (what/where/how):**
 | Component | Where | How |
@@ -694,10 +670,8 @@ Traceability: FR-1.7, FR-7.3, design.md §6.
 
 | Component | What | Where | How (key classes/tokens) |
 |-----------|------|-------|--------------------------|
-| Brand chip | Circular brand mark + wordmark | Header, Welcome, Login | `inline-flex items-center gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)]`; dot `h-2 w-2 rounded-full bg-[linear-gradient(90deg,#56c6be,#7ed3bf)]` |
-| Bottom tab bar | Fixed nav | Every authenticated screen | Fixed bottom, safe-area inset; active `--brand` icon + label; inactive `--sea-ink-soft`; 44px+ targets |
-| Center FAB `+` | Create post | Tab bar center | Rounded-full brand fill, `--brand-dark` text, 44px+ target, opens `/compose` |
-| Header | Top bar | Every screen | `--header-bg` backdrop-blur, hairline `--line` bottom |
+| Brand chip | Circular brand mark + wordmark | LeftRail, Welcome, Login | `inline-flex items-center gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)]`; dot `h-2 w-2 rounded-full bg-[linear-gradient(90deg,#56c6be,#7ed3bf)]` |
+| Search nav item | People search | LeftRail | Labelled "Search", links to `/search`, active state uses `--brand-light` |
 | Tab pills | Segmented control | Explore | Chip tokens; active brand fill |
 | Avatar | Circular profile image | Everywhere | `relative inline-flex shrink-0 items-center justify-center overflow-hidden border border-[var(--line)] rounded-full bg-[color-mix(in_oklab,var(--surface-strong)88%,white_12%)]`; sizes 24/32/40/56 |
 | Island shell | Card container | Every card | `.island-shell`: 1px `--line`, `165deg` `--surface-strong`→`--surface`, `--inset-glint`, two-layer shadow, `blur(4px)`, radius `0.9–1rem` |
@@ -719,11 +693,11 @@ Traceability: FR-1.7, FR-7.3, design.md §6.
 |-------|-------|-------|------------|-------|
 | Desktop ≥ 1024px | Part II | Three columns (collapsible left rail / content / right rail) | Visible | Full component set |
 | Tablet 641–1023px | Part II, condensed | Left rail icon strip or hidden menu; content full width | Hidden | Tablet IA remains an open question (§17) |
-| Mobile ≤ 640px | Part III | Single column, bottom tab bar + FAB, safe-area insets | Hidden | Touch targets ≥ 44px; see Part III |
+| Mobile ≤ 640px | Part III | Same collapsible rail as desktop; single-column content, safe-area insets | Hidden | Touch targets ≥ 44px; see Part III |
 
 Shared tokens, states, component semantics, accessibility and flows are in Part I; only
 shell and screen assembly change between tracks. Per-screen differences are listed in
-Part III. Tablet IA (icon rail, hidden menu or bottom tabs) is still to be confirmed.
+Part III. Tablet IA (icon rail or hidden menu) is still to be confirmed.
 
 ## Part V — Open questions and related links
 

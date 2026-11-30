@@ -103,7 +103,7 @@
   `cn` for class merging, and `lucide-react` for stroke icons. Geist Variable is
   installed via `@fontsource-variable/geist` for the primitives; the UI font
   remains Manrope per `design.md`.
-- **Structure** — `src/components/` (shell: Header, LeftRail, RightRail,
+- **Structure** — `src/components/` (shell: LeftRail, RightRail,
   ThemeToggle; `ui/` primitives), `src/routes/` (file routes), feature modules
   land as sibling folders later (`feed/`, `watch/`, `messages/`, `admin/`) rather
   than route-local code.
