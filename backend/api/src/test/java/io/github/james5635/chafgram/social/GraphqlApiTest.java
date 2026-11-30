@@ -53,15 +53,17 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 	void searchMembersFindsPeopleByPrefix() throws Exception {
 		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('bob', 'Bob', 'bob@example.com')");
 		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('bcarter', 'Bea Carter', 'bea@example.com')");
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('aaron', 'Bella', 'aaron@example.com')");
 
 		mockMvc.perform(post("/graphql")
 						.with(csrf())
 						.contentType("application/json")
 						.content("{\"query\":\"{ searchMembers(query: \\\"b\\\", first: 20) { username displayName } }\"}"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.searchMembers", hasSize(2)))
+				.andExpect(jsonPath("$.data.searchMembers", hasSize(3)))
 				.andExpect(jsonPath("$.data.searchMembers[0].username", is("bcarter")))
-				.andExpect(jsonPath("$.data.searchMembers[1].username", is("bob")));
+				.andExpect(jsonPath("$.data.searchMembers[1].username", is("bob")))
+				.andExpect(jsonPath("$.data.searchMembers[2].username", is("aaron")));
 	}
 
 	@Test
