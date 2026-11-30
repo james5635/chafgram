@@ -9,6 +9,7 @@ import io.github.james5635.chafgram.social.dto.FeedPageDto;
 import io.github.james5635.chafgram.social.utils.CurrentMember;
 
 import io.github.james5635.chafgram.identity.User;
+import io.github.james5635.chafgram.identity.UserStatus;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.social.service.CommentService;
 import io.github.james5635.chafgram.social.service.FeedService;
@@ -26,7 +27,9 @@ import org.springframework.stereotype.Controller;
 
 import io.github.james5635.chafgram.common.ApiException;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import io.github.james5635.chafgram.social.PostType;
 
 @Controller
@@ -69,6 +72,33 @@ public class SocialQueryResolver {
 		User target = findByUsername(username);
 		requireVisible(viewer, target.getId(), "Member");
 		return views.member(target, viewer);
+	}
+
+	@QueryMapping
+	public List<MemberDto> searchMembers(@Argument String query, @Argument Integer first) {
+		User actor = current.require();
+		String prefix = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+		if (prefix.isEmpty()) {
+			return List.of();
+		}
+		int limit = first == null ? 20 : Math.min(Math.max(first, 1), 100);
+		return users.findAll().stream()
+				.filter(user -> !user.getId().equals(actor.getId()))
+				.filter(user -> user.getStatus() != UserStatus.DEACTIVATED)
+				.filter(user -> !feed.isBlockedAuthor(actor.getId(), user.getId()))
+				.filter(user -> matchesPrefix(user, prefix))
+				.sorted(Comparator
+						.comparing((User user) -> !user.getUsername().toLowerCase(Locale.ROOT).startsWith(prefix))
+						.thenComparing(User::getUsername))
+				.limit(limit)
+				.map(user -> views.member(user, actor))
+				.toList();
+	}
+
+	private boolean matchesPrefix(User user, String prefix) {
+		String username = user.getUsername().toLowerCase(Locale.ROOT);
+		String displayName = user.getDisplayName() == null ? "" : user.getDisplayName().toLowerCase(Locale.ROOT);
+		return username.startsWith(prefix) || displayName.startsWith(prefix);
 	}
 
 	@QueryMapping
