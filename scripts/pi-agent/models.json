@@ -1,0 +1,14 @@
+{
+  "providers": {
+    "llama-cpp": {
+      "baseUrl": "https://<url>/v1",
+      "api": "openai-completions",
+      "apiKey": "none",
+      "models": [
+        {
+          "id": "unsloth/Inklin-2-Mini"
+        }
+      ]
+    }
+  }
+}
