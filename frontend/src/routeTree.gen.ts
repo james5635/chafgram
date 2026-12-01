@@ -22,8 +22,8 @@ import { Route as MessagesConversationIdRouteImport } from './routes/messages.$c
 import { Route as ProfileUsernameRouteImport } from './routes/profile.$username'
 import { Route as ApiMediaIdRouteImport } from './routes/api/media/$id'
 import { Route as ApiMediaUploadRouteImport } from './routes/api/media/upload'
-import { Route as ProfileUsernameFollowersRouteImport } from './routes/profile.$username.followers'
-import { Route as ProfileUsernameFollowingRouteImport } from './routes/profile.$username.following'
+import { Route as ProfileUsernameFollowersRouteImport } from './routes/profile_.$username.followers'
+import { Route as ProfileUsernameFollowingRouteImport } from './routes/profile_.$username.following'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -92,15 +92,15 @@ const ApiMediaUploadRoute = ApiMediaUploadRouteImport.update({
 } as any)
 const ProfileUsernameFollowersRoute =
   ProfileUsernameFollowersRouteImport.update({
-    id: '/followers',
-    path: '/followers',
-    getParentRoute: () => ProfileUsernameRoute,
+    id: '/profile_/$username/followers',
+    path: '/profile/$username/followers',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ProfileUsernameFollowingRoute =
   ProfileUsernameFollowingRouteImport.update({
-    id: '/following',
-    path: '/following',
-    getParentRoute: () => ProfileUsernameRoute,
+    id: '/profile_/$username/following',
+    path: '/profile/$username/following',
+    getParentRoute: () => rootRouteImport,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -114,7 +114,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/welcome': typeof WelcomeRoute
   '/messages/$conversationId': typeof MessagesConversationIdRoute
-  '/profile/$username': typeof ProfileUsernameRouteWithChildren
+  '/profile/$username': typeof ProfileUsernameRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
   '/profile/$username/followers': typeof ProfileUsernameFollowersRoute
@@ -131,7 +131,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/welcome': typeof WelcomeRoute
   '/messages/$conversationId': typeof MessagesConversationIdRoute
-  '/profile/$username': typeof ProfileUsernameRouteWithChildren
+  '/profile/$username': typeof ProfileUsernameRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
   '/profile/$username/followers': typeof ProfileUsernameFollowersRoute
@@ -149,11 +149,11 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/welcome': typeof WelcomeRoute
   '/messages/$conversationId': typeof MessagesConversationIdRoute
-  '/profile/$username': typeof ProfileUsernameRouteWithChildren
+  '/profile/$username': typeof ProfileUsernameRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
-  '/profile/$username/followers': typeof ProfileUsernameFollowersRoute
-  '/profile/$username/following': typeof ProfileUsernameFollowingRoute
+  '/profile_/$username/followers': typeof ProfileUsernameFollowersRoute
+  '/profile_/$username/following': typeof ProfileUsernameFollowingRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -205,8 +205,8 @@ export interface FileRouteTypes {
     | '/profile/$username'
     | '/api/media/$id'
     | '/api/media/upload'
-    | '/profile/$username/followers'
-    | '/profile/$username/following'
+    | '/profile_/$username/followers'
+    | '/profile_/$username/following'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -219,9 +219,11 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
   WelcomeRoute: typeof WelcomeRoute
-  ProfileUsernameRoute: typeof ProfileUsernameRouteWithChildren
+  ProfileUsernameRoute: typeof ProfileUsernameRoute
   ApiMediaIdRoute: typeof ApiMediaIdRoute
   ApiMediaUploadRoute: typeof ApiMediaUploadRoute
+  ProfileUsernameFollowersRoute: typeof ProfileUsernameFollowersRoute
+  ProfileUsernameFollowingRoute: typeof ProfileUsernameFollowingRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -317,19 +319,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMediaUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile/$username/followers': {
-      id: '/profile/$username/followers'
-      path: '/followers'
+    '/profile_/$username/followers': {
+      id: '/profile_/$username/followers'
+      path: '/profile/$username/followers'
       fullPath: '/profile/$username/followers'
       preLoaderRoute: typeof ProfileUsernameFollowersRouteImport
-      parentRoute: typeof ProfileUsernameRoute
+      parentRoute: typeof rootRouteImport
     }
-    '/profile/$username/following': {
-      id: '/profile/$username/following'
-      path: '/following'
+    '/profile_/$username/following': {
+      id: '/profile_/$username/following'
+      path: '/profile/$username/following'
       fullPath: '/profile/$username/following'
       preLoaderRoute: typeof ProfileUsernameFollowingRouteImport
-      parentRoute: typeof ProfileUsernameRoute
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -346,20 +348,6 @@ const MessagesRouteWithChildren = MessagesRoute._addFileChildren(
   MessagesRouteChildren,
 )
 
-interface ProfileUsernameRouteChildren {
-  ProfileUsernameFollowersRoute: typeof ProfileUsernameFollowersRoute
-  ProfileUsernameFollowingRoute: typeof ProfileUsernameFollowingRoute
-}
-
-const ProfileUsernameRouteChildren: ProfileUsernameRouteChildren = {
-  ProfileUsernameFollowersRoute: ProfileUsernameFollowersRoute,
-  ProfileUsernameFollowingRoute: ProfileUsernameFollowingRoute,
-}
-
-const ProfileUsernameRouteWithChildren = ProfileUsernameRoute._addFileChildren(
-  ProfileUsernameRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ComposeRoute: ComposeRoute,
@@ -370,9 +358,11 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
   WelcomeRoute: WelcomeRoute,
-  ProfileUsernameRoute: ProfileUsernameRouteWithChildren,
+  ProfileUsernameRoute: ProfileUsernameRoute,
   ApiMediaIdRoute: ApiMediaIdRoute,
   ApiMediaUploadRoute: ApiMediaUploadRoute,
+  ProfileUsernameFollowersRoute: ProfileUsernameFollowersRoute,
+  ProfileUsernameFollowingRoute: ProfileUsernameFollowingRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
