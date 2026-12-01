@@ -97,6 +97,7 @@ Roles: `member`, `moderator`, `admin`. One workspace per deployment (BR-1.1).
 | State | Treatment |
 |-------|-----------|
 | Content queries | Skeleton screen for feed, search results, profile content, notification list, conversation list, message history, and comment queries |
+| Initial boot (page refresh on a protected route) | Route-aware skeleton screen (`BootSkeleton`); public routes render immediately with no skeleton. Not a spinner or action overlay |
 | Like/Unlike | Optimistic UI |
 | Comment submission | Optimistic UI |
 | Login submission | Loading Overlay |
@@ -129,6 +130,7 @@ This section lists every reusable component type used across web screens. Each e
 | ComposerPost | Post prompt card + composer modal | Home | Card is a `<button aria-haspopup="dialog">` (avatar + "What's on your mind?", no Post button); Base UI `Dialog` portal with the ImageLightbox backdrop, centered `island-shell` popup, "Create post" title + close button; `Composer` renders `bare` inside; dialog closes on successful publish |
 | Post card | Feed item | Home, Explore, Profile | `.island-shell rounded-xl overflow-hidden border border-[var(--line)] bg-white shadow-sm`; header, body, media, interaction bar, action row, optional comment thread |
 | BusyOverlay | Regional loading overlay | Login, home Composer submission, `/compose` submission, message send | `aria-hidden="true"`; `absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--surface-strong)] backdrop-blur-[2px]`; spinner `h-6 w-6 animate-spin rounded-full border-2 border-[var(--lagoon)] border-t-[var(--brand)] motion-reduce:animate-none`; label `text-sm font-semibold text-[var(--sea-ink)]`; sibling of an `inert` content subtree inside a `relative aria-busy` root; live status is a permanently mounted `sr-only` `role="status" aria-live="polite"` sibling of that root; driven by `useBusy` |
+| BootSkeleton | Route-aware boot placeholder | Protected routes while silent auth refresh is pending | `src/components/BootSkeleton.tsx`; selects a shape from `location.pathname` — feed, explore grid, messages two-pane, notification/list, profile/follow lists, compose/settings form, search, generic fallback; header bar + `island-shell animate-pulse` blocks using `sand`/`foam`/`--line` tokens, no fake post text; rendered by `BootGate` in `__root.tsx` while `booted === false`; never shown on public routes |
 | UploadProgress | Media transfer progress bar | Home Composer and `/compose` while transferring a file | Accessible `role="progressbar"` with a determinate `aria-valuenow` and visible percentage when XHR reports a total; otherwise no numeric value or percentage; tracks browser-to-BFF transfer only |
 | ImageLightbox | Full-size image preview with navigation | PostCard | Base UI `Dialog` portal; backdrop `fixed inset-0 z-50 bg-[color-mix(in_oklab,var(--sea-ink)70%,transparent)]`; centered `z-50` popup with `bg-[var(--surface-strong)]`, image `object-contain`, labelled Previous/Next buttons (disabled at bounds), `n / N` live counter, close button; ←/→ and Escape supported |
 | FollowButton | Optimistic follow / unfollow action | Profile, list routes, search results | Labelled "Follow <name>" / "Unfollow <name>", re-entry guarded, rolls back on failure; no overlay |
@@ -344,6 +346,9 @@ never shows an overlay; effect-driven `markRead` is excluded too. See [`design.m
 | [Post] button | Right of composer | `rounded-full border px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-[var(--brand)]/30`; active `bg-[var(--brand)] hover:bg-[var(--brand-dark)]`; disabled `bg-[color-mix(in_oklab,var(--brand)20%,white_80%)] border-transparent text-[var(--brand-dark)]` disabled:opacity-60 |
 | Post cards | Below composer, `mt-8 space-y-6` | See the Post card table below |
 | "End of feed" | Bottom | `h-24 flex items-center justify-center text-[var(--sea-ink-soft)] text-sm` |
+| Publish confirmation | Below the composer, above the feed, after a successful post | `role="status"` notice, `island-shell rounded-xl border border-[var(--line)] bg-[var(--brand-light)] px-5 py-3 text-sm text-[var(--lagoon-deep)]`, reads "Post published." Stays on the feed (no redirect); clears on the next submit. Outside the `aria-busy` feed section so the announcement is not deferred |
+
+**Feed contents:** the home feed shows only posts from members the viewer follows. The viewer's own posts are excluded (they stay visible under `/profile/me` and in Explore/discover/watch). After a successful publish the composer modal closes and the confirmation notice appears; the feed stays mounted.
 
 ### 5.1.1 Post card (`.island-shell`)
 
@@ -583,6 +588,8 @@ Single column, `rise-in` entrance staggered ~90ms per post (`design.md` §9).
 | Edited marker | Post body | `edited` shown (FR-3.2) |
 | Tombstone | Post | Invisible everywhere (BR-3.1) |
 | Deactivated/suspended | Profile | "Deactivated member" / suspended badge (BR-2.4) |
+
+The feed shows only followed members' posts; the viewer's own posts live on `/profile/me`. Publishing keeps the user on the feed and shows a `role="status"` "Post published." notice.
 
 **States:** loading → `sand`/`foam` shimmer skeletons; empty → empty-state pattern; error → `.demo-alert`.
 

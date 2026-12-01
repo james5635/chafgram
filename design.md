@@ -211,6 +211,7 @@ use blue for static text or decoration.
 | Card / post | `.island-shell rounded-xl overflow-hidden border border-[var(--line)] bg-white shadow-sm`; header, body, media, interaction bar, action row |
 | Composer | `.island-shell rounded-xl`; prompt row → `--line` divider → icon chips [Photo][Video][Feeling][Poll] + solid brand Post button |
 | Busy overlay (indeterminate action) | `aria-hidden`, `absolute inset-0 z-10` over a `relative`, `aria-busy` region: `--surface-strong` surface + `backdrop-blur-[2px]`, `--lagoon`/`--brand` spin ring (§9), action-specific label; content subtree `inert` (§10). The `sr-only` live status is a permanently mounted sibling of the busy root (§10) |
+| Boot skeleton (initial load) | Route-aware `BootSkeleton` while auth bootstrap settles on protected routes: header bar + `island-shell animate-pulse` blocks in `sand`/`foam`/`--line`, shaped per screen family; no fake content, no spinner; public routes skip it |
 | Pill / tag | `.demo-pill` — rounded-full, chip tokens, 0.75rem 700 |
 | Input | `.demo-input` — 0.75rem radius, `--line` border, focus `--lagoon-deep` border + 3px `--lagoon` 24% ring *(legacy; new inputs use `--brand` focus — migrate on touch)* |
 | Alert | `.demo-alert` tinted amber/red variants, 1rem radius |
@@ -242,8 +243,11 @@ Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) 
   composer, and sending a message. Use a spinner for Mark all notifications read. Use a
   progress bar for media upload only when real progress is reported; never guess a percentage.
   Automatic work such as marking a conversation read gets no loading pattern. Don't layer a
-  second loading pattern onto these same states. See §10 for overlay accessibility details and
-  `docs/web-ui.md` for the screen mapping.
+  second loading pattern onto these same states. Initial boot on a protected route (page
+  refresh while the silent auth refresh is pending) uses a route-aware `BootSkeleton` —
+  a `sand`/`foam` skeleton shaped for the current screen, never a spinner or action overlay;
+  public routes render immediately with no skeleton. See §10 for overlay accessibility details
+  and `docs/web-ui.md` for the screen mapping.
 - **Regional loading overlays:** keep the affected region as small as practical, use a
   `--surface-strong` surface with a short `animate-spin` ring and action-specific label, and
   apply `motion-reduce:animate-none`. Do not use overlays for content queries. See §10 for
