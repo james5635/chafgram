@@ -89,7 +89,7 @@ describe('LeftRail', () => {
       expect(link).not.toHaveTextContent(label)
     }
     expect(screen.getByText('3')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Create post' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create post' })).not.toBeInTheDocument()
     expect(screen.queryByText('Create Post')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Account menu' })).toBeInTheDocument()
   })
@@ -114,10 +114,11 @@ describe('LeftRail', () => {
     expect(screen.getByText('5')).toBeInTheDocument()
   })
 
-  it('renders the Create Post action and the user chip', async () => {
+  it('renders the user chip without a Create Post action', async () => {
     renderShell(<LeftRail />)
 
-    expect(screen.getByRole('button', { name: 'Create post' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create post' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Create Post/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Account menu' })).toBeInTheDocument()
     expect(await screen.findByText('Rojame')).toBeInTheDocument()
     expect(screen.getByText('@rojame')).toBeInTheDocument()

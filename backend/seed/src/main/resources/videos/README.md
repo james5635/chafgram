@@ -26,4 +26,4 @@ Prompt: A sweeping drone wide shot flying over a majestic medieval castle built 
 
 [dog-eating-pizza](./dog-eating-pizza.mp4)
 
-Prompt: Medium close-up, eye-level shot of a golden retriever sitting at a rustic wooden dining table, delicately eating a slice of pepperoni pizza off a ceramic plate. Golden hour sunlight streams through a nearby window, catching dust motes in the air and illuminating the dog's soft fur and melted, stretching cheese. Shallow depth of field with a cozy, softly blurred kitchen background. Smooth, slow-motion push-in camera movement, warm color grading, 35mm film grain, hyper-realistic, 4k, 60fps.
+Prompt: Medium close-up, eye-level shot of a golden retriever sitting at a rustic wooden dining table, delicately eating a slice of pepperoni pizza off a ceramic plate. Golden hour sunlight streams through a nearby window, catching dust motes in the air and illuminating the dog's soft fur and melted, stretching cheese. Shallow depth of field with a cozy, softly blurred kitchen background. Smooth, slow-motion push-in camera movement, warm color grading, 35mm film grain, hyper-realistic.

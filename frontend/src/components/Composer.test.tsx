@@ -35,6 +35,17 @@ describe('Composer', () => {
     expect(postButton).toHaveClass('bg-[var(--brand)]')
   })
 
+  it('drops the island card chrome in bare mode for embedding in a dialog', () => {
+    const { container } = render(<Composer member={MEMBER} bare />)
+
+    const section = container.querySelector('section')
+    expect(section).not.toBeNull()
+    expect(section).not.toHaveClass('island-shell')
+    expect(section).toHaveClass('relative')
+    expect(screen.getByPlaceholderText("What's on your mind?")).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Post' })).toBeInTheDocument()
+  })
+
   it('keeps the Post button disabled until there is text', () => {
     render(<Composer member={MEMBER} />)
 

@@ -25,9 +25,11 @@ interface ComposerProps {
   member: { name: string; username: string; avatar?: string; initials?: string }
   /** Called with media info only when the composer has uploaded attachments. */
   onSubmit?: (body: string, media?: ComposerMedia) => Promise<boolean> | boolean
+  /** Render without the outer island card — used when embedded in a dialog shell. */
+  bare?: boolean
 }
 
-export default function Composer({ member, onSubmit }: ComposerProps) {
+export default function Composer({ member, onSubmit, bare = false }: ComposerProps) {
   const [body, setBody] = useState('')
   const [files, setFiles] = useState<File[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -119,7 +121,9 @@ export default function Composer({ member, onSubmit }: ComposerProps) {
     <>
       <span className="sr-only" role="status" aria-live="polite">{busy ? busyLabel : ''}</span>
       <section
-        className="island-shell rise-in relative overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-sm"
+        className={bare
+          ? 'relative overflow-hidden'
+          : 'island-shell rise-in relative overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-sm'}
         aria-busy={busy}
       >
         <div inert={busy ? true : undefined}>

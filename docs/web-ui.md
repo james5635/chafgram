@@ -24,7 +24,7 @@ changed** and is implemented in `frontend/src/`.
 | Screen | What changed / added |
 |--------|----------------------|
 | **Landing** (`/welcome`) | Full-viewport marketing card with its own nav (Home · Explore · About anchor), "Sign In" + "Get Started" buttons, hero "Connect. Share. Belong.", subtitle, "Get Started →" + "Learn More ↓", and a blue chat-bubble/people illustration. The app Footer is hidden on `/welcome` and `/login` (there is no global header). |
-| **Home feed** (`/`) | Unchanged layout; left rail now ends with a **user chip** (avatar + name + `@handle` + chevron) instead of the tagline. |
+| **Home feed** (`/`) | Unchanged layout; the top card is now a **post prompt** (avatar + "What's on your mind?", no Post button) that opens the composer in a **modal dialog**; the left rail ends with a **user chip** (avatar + name + `@handle` + chevron) instead of a Create Post button. |
 | **Explore** (`/explore`) | Added a **Suggested Topics** panel (Technology 234K, Travel 156K, Lifestyle 108K, Education 142K, Gaming 128K) with per-topic `+` buttons. Active tab is a solid brand pill. |
 | **Profile** (`/profile/:username`) | Added a **cover photo** banner with an overlapping avatar, Edit Profile + settings buttons below the cover, stats row, Posts/Replies/Media/Likes tabs; right rail has **About** (location, GitHub link, joined date) and **Skills** panels. |
 | **Messages** (`/messages`) | Now a **two-pane** screen: conversation list with a working search box on the left, chat thread with header, message bubbles, and composer on the right. The legacy `/messages/:conversationId` URL redirects to `/messages` — the thread lives in the right pane. |
@@ -73,13 +73,13 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 |------|------|--------|----------------|
 | `/welcome` | No | Welcome / landing | Sign in or contact admin |
 | `/login` | No | Login | Password sign in (username or email) |
-| `/` | Yes | Home feed | Compose post; scroll following-feed |
+| `/` | Yes | Home feed | Click the prompt card to compose in a modal; scroll following-feed |
 | `/explore` | Yes | Explore / Watch | Browse For You / Following / Trending / Nearby |
 | `/notifications` | Yes | Notifications | Read + mark activity read |
 | `/profile/:username` | Yes | Profile | View posts / replies / media / likes; edit own |
 | `/messages` | Yes | Direct messages (list) | Open a conversation |
 | `/messages/:conversationId` | Redirect | Legacy thread URL | Redirects to `/messages` |
-| `/compose` | Yes | Create post | Photo/video/text post; one primary "Post" |
+| `/compose` | Yes | Create post (direct URL only; no longer linked from the left rail) | Photo/video/text post; one primary "Post" |
 | `/admin/members` | Admin | Admin: members | List/search/filter/role/suspend/deactivate |
 | `/admin/settings` | Admin | Admin: workspace settings | Name/slug/logo/color/signup mode |
 | `/admin/audit` | Admin/Mod | Admin: audit log | Filter by actor/action/target/date |
@@ -123,7 +123,8 @@ This section lists every reusable component type used across web screens. Each e
 | Theme toggle | Mode switcher | Settings | `rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)] shadow shadow-[0_8px_22px_rgba(57,91,158,0.08)] transition hover:-translate-y-0.5` |
 | Avatar | Circular profile image | Everywhere | `relative inline-flex shrink-0 items-center justify-center overflow-hidden border border-[var(--line)] rounded-full`; sizes 24/32/40/56; `img h-full w-full object-cover` or a single uppercase name initial on a deterministic `--avatar-tint-*` background (`text-[var(--sea-ink)] font-semibold`) |
 | Island shell | Card container | Every card | `.island-shell`: 1px `--line`, `165deg` `--surface-strong`→`--surface`, `--inset-glint`, soft blue shadow, `blur(4px)`, radius `0.75rem` |
-| Composer | Post creation | Home, Compose | `.island-shell rise-in relative overflow-hidden rounded-xl p-6 sm:p-8`; textarea + chips + blue Post button |
+| Composer | Post creation | Home modal, Compose | `.island-shell rise-in relative overflow-hidden rounded-xl p-6 sm:p-8` (card mode) or bare inside the home dialog; textarea + chips + blue Post button |
+| ComposerPost | Post prompt card + composer modal | Home | Card is a `<button aria-haspopup="dialog">` (avatar + "What's on your mind?", no Post button); Base UI `Dialog` portal with the ImageLightbox backdrop, centered `island-shell` popup, "Create post" title + close button; `Composer` renders `bare` inside; dialog closes on successful publish |
 | Post card | Feed item | Home, Explore, Profile | `.island-shell rounded-xl overflow-hidden border border-[var(--line)] bg-white shadow-sm`; header, body, media, interaction bar, action row, optional comment thread |
 | BusyOverlay | Regional loading overlay | Login, home Composer submission, `/compose` submission, message send | `aria-hidden="true"`; `absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--surface-strong)] backdrop-blur-[2px]`; spinner `h-6 w-6 animate-spin rounded-full border-2 border-[var(--lagoon)] border-t-[var(--brand)] motion-reduce:animate-none`; label `text-sm font-semibold text-[var(--sea-ink)]`; sibling of an `inert` content subtree inside a `relative aria-busy` root; live status is a permanently mounted `sr-only` `role="status" aria-live="polite"` sibling of that root; driven by `useBusy` |
 | UploadProgress | Media transfer progress bar | Home Composer and `/compose` while transferring a file | Accessible `role="progressbar"` with a determinate `aria-valuenow` and visible percentage when XHR reports a total; otherwise no numeric value or percentage; tracks browser-to-BFF transfer only |
@@ -153,7 +154,7 @@ This section lists every reusable component type used across web screens. Each e
 ### 7. Interaction flows (web)
 
 1. **Sign in:** welcome → `/login` → email/username + password → token pair (access in memory, refresh in an HttpOnly cookie) → `/`.
-2. **Create post:** composer → media picker (1..N images \| 1 video) → [Post] → feed insert with `rise-in`.
+2. **Create post:** home prompt card → composer modal → media picker (1..N images \| 1 video) → [Post] → modal closes, feed insert with `rise-in`.
 3. **Follow:** profile → [Follow] ghost → brand active; follower count derived (BR-2.3, never stored).
 4. **Message:** `/messages` → open conversation → send → history cursor-paginated; unread badge via `last_read_message_id`.
 5. **Moderate:** `/admin/reports` → review → action/dismiss → audit entry (append-only).

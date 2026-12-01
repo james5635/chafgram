@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@apollo/client/react'
 import { createFileRoute } from '@tanstack/react-router'
 import AppShell from '../components/AppShell'
-import Composer from '../components/Composer'
+import ComposerPost from '../components/ComposerPost'
 import PostCard from '../components/PostCard'
 import RightRail from '../components/RightRail'
 import { CreatePostDocument, FollowingFeedDocument } from '../generated/graphql'
@@ -13,37 +13,35 @@ export const Route = createFileRoute('/')({
   component: Home,
 })
 
-function Home() {
+export function Home() {
   const { me } = useSessionGuard()
   const { data, loading, error } = useQuery(FollowingFeedDocument, {
     variables: { first: 20 },
   })
-  const [createPost, { error: publishError }] = useMutation(CreatePostDocument, {
+  const [createPost] = useMutation(CreatePostDocument, {
     refetchQueries: [FollowingFeedDocument],
   })
 
   const posts = (data?.followingFeed?.posts ?? []).map(toPostCardData)
 
+  // Let the error propagate: the composer modal shows it inline (the page behind
+  // the dialog is inert, so a page-level alert would be unreachable).
   async function publish(body: string, media?: ComposerMedia): Promise<boolean> {
-    try {
-      await createPost({
-        variables: {
-          type: media?.type ?? 'NOTE',
-          body,
-          mediaIds: media?.mediaIds.length ? media.mediaIds : null,
-        },
-      })
-      return true
-    } catch {
-      return false
-    }
+    await createPost({
+      variables: {
+        type: media?.type ?? 'NOTE',
+        body,
+        mediaIds: media?.mediaIds.length ? media.mediaIds : null,
+      },
+    })
+    return true
   }
 
   return (
     <AppShell rightRail={<RightRail />}>
       <div className="px-4 pb-8 pt-4 sm:pt-6">
         <div className="page-wrap">
-          <Composer
+          <ComposerPost
             member={{
               name: me?.displayName ?? 'You',
               username: me?.username ?? 'me',
@@ -52,12 +50,6 @@ function Home() {
             }}
             onSubmit={publish}
           />
-
-          {publishError && (
-            <p className="mt-3 text-sm text-[#9f3030]" role="alert">
-              Could not publish your post. Please try again.
-            </p>
-          )}
 
           <section className="mt-8 space-y-6" aria-busy={loading}>
             {error && (

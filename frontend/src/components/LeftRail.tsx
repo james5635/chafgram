@@ -1,8 +1,7 @@
 import { Link, useLocation } from '@tanstack/react-router'
 import { useQuery } from '@apollo/client/react'
-import { Home, Search, Compass, MessageSquare, Bell, User, Plus, PanelLeft, PanelLeftOpen } from 'lucide-react'
+import { Home, Search, Compass, MessageSquare, Bell, User, PanelLeft, PanelLeftOpen } from 'lucide-react'
 import { MeDocument } from '@/generated/graphql'
-import { Button } from '@/components/ui/button'
 import AccountMenu from './AccountMenu'
 import { useHydrated } from '../hooks/useHydrated'
 import { useRail } from '../hooks/useRail'
@@ -90,13 +89,7 @@ export default function LeftRail() {
         })}
       </nav>
 
-      <div className="mt-auto pt-6 space-y-3">
-        <Button className="w-full gap-2" asChild aria-label="Create post">
-          <Link to="/compose" className="flex items-center justify-center gap-2">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {!collapsed && 'Create Post'}
-          </Link>
-        </Button>
+      <div className="mt-auto pt-6">
         <AccountMenu displayName={displayName} username={username} collapsed={collapsed} />
       </div>
     </aside>
