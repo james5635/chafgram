@@ -233,6 +233,17 @@ class SocialFlowIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void followingFeedExcludesTheViewersOwnPosts() {
+		follows.follow(admin, member.getId());
+		posts.create(admin, PostType.NOTE, "My own note", List.of());
+		Post theirs = posts.create(member, PostType.NOTE, "Bob's note", List.of());
+
+		assertThat(feed.followingFeed(admin, 20, Long.MAX_VALUE))
+				.extracting(Post::getId)
+				.containsExactly(theirs.getId());
+	}
+
+	@Test
 	void followingFeedHidesPostsOfMembersWhoBlockedTheViewer() {
 		follows.follow(member, admin.getId());
 		Post mine = posts.create(admin, PostType.NOTE, "Alice's post", List.of());

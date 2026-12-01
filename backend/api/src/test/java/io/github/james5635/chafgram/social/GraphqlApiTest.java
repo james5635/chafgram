@@ -128,7 +128,7 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 
 	@Test
 	@WithMockUser(username = "alice", roles = "ADMIN")
-	void createPostAndReadItBackViaFeed() throws Exception {
+	void createPostDoesNotAppearInOwnFollowingFeed() throws Exception {
 		mockMvc.perform(post("/graphql")
 						.with(csrf())
 						.contentType("application/json")
@@ -141,8 +141,7 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 						.contentType("application/json")
 						.content("{\"query\":\"{ followingFeed(first: 20) { posts { body author { username } } } }\"}"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.followingFeed.posts[0].body", is("hello graphql")))
-				.andExpect(jsonPath("$.data.followingFeed.posts[0].author.username", is("alice")));
+				.andExpect(jsonPath("$.data.followingFeed.posts", hasSize(0)));
 	}
 
 	@Test

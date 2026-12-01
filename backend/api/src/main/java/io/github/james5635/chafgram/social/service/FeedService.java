@@ -40,8 +40,6 @@ public class FeedService {
 				.filter(id -> !isBlockedAuthor(actor.getId(), id))
 				.distinct()
 				.collect(Collectors.toList());
-		// the following feed shows your own posts too — otherwise nobody sees what they write
-		authors.add(actor.getId());
 		return posts.findFeed(authors, cursor, page(first));
 	}
 
