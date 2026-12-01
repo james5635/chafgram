@@ -55,14 +55,18 @@ export function Home() {
             onSubmit={publish}
           />
 
-          {published && (
-            <div
-              role="status"
-              className="island-shell mt-4 rounded-xl border border-[var(--line)] bg-[var(--brand-light)] px-5 py-3 text-sm text-[var(--lagoon-deep)]"
-            >
-              Post published.
-            </div>
-          )}
+          {/* Permanently mounted so the live region is registered before its text arrives. */}
+          <div
+            role="status"
+            aria-live="polite"
+            className={
+              published
+                ? 'mt-4 rounded-xl border border-[var(--line)] bg-[var(--brand-light)] px-5 py-3 text-sm text-[var(--lagoon-deep)]'
+                : 'sr-only'
+            }
+          >
+            {published ? 'Post published.' : ''}
+          </div>
 
           <section className="mt-8 space-y-6" aria-busy={loading}>
             {error && (

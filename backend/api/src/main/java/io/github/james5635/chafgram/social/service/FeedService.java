@@ -16,8 +16,9 @@ import io.github.james5635.chafgram.social.PostType;
 
 /**
  * Pull-based feeds, no fan-out materialization: following feed = posts from
- * followed authors ∪ own posts, sorted by id (monotonic with created_at);
- * discover = everything visible; watch = short videos only; both exclude blocked authors.
+ * followed, non-blocked authors only (own posts live on profile/discover/watch),
+ * sorted by id (monotonic with created_at); discover = everything visible;
+ * watch = short videos only; both exclude blocked authors.
  */
 @Service
 public class FeedService {

@@ -142,13 +142,18 @@ describe('Home', () => {
   it('confirms publishing on the feed without navigating away', async () => {
     renderHome()
 
+    // The live region must be registered before its text arrives, otherwise
+    // assistive tech can miss the announcement.
+    const notice = screen.getByRole('status')
+    expect(notice).toBeEmptyDOMElement()
+
     fireEvent.click(await screen.findByRole('button', { name: /What's on your mind\?/ }))
     fireEvent.input(screen.getByPlaceholderText("What's on your mind?"), {
       target: { value: 'Modal post' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Post published.'))
+    await waitFor(() => expect(notice).toHaveTextContent('Post published.'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(navigate).not.toHaveBeenCalled()
   })
