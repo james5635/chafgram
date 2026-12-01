@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@apollo/client/react'
 import { createFileRoute } from '@tanstack/react-router'
+import { useState } from 'react'
 import AppShell from '../components/AppShell'
 import ComposerPost from '../components/ComposerPost'
 import PostCard from '../components/PostCard'
@@ -15,6 +16,7 @@ export const Route = createFileRoute('/')({
 
 export function Home() {
   const { me } = useSessionGuard()
+  const [published, setPublished] = useState(false)
   const { data, loading, error } = useQuery(FollowingFeedDocument, {
     variables: { first: 20 },
   })
@@ -27,6 +29,7 @@ export function Home() {
   // Let the error propagate: the composer modal shows it inline (the page behind
   // the dialog is inert, so a page-level alert would be unreachable).
   async function publish(body: string, media?: ComposerMedia): Promise<boolean> {
+    setPublished(false)
     await createPost({
       variables: {
         type: media?.type ?? 'NOTE',
@@ -34,6 +37,7 @@ export function Home() {
         mediaIds: media?.mediaIds.length ? media.mediaIds : null,
       },
     })
+    setPublished(true)
     return true
   }
 
@@ -50,6 +54,15 @@ export function Home() {
             }}
             onSubmit={publish}
           />
+
+          {published && (
+            <div
+              role="status"
+              className="island-shell mt-4 rounded-xl border border-[var(--line)] bg-[var(--brand-light)] px-5 py-3 text-sm text-[var(--lagoon-deep)]"
+            >
+              Post published.
+            </div>
+          )}
 
           <section className="mt-8 space-y-6" aria-busy={loading}>
             {error && (

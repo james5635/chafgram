@@ -139,6 +139,20 @@ describe('Home', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
+  it('confirms publishing on the feed without navigating away', async () => {
+    renderHome()
+
+    fireEvent.click(await screen.findByRole('button', { name: /What's on your mind\?/ }))
+    fireEvent.input(screen.getByPlaceholderText("What's on your mind?"), {
+      target: { value: 'Modal post' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }))
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Post published.'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
   it('keeps the modal open when publishing fails', async () => {
     render(
       <MockedProvider
