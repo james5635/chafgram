@@ -11,14 +11,17 @@ import {
   MeDocument,
 } from '../generated/graphql'
 
-const { params } = vi.hoisted(() => ({ params: { username: 'rojame' } }))
+const { params, useParams } = vi.hoisted(() => ({
+  params: { username: 'rojame' },
+  useParams: vi.fn(() => params),
+}))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
   return {
     ...actual,
     createFileRoute: (_path: string) => (config: unknown) => config,
-    useParams: () => params,
+    useParams,
     useLocation: () => ({ pathname: '/profile/rojame/followers' }),
     useNavigate: () => vi.fn(),
     Link: ({ to, params, children, ...rest }: {
@@ -95,6 +98,7 @@ describe('Followers and Following routes', () => {
   it('lists followers with a link and follow action', async () => {
     renderScreen(<Followers />, [meMock, followersMock([BOB]), followMock, unfollowMock])
 
+    expect(useParams).toHaveBeenCalledWith({ strict: false })
     expect(await screen.findByText('Bob Builder')).toBeInTheDocument()
     expect(screen.getByText('@bob')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Bob Builder/ })).toHaveAttribute('href', '/profile/bob')

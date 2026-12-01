@@ -16,7 +16,9 @@ interface FollowListProps {
 
 /** Shared member list for the followers/following routes. */
 export default function FollowList({ kind }: FollowListProps) {
-  const params = useParams({ from: '/profile/$username' })
+  // These routes are intentionally un-nested from /profile/$username, so read
+  // params from whichever route is active rather than requiring that match.
+  const params = useParams({ strict: false })
   const { data: meData, loading: meLoading, error: meError } = useQuery(MeDocument, {
     skip: params.username !== 'me',
   })
