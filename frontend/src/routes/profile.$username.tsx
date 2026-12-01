@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useQuery } from '@apollo/client/react'
 import { createFileRoute, useParams } from '@tanstack/react-router'
 import { MapPin, Calendar, Settings, Link as LinkIcon, Code2 } from 'lucide-react'
@@ -5,6 +6,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import AppShell from '@/components/AppShell'
 import PostCard from '@/components/PostCard'
+import FollowButton from '@/components/FollowButton'
 import { profileCoverPlaceholder } from '@/lib/placeholders'
 import { toPostCardData } from '@/lib/post-mappers'
 import { MemberDocument, MeDocument, MemberPostsDocument } from '@/generated/graphql'
@@ -55,6 +57,13 @@ export function Profile() {
   })
   const { data: meData } = useQuery(MeDocument, { skip: username !== 'me' })
   const member = data?.member ?? meData?.me
+  const isSelf = username === 'me' || member?.username === meData?.me?.username
+  const [followerCount, setFollowerCount] = useState(member?.followerCount ?? 0)
+
+  useEffect(() => {
+    if (member?.followerCount !== undefined) setFollowerCount(member.followerCount)
+  }, [member?.followerCount])
+
   // The route param can be the literal "me"; the backend needs the real username.
   const { data: postsData, loading: postsLoading, error: postsError } = useQuery(MemberPostsDocument, {
     variables: { username: member?.username ?? '', first: 20 },
@@ -93,14 +102,25 @@ export function Profile() {
                   {member?.bio ?? 'No bio yet.'}
                 </p>
                 <div className="mt-4 flex items-center gap-5 text-sm">
-                  <span><span className="font-semibold text-[var(--sea-ink)]">{member?.followerCount ?? 0}</span> <span className="text-[var(--sea-ink-soft)]">Followers</span></span>
+                  <span><span className="font-semibold text-[var(--sea-ink)]">{followerCount}</span> <span className="text-[var(--sea-ink-soft)]">Followers</span></span>
                   <span><span className="font-semibold text-[var(--sea-ink)]">{member?.followingCount ?? 0}</span> <span className="text-[var(--sea-ink-soft)]">Following</span></span>
                 </div>
               </div>
-              <div className="flex flex-shrink-0 gap-2">
-                <Button className="rounded-full bg-[var(--brand)] border border-[var(--brand)] px-4 py-2 text-sm font-semibold !text-white shadow-lg shadow-[var(--brand)]/30 transition hover:bg-[var(--brand-dark)]" asChild>
-                  <span>Edit Profile</span>
-                </Button>
+              <div className="flex flex-shrink-0 items-start gap-2">
+                {isSelf ? (
+                  <Button className="rounded-full bg-[var(--brand)] border border-[var(--brand)] px-4 py-2 text-sm font-semibold !text-white shadow-lg shadow-[var(--brand)]/30 transition hover:bg-[var(--brand-dark)]" asChild>
+                    <span>Edit Profile</span>
+                  </Button>
+                ) : member ? (
+                  <FollowButton
+                    userId={member.id}
+                    name={member.displayName}
+                    isFollowing={member.isFollowing}
+                    onOptimisticChange={(following) =>
+                      setFollowerCount((count) => Math.max(0, count + (following ? 1 : -1)))
+                    }
+                  />
+                ) : null}
                 <Button variant="ghost" size="icon" aria-label="Profile settings">
                   <Settings className="h-4 w-4" aria-hidden="true" />
                 </Button>

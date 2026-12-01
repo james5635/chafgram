@@ -1,9 +1,9 @@
 import { MockedProvider } from '@apollo/client/testing/react'
 import type { MockedResponse } from '@apollo/client/testing'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { MemberDocument, MeDocument, MemberPostsDocument } from '../generated/graphql'
+import { MemberDocument, MeDocument, MemberPostsDocument, FollowDocument, UnfollowDocument } from '../generated/graphql'
 
 const { navigate, params } = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -92,7 +92,16 @@ function postsMock(result: unknown) {
   }
 }
 
-const mocks = [memberMock, meMock, postsMock([MEMBER_POST])]
+const followMock = {
+  request: { query: FollowDocument, variables: { id: '1' } },
+  result: { data: { follow: true } },
+}
+const unfollowMock = {
+  request: { query: UnfollowDocument, variables: { id: '1' } },
+  result: { data: { unfollow: true } },
+}
+
+const mocks = [memberMock, meMock, postsMock([MEMBER_POST]), followMock, unfollowMock]
 
 function renderScreen(ui: ReactNode, screenMocks: ReadonlyArray<MockedResponse> = mocks) {
   return render(<MockedProvider mocks={screenMocks}>{ui}</MockedProvider>)
@@ -113,7 +122,7 @@ describe('Profile screen', () => {
     for (const tab of ['Posts', 'Replies', 'Media', 'Likes']) {
       expect(screen.getByRole('button', { name: tab })).toBeInTheDocument()
     }
-    expect(screen.getByRole('button', { name: 'Edit Profile' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Follow Rojame' })).toBeInTheDocument()
   })
 
   it('renders the About panel', () => {
@@ -179,6 +188,24 @@ describe('Profile screen', () => {
     expect(wrapper).toHaveClass('space-y-6')
     expect(wrapper).not.toHaveClass('grid')
     expect(wrapper.className).not.toMatch(/grid-cols-/)
+  })
+
+  it('follows another member and increments the follower count optimistically', async () => {
+    renderScreen(<Profile />)
+
+    const follow = await screen.findByRole('button', { name: 'Follow Rojame' })
+    fireEvent.click(follow)
+
+    expect(screen.getByRole('button', { name: 'Unfollow Rojame' })).toBeInTheDocument()
+    expect(screen.getAllByText(/129/).length).toBeGreaterThan(0)
+  })
+
+  it('keeps Edit Profile and no Follow button on the own profile', async () => {
+    params.username = 'me'
+    renderScreen(<Profile />, [meMock, postsMock([])])
+
+    expect(await screen.findByRole('button', { name: 'Edit Profile' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Follow/ })).not.toBeInTheDocument()
   })
 
   it('shows an error state when the query fails', async () => {
