@@ -98,10 +98,10 @@ Roles: `member`, `moderator`, `admin`. One workspace per deployment (BR-1.1).
 | Like/Unlike | Optimistic UI |
 | Comment submission | Optimistic UI |
 | Login submission | Loading Overlay |
-| Post submission (home Composer or `/compose`) | Loading Overlay |
+| Post creation (home Composer or `/compose`, after file transfer) | Loading Overlay |
 | Send message | Loading Overlay |
 | Mark all notifications read | Spinner |
-| Media upload | Progress Bar, only when real progress is available |
+| Media upload | Progress Bar; show the reported percentage when XHR has a computable total, otherwise show an indeterminate bar without a number |
 | Automatic mark-as-read | No loading pattern |
 | Empty | Empty-state pattern: kicker + one line + one action |
 | Error | `.demo-alert` tinted, 1rem radius, path forward (never bare code) |
@@ -126,6 +126,7 @@ This section lists every reusable component type used across web screens. Each e
 | Composer | Post creation | Home, Compose | `.island-shell rise-in relative overflow-hidden rounded-xl p-6 sm:p-8`; textarea + chips + blue Post button |
 | Post card | Feed item | Home, Explore, Profile | `.island-shell rounded-xl overflow-hidden border border-[var(--line)] bg-white shadow-sm`; header, body, media, interaction bar, action row, optional comment thread |
 | BusyOverlay | Regional loading overlay | Login, home Composer submission, `/compose` submission, message send | `aria-hidden="true"`; `absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--surface-strong)] backdrop-blur-[2px]`; spinner `h-6 w-6 animate-spin rounded-full border-2 border-[var(--lagoon)] border-t-[var(--brand)] motion-reduce:animate-none`; label `text-sm font-semibold text-[var(--sea-ink)]`; sibling of an `inert` content subtree inside a `relative aria-busy` root; live status is a permanently mounted `sr-only` `role="status" aria-live="polite"` sibling of that root; driven by `useBusy` |
+| UploadProgress | Media transfer progress bar | Home Composer and `/compose` while transferring a file | Accessible `role="progressbar"` with a determinate `aria-valuenow` and visible percentage when XHR reports a total; otherwise no numeric value or percentage; tracks browser-to-BFF transfer only |
 | ImageLightbox | Full-size image preview with navigation | PostCard | Base UI `Dialog` portal; backdrop `fixed inset-0 z-50 bg-[color-mix(in_oklab,var(--sea-ink)70%,transparent)]`; centered `z-50` popup with `bg-[var(--surface-strong)]`, image `object-contain`, labelled Previous/Next buttons (disabled at bounds), `n / N` live counter, close button; ←/→ and Escape supported |
 | AccountMenu | Signed-in member chip and account popup | LeftRail bottom | `relative` wrapper; trigger is a `<button aria-label="Account menu" aria-expanded>` holding Avatar + name + `@username` + chevron; popup `absolute bottom-full mb-2 z-30 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] p-1`; Settings link + Sign out button only, closes on Escape / outside pointerdown / item activation / route change; Sign out uses `logoutRequest` + `useBusy` |
 | Pill / tag | Small label | RightRail, chips | `.demo-pill`: `inline-flex items-center gap-0.35 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-0.35 py-0.65 text-[0.75rem] font-weight-700 text-[var(--sea-ink-soft)]` |
@@ -307,9 +308,12 @@ Traceability: FR-1.3, BR-1.3, BR-1.5, architecture.md §4.1.
 
 **Interaction notes — loading patterns.** Use one pattern per item as listed in Part I §4:
 content queries use skeleton screens; like/unlike and comment submission use optimistic UI;
-login, post submission, and message sending use a loading overlay; Mark all notifications read
-uses a spinner; media upload uses a progress bar only when real progress is available. The
-conversation `markRead` effect is automatic and gets no loading pattern. Do not combine a
+login, post creation, and message sending use a loading overlay; Mark all notifications read
+uses a spinner; media upload uses a progress bar. Use the XHR-reported percentage only when
+the total is computable; otherwise use an indeterminate bar with no numeric value. The bar
+measures browser-to-BFF transfer and stays visible until the BFF confirms acceptance. The
+post-creation overlay starts after file transfer completes. The conversation `markRead` effect
+is automatic and gets no loading pattern. Do not combine a
 spinner or overlay with optimistic UI for the same action.
 
 For an overlay, wrap its control region in a `relative` root with `aria-busy={busy}`.
@@ -332,7 +336,7 @@ never shows an overlay; effect-driven `markRead` is excluded too. See [`design.m
 | Composer avatar | Left of composer | `Avatar` size 32 |
 | "What's on your mind?" | Composer header | `text-[0.875rem] font-medium text-[var(--sea-ink)] leading-none` |
 | Textarea | Below header | `w-full mt-2 text-base text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] no-underline focus:ring-0 resize-none`, `rows={3}` |
-| Chips [Photo][Video][Feeling][Poll] | Action row below textarea | `flex flex-wrap items-center gap-1 sm:gap-2`; icon + label. [Photo] opens a hidden `input[type=file][accept="image/*"][multiple]`, [Video] opens `accept="video/*"`; both upload through the `uploadMedia` BFF server function on [Post] and pass the resulting `mediaIds` and post type to `createPost`. Selected files show removable thumbnails before posting; upload failures appear in a `role="alert"` line. [Feeling] and [Poll] are disabled until implemented |
+| Chips [Photo][Video][Feeling][Poll] | Action row below textarea | `flex flex-wrap items-center gap-1 sm:gap-2`; icon + label. [Photo] opens a hidden `input[type=file][accept="image/*"][multiple]`, [Video] opens `accept="video/*"`; selected files upload sequentially as multipart XHR to the same-origin `POST /api/media/upload` BFF route. `UploadProgress` shows browser-reported transfer progress, then the returned `mediaIds` and post type go to `createPost`. The loading overlay appears only during post creation. Selected files show removable thumbnails before posting; upload failures appear in a `role="alert"` line and retain the draft and files. [Feeling] and [Poll] are disabled until implemented |
 | [Post] button | Right of composer | `rounded-full border px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-[var(--brand)]/30`; active `bg-[var(--brand)] hover:bg-[var(--brand-dark)]`; disabled `bg-[color-mix(in_oklab,var(--brand)20%,white_80%)] border-transparent text-[var(--brand-dark)]` disabled:opacity-60 |
 | Post cards | Below composer, `mt-8 space-y-6` | See the Post card table below |
 | "End of feed" | Bottom | `h-24 flex items-center justify-center text-[var(--sea-ink-soft)] text-sm` |
@@ -448,10 +452,11 @@ Traceability: FR-6.2, FR-6.3, FR-6.4, FR-6.6, BR-6.3–BR-6.6.
 | Avatar + textarea | Top | `flex gap-3 mb-6`: avatar size 40 + `flex-1 min-w-0`: textarea `w-full demo-textarea mt-1 text-base text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] no-underline focus:ring-0`, placeholder "What's on your mind?" |
 | Chips | Below textarea | `flex flex-wrap gap-2 mt-3`: [Photo][Video][Feeling][Poll] `rounded-full border px-3 py-1.5 text-xs font-semibold transition`; active `border-[var(--chip-line)] bg-[var(--chip-bg)] text-[var(--sea-ink)]`; inactive `border-transparent bg-transparent text-[var(--sea-ink-soft)] hover:bg-[var(--link-bg-hover)]` |
 | Media attach | Below chips | `flex items-start gap-3`: label `text-[var(--sea-ink-soft)] text-sm mt-0.5`; button `flex items-center gap-2 rounded-full border border-[var(--line)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--sea-ink)] transition hover:bg-[var(--link-bg-hover)]` + attach SVG + "Attach photo or video" |
+| UploadProgress | While the selected file transfers | Inline accessible progress bar; uses XHR-reported percentage when the total is computable, otherwise indeterminate without a number; removed when the BFF responds |
 | Note | Below media | `mb-6 text-[0.75rem] text-[var(--sea-ink-soft)]`: "Posts can include text, photos, or a single video. Mixed photo + video posts aren't supported." |
 | Actions | Bottom | `flex justify-end`: [Cancel] `px-6 py-2.5 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] rounded-full border border-transparent`; [Post] `ml-3 rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-2.5 text-sm font-bold text-[var(--sea-ink)] transition disabled:opacity-55 disabled:transform-none hover:!bg-[color-mix(in_oklab,var(--brand)30%,var(--surface-strong))]` (disabled until valid) |
 
-**Rules:** Text body optional for media-only (FR-3.1); 5,000 char cap (BR-3.3); 1..N images or exactly 1 video, mixed rejected (BR-3.2); video upload progress inline (FR-5.2).
+**Rules:** Text body optional for media-only (FR-3.1); 5,000 char cap (BR-3.3); 1..N images or exactly 1 video, mixed rejected (BR-3.2); uploads use the same-origin BFF progress route and inline progress bar; the determinate percentage is based on browser-reported bytes, with an indeterminate bar when no total is available. Post creation then uses the loading overlay (FR-5.2).
 
 Traceability: FR-3.1, FR-3.2, FR-5.1, FR-5.2, BR-3.2, BR-3.3.
 

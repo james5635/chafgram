@@ -81,6 +81,11 @@
   the browser's bearer token, performs one refresh-and-retry on 401 using the browser's
   HttpOnly refresh cookie, and relays the backend's rotated `Set-Cookie`. No session or
   CSRF cookies are involved.
+- **Media upload progress** — the browser sends multipart files with XHR to the same-origin
+  `POST /api/media/upload` route so it can report transfer bytes. The route validates the
+  existing 25 MiB frontend limit and forwards the file through `callBackend` to Spring's
+  existing `POST /api/v1/media` storage endpoint. The progress bar measures browser-to-BFF
+  transfer only; it does not report backend storage or video processing progress.
 - **Apollo Client 4** — the browser-side GraphQL client. Its `bffLink`
   (`src/lib/apollo.ts`) sends every operation through the `graphqlRequest` server
   function, so the browser never learns the backend URL. One `ApolloClient` with

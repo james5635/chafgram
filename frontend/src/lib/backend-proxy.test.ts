@@ -207,6 +207,27 @@ describe('callBackend bearer + refresh retry', () => {
     expect(serverMocks.setResponseHeader).not.toHaveBeenCalledWith(ACCESS_TOKEN_HEADER, expect.any(String))
   })
 
+  it('refreshes once on a media upload 401 and retries the multipart body with the new bearer', async () => {
+    fetchMock.fetch
+      .mockResolvedValueOnce(fakeResponse(401))
+      .mockResolvedValueOnce(fakeResponse(200, { body: { accessToken: 'upload-access', tokenType: 'Bearer', expiresIn: 900 } }))
+      .mockResolvedValueOnce(fakeResponse(200, { body: { id: 41 } }))
+
+    const result = await callBackend({
+      path: '/api/v1/media',
+      method: 'POST',
+      multipart: { filename: 'photo.png', contentType: 'image/png', bytes: new Uint8Array([1, 2, 3]) },
+    })
+
+    expect(result.status).toBe(200)
+    expect(fetchMock.fetch).toHaveBeenCalledTimes(3)
+    expect(String(fetchMock.fetch.mock.calls[1][0])).toBe(`${API}/api/v1/auth/refresh`)
+    expect(authHeaders(2).get('authorization')).toBe('Bearer upload-access')
+    const retryBody = fetchMock.fetch.mock.calls[2][1].body as FormData
+    expect((retryBody.get('file') as File).name).toBe('photo.png')
+    expect(serverMocks.setResponseHeader).toHaveBeenCalledWith(ACCESS_TOKEN_HEADER, 'upload-access')
+  })
+
   it.each([
     '/api/v1/media/7/bytes?exp=1&uid=2&sig=abc',
     '/api/v1/media/7/signed-url',

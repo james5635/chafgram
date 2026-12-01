@@ -61,6 +61,14 @@ export function subscribeAuth(listener: (event: AuthEvent) => void): () => void 
   }
 }
 
+/** Apply the BFF's response-header signals to the in-memory auth state. */
+export function applyAuthResponseHeaders(headers: { get(name: string): string | null }): void {
+  const rotated = headers.get(ACCESS_TOKEN_HEADER)
+  if (rotated) setAccessToken(rotated)
+
+  if (headers.get(RELOGIN_HEADER)) signalReLogin()
+}
+
 /**
  * Wrap the fetch TanStack Start uses for all BFF server-function calls.
  *
@@ -74,10 +82,7 @@ export function createAuthFetch(baseFetch: typeof fetch = fetch): typeof fetch {
     if (token) headers.set('Authorization', `Bearer ${token}`)
 
     return baseFetch(input, { ...init, headers }).then((response) => {
-      const rotated = response.headers.get(ACCESS_TOKEN_HEADER)
-      if (rotated) setAccessToken(rotated)
-
-      if (response.headers.get(RELOGIN_HEADER)) signalReLogin()
+      applyAuthResponseHeaders(response.headers)
 
       return response
     })

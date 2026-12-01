@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@apollo/client/react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Image, Video, Heart, BarChart2, ArrowLeft, Upload } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -8,9 +8,10 @@ import { Textarea } from '@/components/ui/textarea'
 import AppShell from '@/components/AppShell'
 import { BusyOverlay } from '@/components/BusyOverlay'
 import { useBusy } from '@/hooks/useBusy'
+import UploadProgress from '@/components/UploadProgress'
 import { CreatePostDocument, MeDocument } from '@/generated/graphql'
-import { uploadMedia } from '@/lib/media-server'
-import { fileToBase64, postTypeFor } from '@/lib/media'
+import { uploadMedia } from '@/lib/media-upload-client'
+import { postTypeFor } from '@/lib/media'
 
 const CHIPS = [
   { label: 'Photo', color: '#2563eb', icon: Image },
@@ -32,30 +33,53 @@ export function Compose() {
   const [body, setBody] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<{ label: string; percentage: number | null } | null>(null)
   const { busy, run } = useBusy()
   const busyLabel = 'Posting…'
+  const uploadController = useRef<AbortController | null>(null)
 
   const me = meData?.me
 
+  useEffect(() => () => uploadController.current?.abort(), [])
+
   async function publish() {
+    if (uploading || busy || uploadController.current) return
     setError(null)
+    let mediaIds: string[] = []
+    let type: 'NOTE' | 'PHOTO' | 'VIDEO' = 'NOTE'
+
+    if (file) {
+      type = postTypeFor(file)
+      const controller = new AbortController()
+      uploadController.current = controller
+      setUploading(true)
+      try {
+        const asset = await uploadMedia(file, {
+          signal: controller.signal,
+          onProgress: (progress) => setUploadProgress({
+            label: `Uploading ${file.name}`,
+            percentage: progress.percentage,
+          }),
+        })
+        if (controller.signal.aborted) return
+        mediaIds = [asset.id]
+      } catch (cause) {
+        if (!controller.signal.aborted) {
+          setError(cause instanceof Error ? cause.message : 'Could not upload your media. Please try again.')
+        }
+        return
+      } finally {
+        if (uploadController.current === controller) uploadController.current = null
+        if (!controller.signal.aborted) {
+          setUploading(false)
+          setUploadProgress(null)
+        }
+      }
+    }
+
     await run(async () => {
       try {
-        const mediaIds: string[] = []
-        let type: 'NOTE' | 'PHOTO' | 'VIDEO' = 'NOTE'
-
-        if (file) {
-          type = postTypeFor(file)
-          const asset = await uploadMedia({
-            data: {
-              filename: file.name,
-              contentType: file.type || 'application/octet-stream',
-              data: await fileToBase64(file),
-            },
-          })
-          mediaIds.push(asset.id)
-        }
-
         await createPost({
           variables: {
             type,
@@ -94,6 +118,7 @@ export function Compose() {
                     <Textarea
                       value={body}
                       onChange={(e) => setBody(e.target.value)}
+                      disabled={busy || uploading}
                       placeholder="What's on your mind?"
                       aria-label="What's on your mind?"
                       rows={4}
@@ -110,7 +135,7 @@ export function Compose() {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          disabled={busy}
+                          disabled={busy || uploading}
                           className="gap-1.5 text-xs font-semibold text-[var(--sea-ink-soft)] transition hover:text-[var(--brand-dark)]"
                           style={{ color: chip.color }}
                         >
@@ -133,7 +158,7 @@ export function Compose() {
                   />
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || uploading}
                     onClick={() => fileInput.current?.click()}
                     className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-[var(--line)] bg-[var(--brand-light)]/40 p-6 text-center transition hover:border-[var(--brand)] hover:bg-[var(--brand-light)]/70"
                   >
@@ -161,13 +186,14 @@ export function Compose() {
                 <Button
                   type="button"
                   onClick={() => void publish()}
-                  disabled={busy || (!body.trim() && !file)}
+                  disabled={busy || uploading || (!body.trim() && !file)}
                   className="rounded-full border border-[var(--brand)] bg-[var(--brand)] px-6 py-2 text-sm font-bold !text-white shadow-lg shadow-[var(--brand)]/30 transition hover:bg-[var(--brand-dark)] disabled:opacity-50 disabled:shadow-none"
                 >
                   {busy ? 'Posting…' : 'Post'}
                 </Button>
               </div>
             </div>
+            {uploadProgress && <UploadProgress label={uploadProgress.label} percentage={uploadProgress.percentage} />}
             {busy && <BusyOverlay label={busyLabel} />}
           </section>
         </>

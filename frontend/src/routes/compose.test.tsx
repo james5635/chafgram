@@ -1,11 +1,12 @@
 import { MockedProvider } from '@apollo/client/testing/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps, ReactNode } from 'react'
 import { CreatePostDocument, MeDocument } from '../generated/graphql'
 
-const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
+const { navigate, uploadMedia } = vi.hoisted(() => ({ navigate: vi.fn(), uploadMedia: vi.fn() }))
+vi.mock('@/lib/media-upload-client', () => ({ uploadMedia }))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
@@ -80,6 +81,12 @@ function renderScreen(ui: ReactNode, screenMocks: ScreenMocks = mocks) {
       {ui}
     </MockedProvider>,
   )
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((res) => { resolve = res })
+  return { promise, resolve }
 }
 
 beforeEach(() => {
@@ -169,5 +176,81 @@ describe('Compose screen', () => {
     await waitFor(() => expect(createPostResult).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/' }))
     await waitFor(() => expect(screen.getByRole('status')).toBeEmptyDOMElement())
+  })
+
+  it('shows file progress before the post-creation overlay and removes progress on success', async () => {
+    uploadMedia.mockReset()
+    const upload = deferred<{ id: string; kind: string; status: string }>()
+    uploadMedia.mockImplementation((_file, { onProgress }) => {
+      onProgress({ loaded: 5, total: 10, percentage: 50 })
+      return upload.promise
+    })
+    const postMock = {
+      request: {
+        query: CreatePostDocument,
+        variables: { type: 'PHOTO', body: 'Caption', mediaIds: ['media-1'] },
+      },
+      result: {
+        data: {
+          createPost: {
+            __typename: 'Post', id: 'photo-post', type: 'PHOTO', body: 'Caption',
+            createdAt: '2026-11-21T10:10:00Z',
+            author: { id: '1', username: 'rojame', displayName: 'Rojame' },
+          },
+        },
+      },
+      delay: 250,
+    }
+    const user = userEvent.setup()
+    const { container } = renderScreen(<Compose />, [mocks[0], postMock])
+    const file = new File(['photo bytes'], 'photo.png', { type: 'image/png' })
+    fireEvent.change(screen.getByLabelText('Upload media'), { target: { files: [file] } })
+    await user.type(screen.getByPlaceholderText("What's on your mind?"), 'Caption')
+    await user.click(screen.getByRole('button', { name: 'Post' }))
+
+    expect(screen.getByRole('progressbar', { name: 'Uploading photo.png' })).toHaveAttribute('aria-valuenow', '50')
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull()
+
+    await act(async () => upload.resolve({ id: 'media-1', kind: 'image', status: 'ready' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Posting…')
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/' }))
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  })
+
+  it('keeps the caption and selected file when upload fails', async () => {
+    uploadMedia.mockReset().mockRejectedValue(new Error('Media upload failed'))
+    const user = userEvent.setup()
+    renderScreen(<Compose />)
+    const file = new File(['bad bytes'], 'broken.png', { type: 'image/png' })
+    fireEvent.change(screen.getByLabelText('Upload media'), { target: { files: [file] } })
+    await user.type(screen.getByPlaceholderText("What's on your mind?"), 'Keep this caption')
+    await user.click(screen.getByRole('button', { name: 'Post' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Media upload failed')
+    expect(screen.getByPlaceholderText("What's on your mind?")).toHaveValue('Keep this caption')
+    expect(screen.getByRole('button', { name: /broken.png/ })).toBeInTheDocument()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('aborts an upload when the compose screen unmounts', async () => {
+    uploadMedia.mockReset()
+    let uploadSignal: AbortSignal | undefined
+    uploadMedia.mockImplementation((_file, { signal }) => {
+      uploadSignal = signal
+      return new Promise(() => {})
+    })
+    const user = userEvent.setup()
+    const { unmount } = renderScreen(<Compose />)
+    fireEvent.change(screen.getByLabelText('Upload media'), {
+      target: { files: [new File(['bytes'], 'pending.png')] },
+    })
+    await user.click(screen.getByRole('button', { name: 'Post' }))
+
+    unmount()
+
+    expect(uploadSignal?.aborted).toBe(true)
   })
 })

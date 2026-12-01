@@ -3,7 +3,7 @@ import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import Composer from './Composer'
 
 const { uploadMedia } = vi.hoisted(() => ({ uploadMedia: vi.fn() }))
-vi.mock('@/lib/media-server', () => ({ uploadMedia }))
+vi.mock('@/lib/media-upload-client', () => ({ uploadMedia }))
 
 beforeAll(() => {
   Object.defineProperty(URL, 'createObjectURL', {
@@ -125,8 +125,9 @@ describe('Composer', () => {
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith('', { mediaIds: ['media-1'], type: 'PHOTO' }),
     )
-    expect(uploadMedia).toHaveBeenCalledWith({
-      data: { filename: 'photo.png', contentType: 'image/png', data: expect.any(String) },
+    expect(uploadMedia).toHaveBeenCalledWith(file, {
+      onProgress: expect.any(Function),
+      signal: expect.any(AbortSignal),
     })
   })
 
@@ -146,6 +147,85 @@ describe('Composer', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Media upload failed')
     expect(onSubmit).not.toHaveBeenCalled()
     expect(textarea.value).toBe('A photo')
+    expect(screen.getByAltText('broken.png')).toBeInTheDocument()
+  })
+
+  it('shows upload progress before post creation, then shows the overlay only for post creation', async () => {
+    const uploadGate = deferred<{ id: string; kind: string; status: string }>()
+    const postGate = deferred<boolean>()
+    uploadMedia.mockReset().mockImplementation((_file, { onProgress }) => {
+      onProgress({ loaded: 5, total: 10, percentage: 50 })
+      return uploadGate.promise
+    })
+    const onSubmit = vi.fn(() => postGate.promise)
+    const { container } = render(<Composer member={MEMBER} onSubmit={onSubmit} />)
+    const file = new File(['0123456789'], 'half.png', { type: 'image/png' })
+    fireEvent.change(screen.getByLabelText('Choose photos'), { target: { files: [file] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }))
+
+    expect(screen.getByRole('progressbar', { name: 'Uploading half.png' })).toHaveAttribute('aria-valuenow', '50')
+    expect(screen.getByPlaceholderText("What's on your mind?")).toBeDisabled()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull()
+
+    await act(async () => uploadGate.resolve({ id: 'media-1', kind: 'image', status: 'ready' }))
+    expect(onSubmit).toHaveBeenCalledWith('', { mediaIds: ['media-1'], type: 'PHOTO' })
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('Posting…')
+
+    await act(async () => postGate.resolve(true))
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  })
+
+  it('aggregates progress across sequential files and shows indeterminate progress when a total is unknown', async () => {
+    const first = deferred<{ id: string; kind: string; status: string }>()
+    const second = deferred<{ id: string; kind: string; status: string }>()
+    uploadMedia.mockReset()
+      .mockImplementationOnce((_file, { onProgress }) => {
+        onProgress({ loaded: 2, total: 4, percentage: 50 })
+        return first.promise
+      })
+      .mockImplementationOnce((_file, { onProgress }) => {
+        onProgress({ loaded: 3, total: 6, percentage: 50 })
+        return second.promise
+      })
+    const onSubmit = vi.fn().mockResolvedValue(true)
+    render(<Composer member={MEMBER} onSubmit={onSubmit} />)
+    fireEvent.change(screen.getByLabelText('Choose photos'), {
+      target: { files: [new File(['1234'], 'first.png'), new File(['123456'], 'second.png')] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }))
+
+    expect(screen.getByRole('progressbar', { name: 'Uploading first.png' })).toHaveAttribute('aria-valuenow', '20')
+    await act(async () => first.resolve({ id: 'one', kind: 'image', status: 'ready' }))
+    expect(screen.getByRole('progressbar', { name: 'Uploading second.png' })).toHaveAttribute('aria-valuenow', '70')
+
+    act(() => uploadMedia.mock.calls[1][1].onProgress({ loaded: 3, total: 0, percentage: null }))
+    const progress = screen.getByRole('progressbar', { name: 'Uploading second.png' })
+    expect(progress).not.toHaveAttribute('aria-valuenow')
+    expect(screen.queryByText(/%/)).not.toBeInTheDocument()
+    await act(async () => second.resolve({ id: 'two', kind: 'image', status: 'ready' }))
+    expect(onSubmit).toHaveBeenCalledWith('', { mediaIds: ['one', 'two'], type: 'PHOTO' })
+  })
+
+  it('aborts an active upload when unmounted', () => {
+    let uploadSignal: AbortSignal | undefined
+    uploadMedia.mockReset().mockImplementation((_file, { signal }) => {
+      uploadSignal = signal
+      return new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), { once: true })
+      })
+    })
+    const { unmount } = render(<Composer member={MEMBER} onSubmit={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Choose photos'), {
+      target: { files: [new File(['bytes'], 'pending.png')] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }))
+
+    unmount()
+
+    expect(uploadSignal?.aborted).toBe(true)
   })
 
   it('shows Posting… while publishing and ignores a second rapid Post click', async () => {

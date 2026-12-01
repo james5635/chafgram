@@ -24,31 +24,13 @@ vi.mock('@tanstack/react-start', () => ({
 vi.mock('@tanstack/react-start/server', () => ({ getRequestHeader: mocks.getRequestHeader }))
 vi.mock('./backend-proxy', () => ({ callBackend: mocks.callBackend }))
 
-import { decodeBase64, mediaAuthHeaders, refreshMediaUrl } from './media-server'
+import { mediaAuthHeaders, refreshMediaUrl } from './media-server'
 
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.callBackend.mockResolvedValue({
     ok: true,
     json: async () => ({ url: '/api/media/9?exp=1&sig=x', expiresAt: '2026-11-27T00:00:00Z' }),
-  })
-})
-
-describe('decodeBase64', () => {
-  it('decodes plain bytes', () => {
-    const bytes = decodeBase64(btoa('hello'))
-
-    expect(Array.from(bytes)).toEqual([104, 101, 108, 108, 111])
-  })
-
-  it('decodes an empty payload', () => {
-    expect(decodeBase64('')).toHaveLength(0)
-  })
-
-  it('decodes binary data', () => {
-    const bytes = decodeBase64(btoa(String.fromCharCode(0, 127, 255)))
-
-    expect(Array.from(bytes)).toEqual([0, 127, 255])
   })
 })
 

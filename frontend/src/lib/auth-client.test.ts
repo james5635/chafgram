@@ -5,6 +5,7 @@ import {
   RELOGIN_HEADER as RELOGIN_NAME,
   REFRESH_COOKIE_NAME,
   bootstrapAuth,
+  applyAuthResponseHeaders,
   clearAccessToken,
   consumeReLogin,
   createAuthFetch,
@@ -52,6 +53,23 @@ describe('in-memory access token store', () => {
 })
 
 describe('BFF server-function fetch', () => {
+  it('applies a rotated access token from response headers', () => {
+    setAccessToken('stale')
+
+    applyAuthResponseHeaders({ get: (name) => name === HEADER_NAME ? 'rotated' : null })
+
+    expect(getAccessToken()).toBe('rotated')
+  })
+
+  it('clears the token and signals re-login from response headers', () => {
+    setAccessToken('stale')
+
+    applyAuthResponseHeaders({ get: (name) => name === RELOGIN_NAME ? '1' : null })
+
+    expect(getAccessToken()).toBeNull()
+    expect(consumeReLogin()).toBe(true)
+  })
+
   it('attaches the bearer to every server-function call, including media re-sign', async () => {
     setAccessToken('jwt-browser')
     const baseFetch = vi.fn().mockResolvedValue(new Response('ok'))

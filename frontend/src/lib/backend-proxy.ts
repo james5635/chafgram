@@ -33,6 +33,9 @@ export interface BackendCall {
 const AUTH_PATH_PREFIX = '/api/v1/auth/'
 const REFRESH_PATH = '/api/v1/auth/refresh'
 const LOGOUT_PATH = '/api/v1/auth/logout'
+// Signed media bytes/URLs are validated with viewer-bound signatures, so a 401 there is
+// terminal. The trailing slash deliberately excludes `/api/v1/media` (upload), which is a
+// bearer-authenticated operation and must keep the normal refresh-and-retry behavior.
 const MEDIA_PATH_PREFIX = '/api/v1/media/'
 
 function apiUrl(): string {

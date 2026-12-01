@@ -3,9 +3,10 @@ import { Image, Video, Heart, BarChart2, X } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { uploadMedia } from '@/lib/media-server'
-import { fileToBase64, postTypeFor } from '@/lib/media'
+import { uploadMedia } from '@/lib/media-upload-client'
+import { postTypeFor } from '@/lib/media'
 import { BusyOverlay } from './BusyOverlay'
+import UploadProgress from './UploadProgress'
 import { useBusy } from '../hooks/useBusy'
 
 const CHIPS = [
@@ -30,10 +31,13 @@ export default function Composer({ member, onSubmit }: ComposerProps) {
   const [body, setBody] = useState('')
   const [files, setFiles] = useState<File[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<{ label: string; percentage: number | null } | null>(null)
   const { busy, run } = useBusy()
   const busyLabel = 'Posting…'
   const photoInput = useRef<HTMLInputElement>(null)
   const videoInput = useRef<HTMLInputElement>(null)
+  const uploadController = useRef<AbortController | null>(null)
 
   const previews = useMemo(
     () => files.map((file) => ({ name: file.name, url: URL.createObjectURL(file) })),
@@ -41,6 +45,7 @@ export default function Composer({ member, onSubmit }: ComposerProps) {
   )
 
   useEffect(() => () => previews.forEach((preview) => URL.revokeObjectURL(preview.url)), [previews])
+  useEffect(() => () => uploadController.current?.abort(), [])
 
   function addFiles(selected: FileList | null) {
     if (!selected?.length) return
@@ -54,34 +59,58 @@ export default function Composer({ member, onSubmit }: ComposerProps) {
 
   async function handleSubmit() {
     const text = body.trim()
-    if ((!text && files.length === 0) || !onSubmit) return
+    if ((!text && files.length === 0) || !onSubmit || uploading || busy || uploadController.current) return
 
     setError(null)
+    let media: ComposerMedia | undefined
+    if (files.length > 0) {
+      const controller = new AbortController()
+      uploadController.current = controller
+      setUploading(true)
+      try {
+        const mediaIds: string[] = []
+        const totalBytes = files.reduce((total, file) => total + file.size, 0)
+        let completedBytes = 0
+        for (const file of files) {
+          const asset = await uploadMedia(file, {
+            signal: controller.signal,
+            onProgress: (progress) => {
+              const percentage = progress.percentage === null || totalBytes === 0
+                ? null
+                : Math.round((completedBytes + Math.min(file.size, progress.loaded)) / totalBytes * 100)
+              setUploadProgress({ label: `Uploading ${file.name}`, percentage })
+            },
+          })
+          if (controller.signal.aborted) return
+          mediaIds.push(asset.id)
+          completedBytes += file.size
+        }
+        if (controller.signal.aborted) return
+        media = {
+          mediaIds,
+          type: files.some((file) => postTypeFor(file) === 'VIDEO') ? 'VIDEO' : 'PHOTO',
+        }
+      } catch (cause) {
+        if (!controller.signal.aborted) {
+          setError(cause instanceof Error ? cause.message : 'Could not upload your photos. Please try again.')
+        }
+        return
+      } finally {
+        if (uploadController.current === controller) uploadController.current = null
+        if (!controller.signal.aborted) setUploading(false)
+        setUploadProgress(null)
+      }
+    }
+
     await run(async () => {
       try {
-        let media: ComposerMedia | undefined
-        if (files.length > 0) {
-          const mediaIds: string[] = []
-          for (const file of files) {
-            const asset = await uploadMedia({
-              data: {
-                filename: file.name,
-                contentType: file.type || 'application/octet-stream',
-                data: await fileToBase64(file),
-              },
-            })
-            mediaIds.push(asset.id)
-          }
-          media = { mediaIds, type: files.some((file) => postTypeFor(file) === 'VIDEO') ? 'VIDEO' : 'PHOTO' }
-        }
-
         const published = media ? await onSubmit(text, media) : await onSubmit(text)
         if (published) {
           setBody('')
           setFiles([])
         }
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : 'Could not upload your photos. Please try again.')
+        setError(cause instanceof Error ? cause.message : 'Could not publish your post. Please try again.')
       }
     })
   }
@@ -102,6 +131,7 @@ export default function Composer({ member, onSubmit }: ComposerProps) {
             <Textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
+              disabled={uploading}
               placeholder="What's on your mind?"
               rows={1}
               aria-label="What's on your mind?"
@@ -141,7 +171,7 @@ export default function Composer({ member, onSubmit }: ComposerProps) {
                   <button
                     type="button"
                     onClick={() => removeFile(index)}
-                    disabled={busy}
+                    disabled={busy || uploading}
                     aria-label={`Remove ${preview.name}`}
                     className="absolute right-0 top-0 rounded-bl bg-[var(--sea-ink)] p-0.5 text-white"
                   >
@@ -157,6 +187,8 @@ export default function Composer({ member, onSubmit }: ComposerProps) {
               {error}
             </p>
           )}
+
+          {uploadProgress && <UploadProgress label={uploadProgress.label} percentage={uploadProgress.percentage} />}
   
           <div className="border-t border-[var(--line)] px-5 py-3 sm:px-6 flex items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1 sm:gap-2">
@@ -168,7 +200,7 @@ export default function Composer({ member, onSubmit }: ComposerProps) {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    disabled={busy || !chip.kind}
+                    disabled={busy || uploading || !chip.kind}
                     onClick={
                       chip.kind === 'PHOTO'
                         ? () => photoInput.current?.click()
@@ -189,7 +221,7 @@ export default function Composer({ member, onSubmit }: ComposerProps) {
             <Button
               type="button"
               onClick={() => void handleSubmit()}
-              disabled={busy || (!body.trim() && files.length === 0)}
+              disabled={busy || uploading || (!body.trim() && files.length === 0)}
               className="rounded-full border border-[var(--brand)] bg-[var(--brand)] px-5 py-2 text-sm font-bold !text-white no-underline transition hover:bg-[var(--brand-dark)] shadow-lg shadow-[var(--brand)]/30 disabled:opacity-50 disabled:shadow-none"
             >
               {busy ? 'Posting…' : 'Post'}
