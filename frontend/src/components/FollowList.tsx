@@ -1,0 +1,91 @@
+import { useQuery } from '@apollo/client/react'
+import { Link, useParams } from '@tanstack/react-router'
+import AppShell from './AppShell'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import FollowButton from './FollowButton'
+import {
+  FollowersDocument,
+  FollowingDocument,
+  MeDocument,
+} from '@/generated/graphql'
+import type { FollowersQuery, FollowingQuery } from '@/generated/graphql'
+
+interface FollowListProps {
+  kind: 'followers' | 'following'
+}
+
+/** Shared member list for the followers/following routes. */
+export default function FollowList({ kind }: FollowListProps) {
+  const params = useParams({ from: '/profile/$username' })
+  const { data: meData } = useQuery(MeDocument, { skip: params.username !== 'me' })
+  const username = params.username === 'me' ? meData?.me?.username : params.username
+
+  const query = kind === 'followers' ? FollowersDocument : FollowingDocument
+  const { data, loading, error } = useQuery(query, {
+    variables: { username: username ?? '', first: 50 },
+    skip: !username,
+  })
+  const members = kind === 'followers'
+    ? (data as FollowersQuery | undefined)?.followers ?? []
+    : (data as FollowingQuery | undefined)?.following ?? []
+
+  return (
+    <AppShell>
+      <div className="page-wrap px-4 pb-8">
+        <h1 className="m-0 mb-6 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">
+          {kind === 'followers' ? 'Followers' : 'Following'}
+        </h1>
+
+        {error && (
+          <p role="alert" className="m-0 text-sm text-[var(--sea-ink-soft)]">
+            {kind === 'followers'
+              ? 'Could not load followers. Try again.'
+              : 'Could not load following. Try again.'}
+          </p>
+        )}
+
+        {loading && (
+          <div className="space-y-3" aria-busy="true">
+            {[0, 1, 2].map((n) => (
+              <div key={n} className="island-shell h-16 animate-pulse rounded-xl" />
+            ))}
+          </div>
+        )}
+
+        {!loading && !error && members.length === 0 && (
+          <p className="m-0 text-sm text-[var(--sea-ink-soft)]">
+            {kind === 'followers' ? 'No followers yet.' : 'No following yet.'}
+          </p>
+        )}
+
+        {!loading && !error && members.length > 0 && (
+          <ul className="m-0 space-y-3 p-0 list-none">
+            {members.map((member) => (
+              <li key={member.id} className="island-shell flex items-center gap-3 rounded-xl p-4">
+                <Link
+                  to="/profile/$username"
+                  params={{ username: member.username }}
+                  className="flex min-w-0 flex-1 items-center gap-3 no-underline"
+                >
+                  <Avatar className="h-10 w-10" aria-label={member.displayName}>
+                    <AvatarFallback name={member.displayName} />
+                  </Avatar>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-[var(--sea-ink)]">{member.displayName}</span>
+                    <span className="block text-[0.75rem] text-[var(--sea-ink-soft)]">@{member.username}</span>
+                  </span>
+                </Link>
+                <FollowButton
+                  userId={member.id}
+                  name={member.displayName}
+                  isFollowing={member.isFollowing}
+                  size="sm"
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </AppShell>
+  )
+}
