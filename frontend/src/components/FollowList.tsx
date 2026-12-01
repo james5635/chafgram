@@ -17,14 +17,18 @@ interface FollowListProps {
 /** Shared member list for the followers/following routes. */
 export default function FollowList({ kind }: FollowListProps) {
   const params = useParams({ from: '/profile/$username' })
-  const { data: meData } = useQuery(MeDocument, { skip: params.username !== 'me' })
+  const { data: meData, loading: meLoading, error: meError } = useQuery(MeDocument, {
+    skip: params.username !== 'me',
+  })
   const username = params.username === 'me' ? meData?.me?.username : params.username
 
   const query = kind === 'followers' ? FollowersDocument : FollowingDocument
-  const { data, loading, error } = useQuery(query, {
+  const { data, loading: listLoading, error: listError } = useQuery(query, {
     variables: { username: username ?? '', first: 50 },
     skip: !username,
   })
+  const pending = (params.username === 'me' && meLoading) || (!!username && listLoading)
+  const failed = Boolean(meError || listError || (!pending && params.username === 'me' && !username))
   const members = kind === 'followers'
     ? (data as FollowersQuery | undefined)?.followers ?? []
     : (data as FollowingQuery | undefined)?.following ?? []
@@ -36,7 +40,7 @@ export default function FollowList({ kind }: FollowListProps) {
           {kind === 'followers' ? 'Followers' : 'Following'}
         </h1>
 
-        {error && (
+        {failed && (
           <p role="alert" className="m-0 text-sm text-[var(--sea-ink-soft)]">
             {kind === 'followers'
               ? 'Could not load followers. Try again.'
@@ -44,7 +48,7 @@ export default function FollowList({ kind }: FollowListProps) {
           </p>
         )}
 
-        {loading && (
+        {pending && (
           <div className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((n) => (
               <div key={n} className="island-shell h-16 animate-pulse rounded-xl" />
@@ -52,13 +56,13 @@ export default function FollowList({ kind }: FollowListProps) {
           </div>
         )}
 
-        {!loading && !error && members.length === 0 && (
+        {!pending && !failed && members.length === 0 && (
           <p className="m-0 text-sm text-[var(--sea-ink-soft)]">
             {kind === 'followers' ? 'No followers yet.' : 'No following yet.'}
           </p>
         )}
 
-        {!loading && !error && members.length > 0 && (
+        {!pending && !failed && members.length > 0 && (
           <ul className="m-0 space-y-3 p-0 list-none">
             {members.map((member) => (
               <li key={member.id} className="island-shell flex items-center gap-3 rounded-xl p-4">

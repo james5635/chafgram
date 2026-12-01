@@ -129,6 +129,17 @@ describe('Followers and Following routes', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load followers/)
   })
 
+  it('shows an error when the me lookup fails', async () => {
+    params.username = 'me'
+    renderScreen(<Followers />, [
+      { request: { query: MeDocument }, error: new Error('Network error') },
+      { request: { query: MeDocument }, error: new Error('Network error') },
+    ])
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load followers/)
+    expect(screen.queryByText('No followers yet.')).not.toBeInTheDocument()
+  })
+
   it('resolves the me route param before querying', async () => {
     params.username = 'me'
     renderScreen(<Followers />, [

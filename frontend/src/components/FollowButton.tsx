@@ -57,7 +57,7 @@ export default function FollowButton({
         aria-label={`${following ? 'Unfollow' : 'Follow'} ${name}`}
         onClick={() => void toggle()}
         className={`rounded-full border transition ${
-          size === 'sm' ? 'px-3 py-1 text-xs' : 'px-4 py-2 text-sm'
+          size === 'sm' ? 'min-h-11 px-3 py-1 text-xs' : 'min-h-11 px-4 py-2 text-sm'
         } ${
           following
             ? 'border-[var(--line)] bg-transparent font-semibold text-[var(--sea-ink)] hover:bg-[var(--brand-light)]'

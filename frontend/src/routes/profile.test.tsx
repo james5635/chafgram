@@ -202,6 +202,19 @@ describe('Profile screen', () => {
     expect(screen.getAllByText(/129/).length).toBeGreaterThan(0)
   })
 
+  it('does not show Edit Profile while another member is unresolved', async () => {
+    renderScreen(<Profile />, [
+      meMock,
+      {
+        request: { query: MemberDocument, variables: { username: 'rojame' } },
+        error: new Error('Network error'),
+      },
+    ])
+
+    expect(await screen.findByText(/Could not load profile/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit Profile' })).not.toBeInTheDocument()
+  })
+
   it('keeps Edit Profile and no Follow button on the own profile', async () => {
     params.username = 'me'
     renderScreen(<Profile />, [meMock, postsMock([])])

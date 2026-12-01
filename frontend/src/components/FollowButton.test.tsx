@@ -42,7 +42,8 @@ describe('FollowButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Follow Bob' }))
 
-    expect(screen.getByRole('button', { name: 'Unfollow Bob' })).toBeInTheDocument()
+    const button = screen.getByRole('button', { name: 'Unfollow Bob' })
+    expect(button).toHaveClass('min-h-11')
     expect(onOptimisticChange).toHaveBeenCalledWith(true)
     await waitFor(() => expect(calls).toEqual(['Follow']))
     expect(FollowDocument).toBeDefined()

@@ -57,7 +57,7 @@ export function Profile() {
   })
   const { data: meData } = useQuery(MeDocument, { skip: username !== 'me' })
   const member = data?.member ?? meData?.me
-  const isSelf = username === 'me' || member?.username === meData?.me?.username
+  const isSelf = username === 'me' || (!!member && member.username === meData?.me?.username)
   const [followerCount, setFollowerCount] = useState(member?.followerCount ?? 0)
 
   useEffect(() => {
