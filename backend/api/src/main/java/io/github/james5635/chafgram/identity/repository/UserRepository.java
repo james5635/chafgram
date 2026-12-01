@@ -1,13 +1,16 @@
 package io.github.james5635.chafgram.identity.repository;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import io.github.james5635.chafgram.identity.User;
+import io.github.james5635.chafgram.identity.UserStatus;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
@@ -21,6 +24,21 @@ public interface UserRepository extends JpaRepository<User, Long> {
 	boolean existsByUsername(String username);
 
 	boolean existsByEmail(String email);
+
+	boolean existsByAvatarMediaId(Long avatarMediaId);
+
+	/**
+	 * People search (FR-2.x): prefix match on username or display name, excluding
+	 * the actor and one status (e.g. deactivated). Username-prefix matches sort
+	 * first, then by username. Bounded by the caller's {@link Pageable} — never
+	 * load the whole workspace into memory.
+	 */
+	@Query("select u from User u where u.status <> :excludedStatus and u.id <> :selfId "
+			+ "and (lower(u.username) like lower(concat(:prefix, '%')) "
+			+ "or lower(u.displayName) like lower(concat(:prefix, '%'))) "
+			+ "order by case when lower(u.username) like lower(concat(:prefix, '%')) then 0 else 1 end, u.username")
+	List<User> searchByPrefix(@Param("prefix") String prefix, @Param("selfId") Long selfId,
+			@Param("excludedStatus") UserStatus excludedStatus, Pageable pageable);
 
 	@Query(nativeQuery = true, value = "SELECT COUNT(*) FROM users WHERE role = 'admin' AND status = 'active'")
 	long countActiveAdmins();

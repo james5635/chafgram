@@ -19,6 +19,11 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
 	@Query("select c from Conversation c join ConversationMember m on m.conversationId = c.id where m.userId = :userId and m.leftAt is null order by c.updatedAt desc")
 	List<Conversation> findByMember(@Param("userId") Long userId, Pageable pageable);
 
-	@Query("select c from Conversation c where c.type = io.github.james5635.chafgram.messaging.ConversationType.DIRECT and (select count(m) from ConversationMember m where m.conversationId = c.id and m.userId = :a) = 1 and (select count(m) from ConversationMember m where m.conversationId = c.id and m.userId = :b) = 1 and (select count(m) from ConversationMember m where m.conversationId = c.id) = 2")
-	Optional<Conversation> findDirectBetween(@Param("a") Long a, @Param("b") Long b);
+	/**
+	 * Direct conversation between an unordered pair (BR-6.1). Returns a list
+	 * ordered by id so a historical duplicate can never blow up the lookup with
+	 * a non-unique-result error — callers take the first row.
+	 */
+	@Query("select c from Conversation c where c.type = io.github.james5635.chafgram.messaging.ConversationType.DIRECT and (select count(m) from ConversationMember m where m.conversationId = c.id and m.userId = :a) = 1 and (select count(m) from ConversationMember m where m.conversationId = c.id and m.userId = :b) = 1 and (select count(m) from ConversationMember m where m.conversationId = c.id) = 2 order by c.id asc")
+	List<Conversation> findDirectBetween(@Param("a") Long a, @Param("b") Long b, Pageable pageable);
 }

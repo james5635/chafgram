@@ -9,12 +9,14 @@ import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
 import io.github.james5635.chafgram.media.MediaKind;
+import io.github.james5635.chafgram.media.MediaStatus;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import io.github.james5635.chafgram.social.repository.PostMediaRepository;
@@ -168,6 +170,9 @@ public class PostService {
 		}
 		// create path: type-specific rules (BR-3.2)
 		List<Long> media = mediaIds == null ? List.of() : mediaIds;
+		if (media.size() != new HashSet<>(media).size()) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Duplicate media items are not allowed");
+		}
 		if (requiredType == PostType.NOTE) {
 			if (media.isEmpty() && (body == null || body.isBlank())) {
 				throw new ApiException(HttpStatus.BAD_REQUEST, "A note needs text or media");
@@ -188,6 +193,9 @@ public class PostService {
 					.orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Media not found: " + id));
 			if (!asset.getOwnerUserId().equals(actor.getId())) {
 				throw new ApiException(HttpStatus.FORBIDDEN, "You can only attach media you uploaded");
+			}
+			if (asset.getStatus() != MediaStatus.READY) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "Media is not ready yet");
 			}
 			if (requiredType == PostType.PHOTO && asset.getKind() != MediaKind.IMAGE) {
 				throw new ApiException(HttpStatus.BAD_REQUEST, "Photo posts take images only");

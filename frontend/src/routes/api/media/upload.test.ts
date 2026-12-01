@@ -48,13 +48,25 @@ describe('media upload BFF route', () => {
     expect(mockCallBackend).not.toHaveBeenCalled()
   })
 
-  it('rejects files over 25 MiB before calling the backend', async () => {
+  it('rejects videos over 25 MiB before calling the backend', async () => {
     const form = new FormData()
-    form.append('file', new File([new Uint8Array(25 * 1024 * 1024 + 1)], 'large.mp4'))
+    form.append('file', new File([new Uint8Array(25 * 1024 * 1024 + 1)], 'large.mp4', { type: 'video/mp4' }))
 
     const response = await post(form)
 
     expect(response.status).toBe(413)
+    expect(await response.json()).toEqual({ error: 'File exceeds the 25 MiB upload limit' })
+    expect(mockCallBackend).not.toHaveBeenCalled()
+  })
+
+  it('rejects images over 20 MB with the backend-aligned message before calling the backend', async () => {
+    const form = new FormData()
+    form.append('file', new File([new Uint8Array(20 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }))
+
+    const response = await post(form)
+
+    expect(response.status).toBe(413)
+    expect(await response.json()).toEqual({ error: 'Images are limited to 20 MB' })
     expect(mockCallBackend).not.toHaveBeenCalled()
   })
 

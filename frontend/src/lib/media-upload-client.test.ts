@@ -8,7 +8,7 @@ import {
   setAccessToken,
 } from './auth-client'
 import { uploadMedia } from './media-upload-client'
-import { MAX_UPLOAD_BYTES } from './media-upload-shared'
+import { MAX_IMAGE_BYTES, MAX_UPLOAD_BYTES } from './media-upload-shared'
 
 class FakeXhr {
   static instances: FakeXhr[] = []
@@ -75,14 +75,22 @@ describe('browser media upload client', () => {
     })
   })
 
-  it('rejects oversized files before transferring any bytes', async () => {
+  it('rejects oversized videos before transferring any bytes', async () => {
     const onProgress = vi.fn()
-    const large = new File([new Uint8Array(MAX_UPLOAD_BYTES + 1)], 'large.mp4')
+    const large = new File([new Uint8Array(MAX_UPLOAD_BYTES + 1)], 'large.mp4', { type: 'video/mp4' })
     const pending = uploadMedia(large, { onProgress })
 
     await expect(pending).rejects.toThrow(/25 MiB/)
     expect(FakeXhr.instances).toHaveLength(0)
     expect(onProgress).not.toHaveBeenCalled()
+  })
+
+  it('rejects images over the 20 MB image limit before transferring any bytes', async () => {
+    const large = new File([new Uint8Array(MAX_IMAGE_BYTES + 1)], 'big.png', { type: 'image/png' })
+    const pending = uploadMedia(large, { onProgress: vi.fn() })
+
+    await expect(pending).rejects.toThrow(/20 MB/)
+    expect(FakeXhr.instances).toHaveLength(0)
   })
 
   it('reports real determinate progress and indeterminate progress without a guessed percentage', async () => {

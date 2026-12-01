@@ -255,4 +255,42 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 				.andExpect(jsonPath("$.errors[0].extensions.classification", is("FORBIDDEN")))
 				.andExpect(jsonPath("$.data").doesNotExist());
 	}
+
+	private long insertImageAsset(String status) {
+		User alice = users.findByUsername("alice").orElseThrow();
+		jdbc.update("insert into media_assets (owner_user_id, kind, status, storage_key, mime_type, size_bytes) "
+				+ "values (?, 'IMAGE', ?, ?, 'image/png', 10)",
+				alice.getId(), status, "k-" + System.nanoTime());
+		return jdbc.queryForObject("select max(id) from media_assets", Long.class);
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void createPostRejectsDuplicateMediaIds() throws Exception {
+		long mediaId = insertImageAsset("READY");
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"mutation { createPost(type: PHOTO, mediaIds: [\\\"" + mediaId + "\\\", \\\"" + mediaId + "\\\"]) { id } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.errors[0].extensions.classification", is("BAD_REQUEST")))
+				.andExpect(jsonPath("$.errors[0].message", org.hamcrest.Matchers.containsString("Duplicate media")));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void createPostRejectsMediaThatIsNotReady() throws Exception {
+		// FR-5.2: only ready assets can be attached — a video still transcoding must
+		// not end up on a post (the messaging path enforces the same rule).
+		long mediaId = insertImageAsset("PROCESSING");
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"mutation { createPost(type: PHOTO, mediaIds: [\\\"" + mediaId + "\\\"]) { id } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.errors[0].extensions.classification", is("BAD_REQUEST")))
+				.andExpect(jsonPath("$.errors[0].message", org.hamcrest.Matchers.containsString("not ready")));
+	}
 }

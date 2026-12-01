@@ -238,6 +238,56 @@ describe('Messages screen', () => {
     expect(input).toBeDisabled()
   })
 
+  it('filters the conversation list by the search box', async () => {
+    const user = userEvent.setup()
+    renderScreen(<Messages />, [
+      ME_MOCK,
+      CONVERSATIONS_WITH_SECOND_MOCK,
+      MESSAGES_MOCK,
+      MARK_READ_MOCK,
+    ])
+
+    const list = await screen.findByRole('list', { name: 'Conversations' })
+    expect(await within(list).findByText('Sokha')).toBeInTheDocument()
+    expect(within(list).getByText('Dara')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Search conversations'), 'dara')
+
+    expect(within(list).queryByText('Sokha')).not.toBeInTheDocument()
+    expect(within(list).getByText('Dara')).toBeInTheDocument()
+
+    await user.clear(screen.getByLabelText('Search conversations'))
+    expect(within(list).getByText('Sokha')).toBeInTheDocument()
+  })
+
+  it('shows an empty state when no conversation matches the search', async () => {
+    const user = userEvent.setup()
+    renderScreen(<Messages />)
+
+    const list = await screen.findByRole('list', { name: 'Conversations' })
+    await within(list).findByText('Sokha')
+
+    await user.type(screen.getByLabelText('Search conversations'), 'zzz')
+
+    expect(within(list).getByText(/No conversations match/)).toBeInTheDocument()
+  })
+
+  it('redirects the legacy thread URL to /messages instead of rendering demo data', async () => {
+    const { Route } = await import('./messages.$conversationId')
+    const beforeLoad = (Route as unknown as { beforeLoad: (args: { params: { conversationId: string } }) => unknown }).beforeLoad
+
+    let thrown: unknown
+    try {
+      beforeLoad({ params: { conversationId: 'c1' } })
+    } catch (error) {
+      thrown = error
+    }
+
+    const redirect = thrown as { options?: Record<string, unknown> }
+    expect(JSON.stringify(redirect)).toContain('/messages')
+    expect(redirect.options?.replace).toBe(true)
+  })
+
   it('does not show an overlay when switching conversations marks one read', async () => {
     const markReadRequest = vi.fn(() => true)
     const user = userEvent.setup()

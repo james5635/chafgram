@@ -40,6 +40,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import io.github.james5635.chafgram.messaging.service.MessagingService;
+import io.github.james5635.chafgram.messaging.repository.ConversationRepository;
+import io.github.james5635.chafgram.messaging.Conversation;
+import io.github.james5635.chafgram.messaging.Message;
+import org.springframework.data.domain.PageRequest;
+
+import java.util.ArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 /**
  * End-to-end media messaging tests (FR-5.4, FR-6.6).
@@ -64,6 +75,9 @@ class MessagingIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private MessagingService messaging;
+
+	@Autowired
+	private ConversationRepository conversations;
 
 	User admin;
 	User member;
@@ -332,6 +346,73 @@ class MessagingIntegrationTest extends AbstractIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.type", is("video")))
 				.andReturn();
+	}
+
+	/**
+	 * BR-6.1: at most one direct conversation per unordered pair, even when both
+	 * members send their first message at the same time. Creation is serialized
+	 * per pair, and the read side takes the first row by id, so a historical
+	 * duplicate can never surface as a non-unique-result error either.
+	 */
+	@Test
+	void concurrentFirstMessagesCreateExactlyOneDirectConversation() throws Exception {
+		int threads = 8;
+		ExecutorService pool = Executors.newFixedThreadPool(threads);
+		try {
+			CountDownLatch ready = new CountDownLatch(threads);
+			CountDownLatch go = new CountDownLatch(1);
+			List<Future<Message>> futures = new ArrayList<>();
+			for (int i = 0; i < threads; i++) {
+				futures.add(pool.submit(() -> {
+					ready.countDown();
+					go.await();
+					return messaging.send(member, admin.getId(), "race", List.of());
+				}));
+			}
+			assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+			go.countDown();
+			for (Future<Message> future : futures) {
+				assertThat(future.get(15, TimeUnit.SECONDS)).isNotNull();
+			}
+
+			List<Conversation> direct = conversations.findDirectBetween(
+					member.getId(), admin.getId(), PageRequest.of(0, 10));
+			assertThat(direct).hasSize(1);
+			Long messageCount = jdbc.queryForObject(
+					"select count(*) from messages where conversation_id = ? and body = 'race'",
+					Long.class, direct.get(0).getId());
+			assertThat(messageCount).isEqualTo(threads);
+		}
+		finally {
+			pool.shutdownNow();
+		}
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void createGroupRejectsUnknownMemberId() throws Exception {
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"mutation { createGroupConversation(title: \\\"G\\\", memberIds: [\\\"999999\\\"]) { id } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.errors[0].extensions.classification", is("NOT_FOUND")))
+				.andExpect(jsonPath("$.errors[0].message", containsString("Member not found")));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void messageWithDuplicateMediaIdsIsRejected() throws Exception {
+		MediaAsset img = imageAsset(admin);
+		mediaAssets.save(img);
+
+		mockMvc.perform(multipart("/api/v1/messages")
+						.param("userId", member.getId().toString())
+						.param("mediaIds", img.getId().toString())
+						.param("mediaIds", img.getId().toString())
+						.with(csrf()))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail", is("Duplicate media items are not allowed")));
 	}
 
 	// — helpers —

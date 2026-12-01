@@ -18,7 +18,9 @@ import io.github.james5635.chafgram.social.service.BlockService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
@@ -56,11 +58,34 @@ public class MessagingService {
 	private final MediaAssetRepository mediaAssets;
 	private final MediaStorage mediaStorage;
 	private final MediaService media;
+	private final TransactionTemplate tx;
+
+	/**
+	 * Striped in-JVM locks guarding direct-conversation creation (BR-6.1).
+	 * Chafgram is a single deployable, so serializing creation per unordered
+	 * pair here is sufficient: two concurrent first messages cannot both
+	 * create a conversation. The read side stays tolerant (first row by id).
+	 */
+	private final Object[] directPairLocks = new Object[256];
+
+	{
+		for (int i = 0; i < directPairLocks.length; i++) {
+			directPairLocks[i] = new Object();
+		}
+	}
+
+	private Object directPairLock(Long a, Long b) {
+		long lo = Math.min(a, b);
+		long hi = Math.max(a, b);
+		return directPairLocks[(int) Math.floorMod(lo * 31 + hi, directPairLocks.length)];
+	}
 
 	public MessagingService(ConversationRepository conversations, ConversationMemberRepository members,
 			MessageRepository messages, MessageMediaRepository messageMedia, UserRepository users,
 			BlockService blocks, NotificationService notifications, MediaValidation mediaValidation,
-			MediaAssetRepository mediaAssets, MediaStorage mediaStorage, MediaService media) {
+			MediaAssetRepository mediaAssets, MediaStorage mediaStorage, MediaService media,
+			PlatformTransactionManager transactionManager) {
+		this.tx = new TransactionTemplate(transactionManager);
 		this.conversations = conversations;
 		this.members = members;
 		this.messages = messages;
@@ -114,7 +139,14 @@ public class MessagingService {
 		return saved;
 	}
 
-	@Transactional
+	/**
+	 * Sends the first direct message, creating the conversation if needed.
+	 *
+	 * <p>BR-6.1: the pair lock is held across the <em>whole transaction</em>
+	 * (via {@link TransactionTemplate}), so a concurrent first message cannot
+	 * observe the uncommitted conversation and create a second one. A plain
+	 * {@code @Transactional} method would release the lock before commit.</p>
+	 */
 	public Message send(User actor, Long targetUserId, String body, List<Long> mediaIds) {
 		requireWriteable(actor);
 		User target = users.findById(targetUserId)
@@ -125,9 +157,15 @@ public class MessagingService {
 		if (blocks.blocks(actor.getId(), target.getId()) || blocks.blocks(target.getId(), actor.getId())) {
 			throw new ApiException(HttpStatus.FORBIDDEN, "You cannot message this member"); // BR-6.2
 		}
-		Conversation conversation = conversations.findDirectBetween(actor.getId(), target.getId())
-				.orElseGet(() -> createDirect(actor, target));
-		return persist(actor, conversation, body, mediaIds);
+		synchronized (directPairLock(actor.getId(), target.getId())) {
+			return tx.execute(status -> {
+				Conversation conversation = conversations
+						.findDirectBetween(actor.getId(), target.getId(), PageRequest.of(0, 1))
+						.stream().findFirst()
+						.orElseGet(() -> createDirect(actor, target));
+				return persist(actor, conversation, body, mediaIds);
+			});
+		}
 	}
 
 	@Transactional
@@ -151,6 +189,9 @@ public class MessagingService {
 
 		addMember(conversation.getId(), actor.getId(), ConversationRole.ADMIN);
 		for (Long memberId : memberIds) {
+			if (!users.existsById(memberId)) {
+				throw new ApiException(HttpStatus.NOT_FOUND, "Member not found");
+			}
 			if (!members.findByConversationAndUser(conversation.getId(), memberId).isPresent()) {
 				addMember(conversation.getId(), memberId, ConversationRole.MEMBER);
 			}

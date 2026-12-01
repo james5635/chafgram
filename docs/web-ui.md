@@ -27,7 +27,7 @@ changed** and is implemented in `frontend/src/`.
 | **Home feed** (`/`) | Unchanged layout; left rail now ends with a **user chip** (avatar + name + `@handle` + chevron) instead of the tagline. |
 | **Explore** (`/explore`) | Added a **Suggested Topics** panel (Technology 234K, Travel 156K, Lifestyle 108K, Education 142K, Gaming 128K) with per-topic `+` buttons. Active tab is a solid brand pill. |
 | **Profile** (`/profile/:username`) | Added a **cover photo** banner with an overlapping avatar, Edit Profile + settings buttons below the cover, stats row, Posts/Replies/Media/Likes tabs; right rail has **About** (location, GitHub link, joined date) and **Skills** panels. |
-| **Messages** (`/messages`) | Now a **two-pane** screen: conversation list with search on the left, chat thread with header, message bubbles, and composer on the right. The standalone thread route still works but is secondary. |
+| **Messages** (`/messages`) | Now a **two-pane** screen: conversation list with a working search box on the left, chat thread with header, message bubbles, and composer on the right. The legacy `/messages/:conversationId` URL redirects to `/messages` — the thread lives in the right pane. |
 | **Notifications** (`/notifications`) | Added **tabs** (All · Likes · Comments · Follows · Mentions); items show actor avatars, action text, a Follow button or thumbnail, and unread dots. |
 | **Create Post** (`/compose`) | Two-column card: text + Photo/Video/Feeling/Poll chips on the left, a dashed **drag-and-drop upload area** ("Upload Image / or drag and drop") on the right, Cancel/Post in a bottom action bar. |
 
@@ -78,7 +78,7 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/notifications` | Yes | Notifications | Read + mark activity read |
 | `/profile/:username` | Yes | Profile | View posts / replies / media / likes; edit own |
 | `/messages` | Yes | Direct messages (list) | Open a conversation |
-| `/messages/:conversationId` | Yes | Direct messages (thread) | Read/send messages |
+| `/messages/:conversationId` | Redirect | Legacy thread URL | Redirects to `/messages` |
 | `/compose` | Yes | Create post | Photo/video/text post; one primary "Post" |
 | `/admin/members` | Admin | Admin: members | List/search/filter/role/suspend/deactivate |
 | `/admin/settings` | Admin | Admin: workspace settings | Name/slug/logo/color/signup mode |
@@ -201,7 +201,7 @@ This section lists every reusable component type used across web screens. Each e
 | Notifications | Notifications page | `src/routes/notifications.tsx` |
 | Profile | Profile page | `src/routes/profile.\$username.tsx` |
 | Messages list | Messages list | `src/routes/messages.tsx` |
-| Messages thread | Message thread | `src/routes/messages.\$conversationId.tsx` |
+| Messages thread redirect | Legacy `/messages/:conversationId` → `/messages` | `src/routes/messages.\$conversationId.tsx` |
 | Create post | Compose page | `src/routes/compose.tsx` |
 | Admin | Admin pages | *(not yet implemented — placeholder routes)* |
 | Member settings | Settings page | `src/routes/settings.tsx` |
@@ -417,7 +417,7 @@ Traceability: FR-2.1–FR-2.5, BR-2.1–BR-2.4.
 | Header | Top | `flex items-center gap-4 mb-6`: h1 `m-0 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl`; [New message] button `ml-auto rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--surface-strong)88%,white_12%)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)]` |
 | Shell | List root | `.island-shell rise-in rounded-2xl overflow-hidden border border-[var(--line)]` |
 | Section header | Top of shell | `border-b border-[var(--line)] px-4 sm:px-6 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--sea-ink-soft)]` |
-| Conversation items | List, `divide-y divide-[var(--line)]` | Each `Link to="/messages/$conversationId" params={{conversationId}}` `block px-4 sm:px-6 py-4 hover:bg-[color-mix(in_oklab,var(--surface-strong)60%,white_40%)] transition` |
+| Conversation items | List, `divide-y divide-[var(--line)]` | Each a `button` that selects the conversation in the right pane: `block w-full text-left px-4 sm:px-6 py-4 hover:bg-[color-mix(in_oklab,var(--surface-strong)60%,white_40%)] transition`, `aria-current` on the active one |
 | Avatar | Item left | `Avatar` size 40 |
 | Name + status | Item center | `flex items-baseline gap-2`: name `text-sm font-semibold text-[var(--sea-ink)] block`; muted badge `inline-flex items-center gap-1 rounded-full border border-[rgba(47,106,74,0.18)] bg-[color-mix(in_oklab,var(--palm)10%,var(--chip-bg))] px-2 py-0.5 text-[0.65rem] font-bold text-[var(--palm)]` with dot `h-1.5 w-1.5 rounded-full bg-[var(--palm)]`; unread badge `ml-auto inline-flex h-5 w-5 items-center justify-center rounded-full border border-white bg-[var(--brand)] px-1 text-[0.625rem] font-bold text-white shadow-sm` |
 | Preview | Below name | `m-0 text-[var(--sea-ink-soft)] text-sm truncate` |
@@ -427,7 +427,7 @@ Traceability: FR-2.1–FR-2.5, BR-2.1–BR-2.4.
 
 Traceability: FR-6.1, FR-6.4, FR-6.5, BR-6.1, BR-6.2.
 
-### 5.6 Direct messages — thread (`/messages/:conversationId`)
+### 5.6 Direct messages — thread (legacy `/messages/:conversationId`, redirects to `/messages`)
 
 **Components (what/where/how):**
 | Component | Where | How |
@@ -627,7 +627,7 @@ At most one direct conversation per unordered user pair (BR-6.1). Blocked member
 
 Traceability: FR-6.1, FR-6.4, FR-6.5, BR-6.1, BR-6.2.
 
-### 5.6 Direct messages — thread (`/messages/:conversationId`)
+### 5.6 Direct messages — thread (legacy `/messages/:conversationId`, redirects to `/messages`)
 
 | Component | Where | How |
 |-----------|-------|-----|

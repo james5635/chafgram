@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -36,6 +37,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
 
@@ -311,5 +314,103 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 						.file(new MockMultipartFile("file", "dot.png", "image/png", pngBytes()))
 						.with(csrf()))
 				.andExpect(status().isForbidden());
+	}
+
+	// — byte-range streaming (FR-5.3: <video> seeks via Range) —
+
+	private MediaAsset createAndSaveMediaWithBytes(User owner, byte[] bytes) {
+		MediaAsset asset = new MediaAsset();
+		asset.setOwnerUserId(owner.getId());
+		asset.setKind(MediaKind.IMAGE);
+		asset.setStatus(MediaStatus.READY);
+		String storageKey = "test-media/" + System.nanoTime() + ".bin";
+		asset.setStorageKey(storageKey);
+		asset.setMimeType("application/octet-stream");
+		asset.setSizeBytes((long) bytes.length);
+		storage.put(storageKey, bytes);
+		return mediaAssets.save(asset);
+	}
+
+	@Test
+	@WithMockUser(username = "bob", roles = "MEMBER")
+	void bytesStreamsFullBodyWithAcceptRanges() throws Exception {
+		MediaAsset asset = createAndSaveMediaWithBytes(bob, new byte[]{1, 2, 3, 4, 5});
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.with(csrf()))
+				.andExpect(status().isOk())
+				.andExpect(header().string(HttpHeaders.ACCEPT_RANGES, "bytes"))
+				.andExpect(header().string(HttpHeaders.CONTENT_LENGTH, "5"))
+				.andExpect(content().bytes(new byte[]{1, 2, 3, 4, 5}));
+	}
+
+	@Test
+	@WithMockUser(username = "bob", roles = "MEMBER")
+	void bytesServesSingleRangeAs206() throws Exception {
+		MediaAsset asset = createAndSaveMediaWithBytes(bob, new byte[]{1, 2, 3, 4, 5});
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.header(HttpHeaders.RANGE, "bytes=1-2")
+						.with(csrf()))
+				.andExpect(status().isPartialContent())
+				.andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes 1-2/5"))
+				.andExpect(header().string(HttpHeaders.CONTENT_LENGTH, "2"))
+				.andExpect(content().bytes(new byte[]{2, 3}));
+	}
+
+	@Test
+	@WithMockUser(username = "bob", roles = "MEMBER")
+	void bytesServesSuffixAndOpenEndedRanges() throws Exception {
+		MediaAsset asset = createAndSaveMediaWithBytes(bob, new byte[]{1, 2, 3, 4, 5});
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.header(HttpHeaders.RANGE, "bytes=-2")
+						.with(csrf()))
+				.andExpect(status().isPartialContent())
+				.andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes 3-4/5"))
+				.andExpect(content().bytes(new byte[]{4, 5}));
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.header(HttpHeaders.RANGE, "bytes=3-")
+						.with(csrf()))
+				.andExpect(status().isPartialContent())
+				.andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes 3-4/5"))
+				.andExpect(content().bytes(new byte[]{4, 5}));
+	}
+
+	@Test
+	@WithMockUser(username = "bob", roles = "MEMBER")
+	void bytesReturns416ForUnsatisfiableRange() throws Exception {
+		MediaAsset asset = createAndSaveMediaWithBytes(bob, new byte[]{1, 2, 3, 4, 5});
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.header(HttpHeaders.RANGE, "bytes=99-")
+						.with(csrf()))
+				.andExpect(status().isRequestedRangeNotSatisfiable())
+				.andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes */5"));
+	}
+
+	@Test
+	@WithMockUser(username = "bob", roles = "MEMBER")
+	void bytesRejectsMalformedRangeWith416() throws Exception {
+		MediaAsset asset = createAndSaveMediaWithBytes(bob, new byte[]{1, 2, 3, 4, 5});
+
+		// Spring MVC's Resource range handling rejects an unparseable Range header
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.header(HttpHeaders.RANGE, "banana")
+						.with(csrf()))
+				.andExpect(status().isRequestedRangeNotSatisfiable());
+	}
+
+	@Test
+	@WithMockUser(username = "bob", roles = "MEMBER")
+	void bytesServesMultipleRangesAsMultipartByteranges() throws Exception {
+		MediaAsset asset = createAndSaveMediaWithBytes(bob, new byte[]{1, 2, 3, 4, 5});
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.header(HttpHeaders.RANGE, "bytes=0-1,3-4")
+						.with(csrf()))
+				.andExpect(status().isPartialContent())
+				.andExpect(header().string(HttpHeaders.CONTENT_TYPE, org.hamcrest.Matchers.startsWith("multipart/byteranges")));
 	}
 }

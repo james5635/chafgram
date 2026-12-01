@@ -72,7 +72,11 @@
 - **Media bytes** — GraphQL `Post.mediaUrls` supplies short-lived signed BFF URLs
   (`/api/media/{id}?exp=…&uid=…&sig=…`, 1-hour TTL). The browser loads them through the
   `/api/media/$id` route, which proxies `GET /api/v1/media/{id}/bytes` and relays the
-  signature query without a bearer. A media `onError` asks the BFF for one fresh signed
+  signature query without a bearer. The BFF streams the backend body (never buffers it)
+  and forwards the browser's `Range` header, relaying the backend's `206`/`416` with
+  `Content-Range` — so `<video>` seeking never downloads the whole asset first. The
+  backend likewise streams bytes as a `Resource` with `Accept-Ranges` instead of
+  materializing them in memory. A media `onError` asks the BFF for one fresh signed
   URL (`GET /api/v1/media/{id}/signed-url`, bearer-protected) and swaps `src` once.
   The backend URL is never exposed to the browser.
 - **Server functions** (`createServerFn`) act as the BFF for all backend calls:
@@ -83,9 +87,11 @@
   CSRF cookies are involved.
 - **Media upload progress** — the browser sends multipart files with XHR to the same-origin
   `POST /api/media/upload` route so it can report transfer bytes. The route validates the
-  existing 25 MiB frontend limit and forwards the file through `callBackend` to Spring's
-  existing `POST /api/v1/media` storage endpoint. The progress bar measures browser-to-BFF
-  transfer only; it does not report backend storage or video processing progress.
+  frontend upload caps (images ≤ 20 MB, matching the backend's hard limit; any other file
+  ≤ 25 MiB on the web route — larger videos stay uploadable via API/native clients) and
+  forwards the file through `callBackend` to Spring's existing `POST /api/v1/media` storage
+  endpoint. The progress bar measures browser-to-BFF transfer only; it does not report
+  backend storage or video processing progress.
 - **Apollo Client 4** — the browser-side GraphQL client. Its `bffLink`
   (`src/lib/apollo.ts`) sends every operation through the `graphqlRequest` server
   function, so the browser never learns the backend URL. One `ApolloClient` with

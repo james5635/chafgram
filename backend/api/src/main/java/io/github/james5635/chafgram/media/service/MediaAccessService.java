@@ -131,12 +131,9 @@ public class MediaAccessService {
 	}
 
 	private boolean isAvatarOrLogo(User viewer, MediaAsset asset) {
-		// Asset is avatar of any member — check all users
-		List<User> allUsers = users.findAll();
-		for (User u : allUsers) {
-			if (u.getAvatarMediaId() != null && u.getAvatarMediaId().equals(asset.getId())) {
-				return true;
-			}
+		// Asset is avatar of any member — indexed reverse lookup, not a full table scan
+		if (users.existsByAvatarMediaId(asset.getId())) {
+			return true;
 		}
 		// Asset is workspace logo
 		return workspaceSettings.findById((byte) 1)

@@ -1,5 +1,5 @@
 import { applyAuthResponseHeaders, getAccessToken } from './auth-client'
-import { MAX_UPLOAD_BYTES } from './media-upload-shared'
+import { uploadLimitFor } from './media-upload-shared'
 import type { MediaUploadProgress, MediaUploadResult } from './media-upload-shared'
 
 export interface UploadMediaOptions {
@@ -15,8 +15,9 @@ export function uploadMedia(file: File, options: UploadMediaOptions): Promise<Me
       reject(new DOMException('Media upload aborted', 'AbortError'))
       return
     }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      reject(new Error('File exceeds the 25 MiB upload limit'))
+    const limit = uploadLimitFor(file.type)
+    if (file.size > limit.maxBytes) {
+      reject(new Error(limit.message))
       return
     }
 

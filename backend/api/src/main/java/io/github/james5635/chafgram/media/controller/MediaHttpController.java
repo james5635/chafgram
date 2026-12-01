@@ -4,6 +4,8 @@ import io.github.james5635.chafgram.common.ApiException;
 import io.github.james5635.chafgram.identity.service.MemberAccess;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,12 +20,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.Map;
 import io.github.james5635.chafgram.media.service.MediaAccessService;
 import io.github.james5635.chafgram.media.service.MediaService;
 import io.github.james5635.chafgram.media.service.MediaUrlService;
+import io.github.james5635.chafgram.media.utils.MediaStorage;
 import io.github.james5635.chafgram.media.MediaAsset;
 
 /**
@@ -88,9 +89,18 @@ public class MediaHttpController {
 	 * Both resolve to a member before the same {@link MediaAccessService}
 	 * check. {@code ?variant=thumbnail} serves the generated video thumbnail
 	 * (image/jpeg) instead of the asset itself.
+	 *
+	 * <p>The body is streamed as a {@link Resource}, never buffered: assets can
+	 * be gigabytes, so a single {@code readAllBytes()} could take the JVM down.
+	 * The explicit {@code contentLength()} matters — the default
+	 * {@link InputStreamResource#contentLength()} would read the whole stream
+	 * into memory just to measure it. Spring MVC's built-in range support then
+	 * answers {@code Range} headers with {@code 206}/{@code Content-Range} (so
+	 * {@code <video>} can seek) or {@code 416} for unsatisfiable ranges,
+	 * slicing the stream without buffering it.</p>
 	 */
 	@GetMapping("/api/v1/media/{id}/bytes")
-	public ResponseEntity<byte[]> bytes(@PathVariable Long id,
+	public ResponseEntity<Resource> bytes(@PathVariable Long id,
 			@RequestParam(required = false) String exp,
 			@RequestParam(required = false) String uid,
 			@RequestParam(required = false) String sig,
@@ -103,15 +113,28 @@ public class MediaHttpController {
 		boolean thumbnail = "thumbnail".equals(variant) && asset.getThumbnailKey() != null;
 		String key = thumbnail ? asset.getThumbnailKey() : asset.getStorageKey();
 		String mimeType = thumbnail ? "image/jpeg" : asset.getMimeType();
-		try (InputStream in = media.read(key).stream()) {
-			return ResponseEntity.ok()
-					.header(HttpHeaders.CACHE_CONTROL, "private, max-age=300")
-					.contentType(MediaType.parseMediaType(mimeType))
-					.body(in.readAllBytes());
+
+		MediaStorage.MediaStream mediaStream;
+		try {
+			mediaStream = media.read(key);
 		}
-		catch (IOException e) {
+		catch (RuntimeException e) {
 			throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to stream media");
 		}
+		long size = mediaStream.sizeBytes();
+		// Spring closes the resource stream after copying it to the response.
+		InputStreamResource body = new InputStreamResource(mediaStream.stream()) {
+			@Override
+			public long contentLength() {
+				return size;
+			}
+		};
+		return ResponseEntity.ok()
+				.header(HttpHeaders.ACCEPT_RANGES, "bytes")
+				.header(HttpHeaders.CACHE_CONTROL, "private, max-age=300")
+				.contentType(MediaType.parseMediaType(mimeType))
+				.contentLength(size)
+				.body(body);
 	}
 
 	/** Resolve and validate the viewer encoded in a signed media URL. */

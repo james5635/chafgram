@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { callBackend } from '@/lib/backend-proxy'
-import { MAX_UPLOAD_BYTES } from '@/lib/media-upload-shared'
+import { uploadLimitFor } from '@/lib/media-upload-shared'
 
 export const Route = createFileRoute('/api/media/upload')({
   server: {
@@ -25,8 +25,9 @@ export const Route = createFileRoute('/api/media/upload')({
         ) {
           return Response.json({ error: 'A file is required' }, { status: 400 })
         }
-        if (file.size > MAX_UPLOAD_BYTES) {
-          return Response.json({ error: 'File exceeds the 25 MiB upload limit' }, { status: 413 })
+        const limit = uploadLimitFor(file.type || '')
+        if (file.size > limit.maxBytes) {
+          return Response.json({ error: limit.message }, { status: 413 })
         }
 
         const bytes = new Uint8Array(await file.arrayBuffer())

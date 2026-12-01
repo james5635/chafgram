@@ -92,7 +92,7 @@ export default function Composer({ member, onSubmit }: ComposerProps) {
         }
       } catch (cause) {
         if (!controller.signal.aborted) {
-          setError(cause instanceof Error ? cause.message : 'Could not upload your photos. Please try again.')
+          setError(cause instanceof Error ? cause.message : 'Could not upload your media. Please try again.')
         }
         return
       } finally {

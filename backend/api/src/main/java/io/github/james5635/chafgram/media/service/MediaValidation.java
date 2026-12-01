@@ -39,6 +39,9 @@ public class MediaValidation {
 			throw new ApiException(HttpStatus.BAD_REQUEST,
 					"At most " + max + " media item(s) can be attached");
 		}
+		if (mediaIds.stream().distinct().count() != mediaIds.size()) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Duplicate media items are not allowed");
+		}
 		return mediaIds.stream()
 				.map(id -> validateOne(actor, id, allowedKinds))
 				.toList();

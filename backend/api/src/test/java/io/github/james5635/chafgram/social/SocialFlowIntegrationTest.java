@@ -285,10 +285,16 @@ class SocialFlowIntegrationTest extends AbstractIntegrationTest {
 		processingVideo.setSizeBytes(5000L);
 		mediaAssets.save(processingVideo);
 
+		// A still-processing video cannot be attached to a post at all (FR-5.2:
+		// upload → ready → post), so this must be rejected rather than create a
+		// post that references a non-ready asset.
+		assertThatThrownBy(() -> posts.create(member, PostType.VIDEO, "Processing video", List.of(processingVideo.getId())))
+				.isInstanceOf(ApiException.class)
+				.hasMessageContaining("not ready");
+
 		// Create posts with each media
 		Post shortPost = posts.create(member, PostType.VIDEO, "Short video", List.of(shortVideo.getId()));
 		Post longPost = posts.create(member, PostType.VIDEO, "Long video", List.of(longVideo.getId()));
-		Post procPost = posts.create(member, PostType.VIDEO, "Processing video", List.of(processingVideo.getId()));
 		Post notePost = posts.create(member, PostType.NOTE, "Just a note", List.of());
 
 		// watchFeed should only return the short ready video (<= 60s)

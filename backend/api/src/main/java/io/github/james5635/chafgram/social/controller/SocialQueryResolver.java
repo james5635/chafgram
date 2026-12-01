@@ -27,9 +27,10 @@ import org.springframework.stereotype.Controller;
 
 import io.github.james5635.chafgram.common.ApiException;
 
-import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import io.github.james5635.chafgram.social.PostType;
 
 @Controller
@@ -82,23 +83,19 @@ public class SocialQueryResolver {
 			return List.of();
 		}
 		int limit = first == null ? 20 : Math.min(Math.max(first, 1), 100);
-		return users.findAll().stream()
-				.filter(user -> !user.getId().equals(actor.getId()))
-				.filter(user -> user.getStatus() != UserStatus.DEACTIVATED)
-				.filter(user -> !feed.isBlockedAuthor(actor.getId(), user.getId()))
-				.filter(user -> matchesPrefix(user, prefix))
-				.sorted(Comparator
-						.comparing((User user) -> !user.getUsername().toLowerCase(Locale.ROOT).startsWith(prefix))
-						.thenComparing(User::getUsername))
+		// Prefix + status + self filtering happen in SQL; blocks (either direction)
+		// are filtered on a bounded candidate window so the whole member table is
+		// never loaded into memory.
+		int candidateCap = Math.max(limit * 10, 200);
+		List<User> candidates = users.searchByPrefix(prefix, actor.getId(), UserStatus.DEACTIVATED,
+				PageRequest.of(0, candidateCap));
+		Set<Long> hidden = new HashSet<>(blocks.findBlockedIds(actor.getId()));
+		hidden.addAll(blocks.findBlockerIds(actor.getId()));
+		return candidates.stream()
+				.filter(user -> !hidden.contains(user.getId()))
 				.limit(limit)
 				.map(user -> views.member(user, actor))
 				.toList();
-	}
-
-	private boolean matchesPrefix(User user, String prefix) {
-		String username = user.getUsername().toLowerCase(Locale.ROOT);
-		String displayName = user.getDisplayName() == null ? "" : user.getDisplayName().toLowerCase(Locale.ROOT);
-		return username.startsWith(prefix) || displayName.startsWith(prefix);
 	}
 
 	@QueryMapping
