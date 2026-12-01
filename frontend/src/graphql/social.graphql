@@ -1,0 +1,33 @@
+mutation Follow($id: ID!) {
+  follow(id: $id)
+}
+
+mutation Unfollow($id: ID!) {
+  unfollow(id: $id)
+}
+
+query Followers($username: String!, $first: Int = 50) {
+  followers(username: $username, first: $first) {
+    id
+    username
+    displayName
+    bio
+    avatarMediaId
+    followerCount
+    followingCount
+    isFollowing
+  }
+}
+
+query Following($username: String!, $first: Int = 50) {
+  following(username: $username, first: $first) {
+    id
+    username
+    displayName
+    bio
+    avatarMediaId
+    followerCount
+    followingCount
+    isFollowing
+  }
+}

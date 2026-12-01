@@ -2,7 +2,7 @@ import { MockedProvider } from '@apollo/client/testing/react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import { MeDocument, SearchMembersDocument } from '../generated/graphql'
+import { MeDocument, SearchMembersDocument, FollowDocument, UnfollowDocument } from '../generated/graphql'
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
@@ -48,6 +48,7 @@ const BOB = {
   displayName: 'Bob Builder',
   bio: 'Builds things',
   avatarMediaId: null,
+  isFollowing: false,
 }
 
 const BELLA = {
@@ -57,6 +58,16 @@ const BELLA = {
   displayName: 'Bella Design',
   bio: null,
   avatarMediaId: null,
+  isFollowing: false,
+}
+
+const followMock = {
+  request: { query: FollowDocument, variables: { id: '2' } },
+  result: { data: { follow: true } },
+}
+const unfollowMock = {
+  request: { query: UnfollowDocument, variables: { id: '2' } },
+  result: { data: { unfollow: true } },
 }
 
 function renderScreen(mocks: unknown[]) {
@@ -95,6 +106,23 @@ describe('Search screen', () => {
     expect(await screen.findByText('Bob Builder')).toBeInTheDocument()
     expect(screen.getByText('@bob')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Bob Builder/ })).toHaveAttribute('href', '/profile/bob')
+  })
+
+  it('shows the real follow state with a sibling follow button', async () => {
+    renderScreen([
+      ...meMocks,
+      searchMock([{ ...BOB, isFollowing: true }]),
+      followMock,
+      unfollowMock,
+    ])
+
+    fireEvent.change(screen.getByPlaceholderText(/Search people/), { target: { value: 'bo' } })
+
+    const button = await screen.findByRole('button', { name: 'Unfollow Bob Builder' })
+    const link = screen.getByRole('link', { name: /Bob Builder/ })
+
+    expect(link).not.toContainElement(button)
+    expect(link).toHaveAttribute('href', '/profile/bob')
   })
 
   it('shows a no-results message', async () => {
