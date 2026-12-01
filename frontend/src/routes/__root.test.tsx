@@ -1,28 +1,36 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { ReactNode } from 'react'
-import { AppProviders } from './__root'
-import { useRail } from '../hooks/useRail'
+import { BootGate } from './__root'
 
-function RailProbe() {
-  const { collapsed, toggle } = useRail()
-  return (
-    <>
-      <span data-testid="collapsed">{String(collapsed)}</span>
-      <button type="button" onClick={toggle}>Probe toggle</button>
-    </>
-  )
-}
+describe('BootGate', () => {
+  it('shows the boot skeleton while a protected route is loading', () => {
+    const { container } = render(
+      <BootGate isPublic={false} booted={false} pathname="/">
+        <p>route content</p>
+      </BootGate>,
+    )
 
-describe('AppProviders', () => {
-  it('provides rail state to the app tree', () => {
-    const children: ReactNode = <RailProbe />
-    render(<AppProviders>{children}</AppProviders>)
+    expect(container.querySelector('[data-testid="skeleton-feed"]')).not.toBeNull()
+    expect(screen.queryByText('route content')).not.toBeInTheDocument()
+  })
 
-    expect(screen.getByTestId('collapsed')).toHaveTextContent('false')
+  it('renders public routes immediately', () => {
+    render(
+      <BootGate isPublic booted={false} pathname="/welcome">
+        <p>route content</p>
+      </BootGate>,
+    )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Probe toggle' }))
+    expect(screen.getByText('route content')).toBeInTheDocument()
+  })
 
-    expect(screen.getByTestId('collapsed')).toHaveTextContent('true')
+  it('renders children once booted', () => {
+    render(
+      <BootGate isPublic={false} booted pathname="/">
+        <p>route content</p>
+      </BootGate>,
+    )
+
+    expect(screen.getByText('route content')).toBeInTheDocument()
   })
 })

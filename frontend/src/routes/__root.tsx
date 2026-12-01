@@ -3,6 +3,7 @@ import { HeadContent, Scripts, createRootRoute, useLocation } from '@tanstack/re
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import Footer from '../components/Footer'
+import BootSkeleton from '../components/BootSkeleton'
 
 import appCss from '../styles.css?url'
 import { useAuthBootstrap } from '../hooks/useAuthBootstrap'
@@ -45,6 +46,22 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   )
 }
 
+/** Public routes and booted sessions render content; protected routes show a skeleton while refreshing. */
+export function BootGate({
+  children,
+  isPublic,
+  booted,
+  pathname,
+}: {
+  children: React.ReactNode
+  isPublic: boolean
+  booted: boolean
+  pathname: string
+}) {
+  if (isPublic || booted) return <>{children}</>
+  return <BootSkeleton pathname={pathname} />
+}
+
 function RootDocument({ children }: { children: React.ReactNode }) {
   const location = useLocation()
   const isPublic = isPublicPath(location.pathname)
@@ -61,7 +78,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="font-sans antialiased [overflow-wrap:anywhere] selection:bg-[rgba(79,184,178,0.24)]">
         <AppProviders>
-          {booted ? children : null}
+          <BootGate isPublic={isPublic} booted={booted} pathname={location.pathname}>
+            {children}
+          </BootGate>
           {!isPublic && <Footer />}
         </AppProviders>
         <TanStackDevtools
