@@ -36,8 +36,8 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   }
 })
 
-import { Followers } from './profile.$username.followers'
-import { Following } from './profile.$username.following'
+import { Followers } from './profile_.$username.followers'
+import { Following } from './profile_.$username.following'
 
 const ME = {
   __typename: 'Member' as const,
