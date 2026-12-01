@@ -216,6 +216,7 @@ use blue for static text or decoration.
 | Alert | `.demo-alert` tinted amber/red variants, 1rem radius |
 | Table | `.demo-table-shell` overflow-x; header `chip-bg`; row hover `lagoon` 8% |
 | Search nav item | labelled "Search", links to `/search`, active `--brand-light` |
+| Follow button | optimistic Follow / Following pill for a member id; rollback on failure; no overlay |
 | Empty state | kicker + one line of guidance + one action; never a dead end |
 | Toast *(proposal)* | bottom-center, `surface-strong`, `--line` border, auto-dismiss 4s |
 

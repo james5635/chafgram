@@ -76,7 +76,9 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/` | Yes | Home feed | Click the prompt card to compose in a modal; scroll following-feed |
 | `/explore` | Yes | Explore / Watch | Browse For You / Following / Trending / Nearby |
 | `/notifications` | Yes | Notifications | Read + mark activity read |
-| `/profile/:username` | Yes | Profile | View posts / replies / media / likes; edit own |
+| `/profile/:username` | Yes | Profile | View posts / replies / media / likes; edit own or follow others |
+| `/profile/:username/followers` | Yes | Followers | List members following the profile |
+| `/profile/:username/following` | Yes | Following | List members the profile follows |
 | `/messages` | Yes | Direct messages (list) | Open a conversation |
 | `/messages/:conversationId` | Redirect | Legacy thread URL | Redirects to `/messages` |
 | `/compose` | Yes | Create post (direct URL only; no longer linked from the left rail) | Photo/video/text post; one primary "Post" |
@@ -129,6 +131,7 @@ This section lists every reusable component type used across web screens. Each e
 | BusyOverlay | Regional loading overlay | Login, home Composer submission, `/compose` submission, message send | `aria-hidden="true"`; `absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--surface-strong)] backdrop-blur-[2px]`; spinner `h-6 w-6 animate-spin rounded-full border-2 border-[var(--lagoon)] border-t-[var(--brand)] motion-reduce:animate-none`; label `text-sm font-semibold text-[var(--sea-ink)]`; sibling of an `inert` content subtree inside a `relative aria-busy` root; live status is a permanently mounted `sr-only` `role="status" aria-live="polite"` sibling of that root; driven by `useBusy` |
 | UploadProgress | Media transfer progress bar | Home Composer and `/compose` while transferring a file | Accessible `role="progressbar"` with a determinate `aria-valuenow` and visible percentage when XHR reports a total; otherwise no numeric value or percentage; tracks browser-to-BFF transfer only |
 | ImageLightbox | Full-size image preview with navigation | PostCard | Base UI `Dialog` portal; backdrop `fixed inset-0 z-50 bg-[color-mix(in_oklab,var(--sea-ink)70%,transparent)]`; centered `z-50` popup with `bg-[var(--surface-strong)]`, image `object-contain`, labelled Previous/Next buttons (disabled at bounds), `n / N` live counter, close button; ←/→ and Escape supported |
+| FollowButton | Optimistic follow / unfollow action | Profile, list routes, search results | Labelled "Follow <name>" / "Unfollow <name>", re-entry guarded, rolls back on failure; no overlay |
 | AccountMenu | Signed-in member chip and account popup | LeftRail bottom | `relative` wrapper; trigger is a `<button aria-label="Account menu" aria-expanded>` holding Avatar + name + `@username` + chevron; popup `absolute bottom-full mb-2 z-30 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] p-1`; Settings link + Sign out button only, closes on Escape / outside pointerdown / item activation / route change; Sign out uses `logoutRequest` + `useBusy` |
 | Pill / tag | Small label | RightRail, chips | `.demo-pill`: `inline-flex items-center gap-0.35 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-0.35 py-0.65 text-[0.75rem] font-weight-700 text-[var(--sea-ink-soft)]` |
 | Button primary | Main action | Login, Welcome, Composer | `rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)]` active; disabled variants |
@@ -155,7 +158,7 @@ This section lists every reusable component type used across web screens. Each e
 
 1. **Sign in:** welcome → `/login` → email/username + password → token pair (access in memory, refresh in an HttpOnly cookie) → `/`.
 2. **Create post:** home prompt card → composer modal → media picker (1..N images \| 1 video) → [Post] → modal closes, feed insert with `rise-in`.
-3. **Follow:** profile → [Follow] ghost → brand active; follower count derived (BR-2.3, never stored).
+3. **Follow:** profile / search / list row → `FollowButton` flips optimistically to Following, then confirms via `follow(id)` / `unfollow(id)`; follower count derived (BR-2.3, never stored). Failure rolls back.
 4. **Message:** `/messages` → open conversation → send → history cursor-paginated; unread badge via `last_read_message_id`.
 5. **Moderate:** `/admin/reports` → review → action/dismiss → audit entry (append-only).
 6. **Admin member action:** `/admin/members` → role/suspend/deactivate → audit entry; deactivated can't auth (FR-1.4).
@@ -400,8 +403,9 @@ Traceability: FR-7.1, FR-7.2, FR-7.3, BR-7.1–BR-7.3.
 | Avatar | Header left | `Avatar` size 56 |
 | Name + handle | Header center | h1 `m-0 text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl leading-[1.02]`; handle `@username` `ml-1 text-sm font-medium text-[var(--sea-ink-soft)]` |
 | Bio | Below name | `m-0 mt-2 max-w-md text-base text-[var(--sea-ink-soft)] leading-7` (≤ 160, FR-2.1) |
-| Stats row | Below bio | `mt-5 flex items-center gap-4 sm:gap-6 text-sm`: Posts / Followers / Following, each `font-semibold text-[var(--sea-ink)]` number + `text-[var(--sea-ink-soft)]` label |
-| [Edit Profile] | Stats row | `flex-1 rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-4 py-2 text-sm font-semibold text-[var(--sea-ink)] transition hover:bg-[color-mix(in_oklab,var(--brand)30%,var(--surface-strong))]` (owner only) |
+| Stats row | Below bio | `mt-5 flex items-center gap-4 sm:gap-6 text-sm`: Posts / Followers / Following, each `font-semibold text-[var(--sea-ink)]` number + `text-[var(--sea-ink-soft)]` label; Followers and Following are `Link`s to `/profile/$username/followers` and `/following` |
+| [Follow / Following] | Header right, other members only | `FollowButton` with `userId`, `name`, `isFollowing`; optimistic label and follower count, rollback on failure |
+| [Edit Profile] | Stats row, own profile only | `flex-1 rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-4 py-2 text-sm font-semibold text-[var(--sea-ink)] transition hover:bg-[color-mix(in_oklab,var(--brand)30%,var(--surface-strong))]` (owner only) |
 | [Share] | Stats row | `rounded-full border border-[var(--line)] bg-transparent px-4 py-2 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)]` + share SVG |
 | Tabs | Below shell | `flex gap-2 border-b border-[var(--line)] pb-4 overflow-x-auto no-scrollbar sm:overflow-visible sm:flex-nowrap`: Posts | Replies | Media | Likes; active `rounded-full border-b-2 border-[var(--lagoon)] px-4 py-1.5 text-sm font-semibold text-[var(--sea-ink)]`; inactive `border-transparent` |
 | Posts list | Below the profile shell | Full-width single-column `space-y-6` list of `PostCard`s (same shape as the home feed), from `memberPosts(username, first: 20)` for the displayed member (`/profile/me` resolves to the signed-in username); skeleton while loading, "No posts yet." when empty, visible error message on failure |
@@ -467,9 +471,19 @@ Traceability: FR-3.1, FR-3.2, FR-5.1, FR-5.2, BR-3.2, BR-3.3.
 |-----------|-------|-----|
 | Search input | Below page title | `type="search"` labelled "Search people", placeholder "Search people by name or username…", 250ms debounce into the query term |
 | Idle prompt | Before typing | "Search for colleagues by name or username." |
-| Result list | After a query | Single-column `<ul>` of `.island-shell` rows linking to `/profile/$username`; each row has `Avatar` size 40, display name, `@username` and optional bio |
+| Result list | After a query | Single-column `<ul>` of `.island-shell` rows; each row has a profile `Link` with `Avatar` size 40, display name, `@username` and optional bio, plus a sibling `FollowButton` driven by `isFollowing` |
 | Empty / error | Query states | "No people found." or a `role="alert"` message with a path forward |
-| Data source | GraphQL | `searchMembers(query: String!, first: 20)` returning public `Member` fields; blocked, deactivated and self rows omitted |
+| Data source | GraphQL | `searchMembers(query: String!, first: 20)` returning public `Member` fields including `isFollowing`; blocked, deactivated and self rows omitted |
+
+### Followers and Following (`/profile/$username/followers`, `/profile/$username/following`)
+
+| Component | Where | How |
+|-----------|-------|-----|
+| Member rows | Below heading | `space-y-3` list of `.island-shell` rows: profile `Link` with `Avatar` size 40, display name, `@username`, plus a sibling `FollowButton` |
+| Empty / error | Query states | "No followers yet." / "No following yet." or a `role="alert"` message with a path forward |
+| Data source | GraphQL | `followers(username: String!, first: 50)` / `following(username: String!, first: 50)`; `me` params resolve via `MeDocument` before querying |
+
+Traceability: FR-2.2, BR-2.1–BR-2.4.
 
 Traceability: FR-2.2, BR-2.2.
 

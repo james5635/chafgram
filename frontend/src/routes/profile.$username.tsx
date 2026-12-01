@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@apollo/client/react'
-import { createFileRoute, useParams } from '@tanstack/react-router'
+import { createFileRoute, Link, useParams } from '@tanstack/react-router'
 import { MapPin, Calendar, Settings, Link as LinkIcon, Code2 } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -102,8 +102,22 @@ export function Profile() {
                   {member?.bio ?? 'No bio yet.'}
                 </p>
                 <div className="mt-4 flex items-center gap-5 text-sm">
-                  <span><span className="font-semibold text-[var(--sea-ink)]">{followerCount}</span> <span className="text-[var(--sea-ink-soft)]">Followers</span></span>
-                  <span><span className="font-semibold text-[var(--sea-ink)]">{member?.followingCount ?? 0}</span> <span className="text-[var(--sea-ink-soft)]">Following</span></span>
+                  <Link
+                    to="/profile/$username/followers"
+                    params={{ username: member?.username ?? username }}
+                    className="no-underline transition hover:opacity-80"
+                  >
+                    <span className="font-semibold text-[var(--sea-ink)]">{followerCount}</span>{' '}
+                    <span className="text-[var(--sea-ink-soft)]">Followers</span>
+                  </Link>
+                  <Link
+                    to="/profile/$username/following"
+                    params={{ username: member?.username ?? username }}
+                    className="no-underline transition hover:opacity-80"
+                  >
+                    <span className="font-semibold text-[var(--sea-ink)]">{member?.followingCount ?? 0}</span>{' '}
+                    <span className="text-[var(--sea-ink-soft)]">Following</span>
+                  </Link>
                 </div>
               </div>
               <div className="flex flex-shrink-0 items-start gap-2">

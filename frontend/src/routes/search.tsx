@@ -4,6 +4,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { Search as SearchIcon } from 'lucide-react'
 import AppShell from '@/components/AppShell'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import FollowButton from '@/components/FollowButton'
 import { SearchMembersDocument } from '@/generated/graphql'
 
 export const Route = createFileRoute('/search')({
@@ -69,11 +70,11 @@ export function Search() {
         {!loading && !error && people.length > 0 && (
           <ul className="m-0 space-y-3 p-0 list-none">
             {people.map((person) => (
-              <li key={person.id}>
+              <li key={person.id} className="island-shell flex items-center gap-3 rounded-xl p-4">
                 <Link
                   to="/profile/$username"
                   params={{ username: person.username }}
-                  className="island-shell flex items-center gap-3 rounded-xl p-4 no-underline transition hover:bg-[var(--brand-light)]"
+                  className="flex min-w-0 flex-1 items-center gap-3 no-underline"
                 >
                   <Avatar className="h-10 w-10" aria-label={person.displayName}>
                     <AvatarFallback name={person.displayName} />
@@ -86,6 +87,12 @@ export function Search() {
                     )}
                   </span>
                 </Link>
+                <FollowButton
+                  userId={person.id}
+                  name={person.displayName}
+                  isFollowing={person.isFollowing}
+                  size="sm"
+                />
               </li>
             ))}
           </ul>

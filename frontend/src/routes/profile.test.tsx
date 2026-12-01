@@ -123,6 +123,8 @@ describe('Profile screen', () => {
       expect(screen.getByRole('button', { name: tab })).toBeInTheDocument()
     }
     expect(await screen.findByRole('button', { name: 'Follow Rojame' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /128 Followers/ })).toHaveAttribute('href', '/profile/rojame/followers')
+    expect(screen.getByRole('link', { name: /320 Following/ })).toHaveAttribute('href', '/profile/rojame/following')
   })
 
   it('renders the About panel', () => {
