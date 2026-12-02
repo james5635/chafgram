@@ -74,9 +74,9 @@ export function Messages() {
 
   return (
     <AppShell>
-      <div className="page-wrap px-4 pb-8 pt-6">
-        <div className="island-shell rise-in flex h-[70vh] min-h-[520px] overflow-hidden rounded-xl">
-          <div className="flex w-full flex-col border-r border-[var(--line)] sm:w-72 lg:w-80">
+      <div className="flex h-[calc(100dvh-12rem)] min-h-[520px] flex-col px-4 pb-4">
+        <div className="island-shell rise-in flex min-h-0 flex-1 overflow-hidden rounded-xl">
+          <div className="flex min-h-0 w-full flex-col border-r border-[var(--line)] sm:w-72 lg:w-80">
             <div className="border-b border-[var(--line)] px-4 py-4">
               <h1 className="m-0 text-lg font-bold text-[var(--sea-ink)]">Messages</h1>
               <div className="relative mt-3">
@@ -92,7 +92,7 @@ export function Messages() {
               </div>
             </div>
 
-            <ul className="flex-1 overflow-y-auto" aria-label="Conversations" aria-busy={conversationsLoading}>
+            <ul className="min-h-0 flex-1 overflow-y-auto" aria-label="Conversations" aria-busy={conversationsLoading}>
               {conversationsLoading && <li className="m-3 h-20 animate-pulse rounded-xl" />}
               {!conversationsLoading && conversations.length === 0 && (
                 <li className="px-4 py-6 text-center text-xs text-[var(--sea-ink-soft)]">No conversations yet.</li>
@@ -127,8 +127,8 @@ export function Messages() {
 
           <>
             <span className="sr-only" role="status" aria-live="polite">{busy ? busyLabel : ''}</span>
-            <div className="relative hidden flex-1 flex-col sm:flex" aria-busy={busy}>
-              <div inert={busy ? true : undefined} className="flex flex-1 flex-col">
+            <div className="relative hidden min-h-0 flex-1 flex-col sm:flex" aria-busy={busy}>
+              <div inert={busy ? true : undefined} className="flex min-h-0 flex-1 flex-col">
                 <div className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-3">
                   <div className="flex-1">
                     <p className="m-0 text-sm font-semibold text-[var(--sea-ink)]">
@@ -138,7 +138,7 @@ export function Messages() {
                   </div>
                 </div>
   
-                <div className="flex-1 space-y-3 overflow-y-auto bg-[var(--foam)]/40 p-4" aria-busy={messagesLoading}>
+                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[var(--foam)]/40 p-4" aria-busy={messagesLoading}>
                   {!activeId && <p className="text-center text-sm text-[var(--sea-ink-soft)]">Choose a conversation to start reading.</p>}
                   {messagesLoading && <div className="h-20 animate-pulse rounded-xl" />}
                   {!messagesLoading && activeId && messages.length === 0 && (

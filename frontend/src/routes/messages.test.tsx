@@ -179,6 +179,19 @@ describe('Messages screen', () => {
     expect(await screen.findByText('Hey! How are you?')).toBeInTheDocument()
   })
 
+  it('fills the available screen space instead of a capped padded box', async () => {
+    renderScreen(<Messages />)
+
+    const heading = screen.getByRole('heading', { name: 'Messages' })
+    expect(heading.closest('.page-wrap')).toBeNull()
+    const panel = heading.closest('.island-shell')
+    expect(panel).not.toBeNull()
+    expect(panel).toHaveClass('flex-1')
+    expect(panel).toHaveClass('min-h-0')
+    expect(panel).not.toHaveClass('h-[70vh]')
+    await screen.findByRole('list', { name: 'Conversations' })
+  })
+
   it('lists conversations from the backend', async () => {
     renderScreen(<Messages />)
 
