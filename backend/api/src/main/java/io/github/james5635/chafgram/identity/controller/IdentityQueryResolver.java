@@ -38,7 +38,7 @@ public class IdentityQueryResolver {
 	 * prefix match against username or display name.
 	 */
 	@QueryMapping
-	@PreAuthorize("hasAnyRole('ADMIN','MODERATOR')")
+	@PreAuthorize("hasRole('ADMIN')")
 	public List<MemberDetailDto> members(@Argument Integer first, @Argument String query) {
 		current.require();
 		int limit = first == null ? 50 : Math.min(Math.max(first, 1), 200);

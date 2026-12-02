@@ -23,7 +23,7 @@ import io.github.james5635.chafgram.moderation.ReportStatus;
 import io.github.james5635.chafgram.moderation.ReportTargetType;
 
 /**
- * Reports workflow: members file reports; moderators/admins review a queue and
+ * Reports workflow: members file reports; admins review a queue and
  * resolve as `actioned` (the target is tombstoned where applicable) or
  * `dismissed`. Every transition writes an `audit_log` entry.
  */
@@ -60,13 +60,13 @@ public class ReportService {
 
 	@Transactional(readOnly = true)
 	public List<Report> openQueue(User actor) {
-		requireStaff(actor);
+		requireAdmin(actor);
 		return reports.findOpenQueue(PageRequest.of(0, 100));
 	}
 
 	@Transactional
 	public Report resolve(User actor, Long reportId, ReportStatus resolution, String note) {
-		requireStaff(actor);
+		requireAdmin(actor);
 		if (resolution != ReportStatus.ACTIONED && resolution != ReportStatus.DISMISSED) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "resolution must be actioned or dismissed");
 		}
@@ -95,13 +95,13 @@ public class ReportService {
 			case USER -> audit.log(actor.getId(), "report.action_user", "user", report.getTargetId(),
 					Map.of("reportId", report.getId(), "note", "suspend separately if needed"));
 			case MESSAGE -> audit.log(actor.getId(), "report.action_message", "message", report.getTargetId(),
-					Map.of("reportId", report.getId(), "note", "message tombstone applied by moderator"));
+					Map.of("reportId", report.getId(), "note", "message tombstone applied by admin"));
 		}
 	}
 
-	private void requireStaff(User actor) {
-		if (actor.getRole() != Role.ADMIN && actor.getRole() != Role.MODERATOR) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "Requires moderator or admin");
+	private void requireAdmin(User actor) {
+		if (actor.getRole() != Role.ADMIN) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "Requires admin");
 		}
 	}
 }

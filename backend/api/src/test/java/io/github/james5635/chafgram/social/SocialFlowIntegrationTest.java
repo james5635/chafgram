@@ -141,6 +141,19 @@ class SocialFlowIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void memberCannotTombstoneAnotherMembersPostOrComment() {
+		Post theirs = posts.create(admin, PostType.NOTE, "Someone else's post", List.of());
+		assertThatThrownBy(() -> posts.delete(member, theirs.getId()))
+				.isInstanceOf(ApiException.class)
+				.hasMessageContaining("admin");
+
+		Comment theirComment = comments.add(admin, theirs.getId(), null, "A comment");
+		assertThatThrownBy(() -> comments.delete(member, theirComment.getId()))
+				.isInstanceOf(ApiException.class)
+				.hasMessageContaining("admin");
+	}
+
+	@Test
 	void reportActionDelegatesToModeration() {
 		Post mine = posts.create(member, PostType.NOTE, "Report me please", List.of());
 		Report report = reports.file(admin, ReportTargetType.POST, mine.getId(), ReportReason.SPAM, "look like spam");
@@ -148,7 +161,9 @@ class SocialFlowIntegrationTest extends AbstractIntegrationTest {
 		assertThat(reports.openQueue(admin)).hasSize(1);
 
 		// a member must not see the queue
-		assertThatThrownBy(() -> reports.openQueue(member)).isInstanceOf(ApiException.class);
+		assertThatThrownBy(() -> reports.openQueue(member))
+				.isInstanceOf(ApiException.class)
+				.hasMessageContaining("admin");
 
 		// actioned resolution tombstones the post and writes the audit log
 		reports.resolve(admin, report.getId(), ReportStatus.ACTIONED, "removed after review");

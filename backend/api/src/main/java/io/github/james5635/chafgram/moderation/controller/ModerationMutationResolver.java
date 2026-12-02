@@ -17,7 +17,7 @@ import io.github.james5635.chafgram.moderation.ReportReason;
 import io.github.james5635.chafgram.moderation.ReportStatus;
 import io.github.james5635.chafgram.moderation.ReportTargetType;
 
-/** Report filing is any active member; resolution is staff only. */
+/** Report filing is any active member; resolution is admin-only. */
 @Controller
 @PreAuthorize("isFullyAuthenticated()")
 public class ModerationMutationResolver {
@@ -50,7 +50,7 @@ public class ModerationMutationResolver {
 
 	@MutationMapping
 	public ReportDto resolveReport(@Argument Long id, @Argument String resolution, @Argument String note) {
-		var actor = access.requireStaff(current.require().getUsername());
+		var actor = access.requireAdmin(current.require().getUsername());
 		ReportStatus resolutionStatus = parseEnum(ReportStatus.class, resolution, "resolution");
 		Report report = reports.resolve(actor, id, resolutionStatus, note);
 		return toDto(report);

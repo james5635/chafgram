@@ -15,7 +15,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 
-/** A feed item. `deletedAt != null` means tombstoned by a moderator or its author. */
+/** A feed item. `deletedAt != null` means tombstoned by an admin or its author. */
 @Entity
 @Table(name = "posts")
 @Getter

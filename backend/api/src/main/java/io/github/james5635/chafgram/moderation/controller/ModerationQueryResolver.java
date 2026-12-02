@@ -19,7 +19,7 @@ import java.util.List;
 import io.github.james5635.chafgram.moderation.service.ReportService;
 import io.github.james5635.chafgram.moderation.Report;
 
-/** Staff-only moderation surface (moderator or admin). */
+/** Admin-only moderation surface. */
 @Controller
 @PreAuthorize("isFullyAuthenticated()")
 public class ModerationQueryResolver {
@@ -38,13 +38,13 @@ public class ModerationQueryResolver {
 
 	@QueryMapping
 	public List<ReportDto> reportQueue(@Argument Integer first) {
-		var actor = access.requireStaff(current.require().getUsername());
+		var actor = access.requireAdmin(current.require().getUsername());
 		int limit = first == null ? 100 : Math.min(Math.max(first, 1), 100);
 		return reports.openQueue(actor).stream().limit(limit).map(ModerationQueryResolver::toDto).toList();
 	}
 
 	/**
-	 * Staff-only audit-log search (FR-10.2). All filters are optional:
+	 * Admin-only audit-log search (FR-10.2). All filters are optional:
 	 * {@code actorId}, {@code action}, {@code targetType}, and the inclusive
 	 * {@code from}/{@code to} ISO-8601 instants.
 	 */
@@ -55,7 +55,7 @@ public class ModerationQueryResolver {
 			@Argument String targetType,
 			@Argument String from,
 			@Argument String to) {
-		access.requireStaff(current.require().getUsername());
+		access.requireAdmin(current.require().getUsername());
 		int limit = first == null ? 100 : Math.min(Math.max(first, 1), 100);
 
 		Long actorIdFilter = parseActorId(actorId);

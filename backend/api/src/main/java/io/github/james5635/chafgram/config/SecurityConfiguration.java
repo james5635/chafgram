@@ -31,7 +31,7 @@ import java.util.Locale;
 /**
  * Authentication: short-lived bearer JWTs on the main chain (no sessions, no
  * CSRF), HTTP Basic on the actuator chain. Authorization is enforced in the
- * `authorizeHttpRequests` matrix (coarse), method security (moderator/admin
+ * `authorizeHttpRequests` matrix (coarse), method security (admin-only
  * endpoints), and the service layer (suspended accounts cannot write).
  */
 @Configuration

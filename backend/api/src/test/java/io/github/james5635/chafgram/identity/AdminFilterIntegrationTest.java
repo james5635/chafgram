@@ -147,6 +147,18 @@ class AdminFilterIntegrationTest extends AbstractIntegrationTest {
 	// ── audit log filters (FR-10.2) ─────────────────────────────────────────
 
 	@Test
+	@WithMockUser(username = "bob", roles = "MEMBER")
+	void memberCannotReadAuditLog() throws Exception {
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ auditLog { action } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.errors[0].extensions.classification", is("FORBIDDEN")))
+				.andExpect(jsonPath("$.errors[0].message", containsString("Requires admin")));
+	}
+
+	@Test
 	void auditLogFiltersByActorActionAndTargetType() {
 		audit.log(admin.getId(), "member.suspend", "member", member.getId(), Map.of());
 		audit.log(secondAdmin.getId(), "report.resolve", "report", 42L, Map.of());

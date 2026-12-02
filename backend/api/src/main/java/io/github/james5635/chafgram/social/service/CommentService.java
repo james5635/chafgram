@@ -116,14 +116,14 @@ public class CommentService {
 		Comment comment = comments.findById(commentId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Comment not found"));
 		boolean isAuthor = comment.getAuthorId().equals(actor.getId());
-		boolean isStaff = actor.getRole() == Role.ADMIN || actor.getRole() == Role.MODERATOR;
-		if (!isAuthor && !isStaff) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "Only the author or a moderator can delete this comment");
+		boolean isAdmin = actor.getRole() == Role.ADMIN;
+		if (!isAuthor && !isAdmin) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "Only the author or an admin can delete this comment");
 		}
 		if (comment.getDeletedAt() == null) {
 			comment.setDeletedAt(Instant.now()); // tombstone keeps the thread readable (BR-4.2)
 			comments.save(comment);
-			if (isStaff && !isAuthor) {
+			if (isAdmin && !isAuthor) {
 				audit.log(actor.getId(), "comment.delete", "comment", comment.getId(),
 						Map.of("authorId", comment.getAuthorId(), "postId", comment.getPostId(), "staffAction", true));
 			}

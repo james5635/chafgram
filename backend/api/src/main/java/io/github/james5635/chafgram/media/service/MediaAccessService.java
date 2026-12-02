@@ -29,7 +29,7 @@ import io.github.james5635.chafgram.media.MediaStatus;
  * Decision tree (first match wins):
  * <ol>
  *   <li>Asset is deleted (admin moderation, BR-5.3) → deny (404) for everyone.</li>
- *   <li>Viewer is admin/moderator → allow.</li>
+ *   <li>Viewer is admin → allow.</li>
  *   <li>Viewer owns the asset → allow.</li>
  *   <li>Asset attached to a message → viewer is sender or conversation member → allow.</li>
  *   <li>Asset attached to a post → post is non-tombstoned and viewer is not blocked by author → allow.</li>
@@ -78,9 +78,9 @@ public class MediaAccessService {
 			throw new ApiException(HttpStatus.NOT_FOUND, "Media not found");
 		}
 
-		// 1. Another member's private post media → deny even for staff (BR-3.7:
-		// author-only, no staff override). Checked before the staff bypass so a
-		// moderator cannot read a private post's bytes by asset id.
+		// 1. Another member's private post media → deny even for admins (BR-3.7:
+		// author-only, no staff override). Checked before the admin bypass so an
+		// admin cannot read another member's private post bytes by asset id.
 		for (PostMedia pm : postMedia.findByMediaId(asset.getId())) {
 			Post linkedPost = posts.findVisibleById(pm.getPostId()).orElse(null);
 			if (linkedPost != null && !PostVisibilityPolicy.canView(linkedPost, viewer)) {
@@ -88,9 +88,8 @@ public class MediaAccessService {
 			}
 		}
 
-		// 2. Staff → allow
-		if (viewer.getRole() == Role.ADMIN
-				|| viewer.getRole() == Role.MODERATOR) {
+		// 2. Admin → allow
+		if (viewer.getRole() == Role.ADMIN) {
 			return;
 		}
 

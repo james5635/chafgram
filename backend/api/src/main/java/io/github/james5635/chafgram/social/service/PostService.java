@@ -98,14 +98,14 @@ public class PostService {
 		Post post = posts.findById(postId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found"));
 		boolean isAuthor = post.getAuthorId().equals(actor.getId());
-		boolean isStaff = actor.getRole() == Role.ADMIN || actor.getRole() == Role.MODERATOR;
-		if (!isAuthor && !isStaff) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "Only the author or a moderator can delete this post");
+		boolean isAdmin = actor.getRole() == Role.ADMIN;
+		if (!isAuthor && !isAdmin) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "Only the author or an admin can delete this post");
 		}
 		if (post.getDeletedAt() == null) {
 			post.setDeletedAt(Instant.now()); // tombstone, not a row delete (BR-3.3 spirit)
 			posts.save(post);
-			if (isStaff && !isAuthor) {
+			if (isAdmin && !isAuthor) {
 				audit.log(actor.getId(), "post.delete", "post", post.getId(),
 						Map.of("authorId", post.getAuthorId(), "staffAction", true));
 			}
