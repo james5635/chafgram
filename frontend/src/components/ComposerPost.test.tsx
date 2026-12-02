@@ -56,7 +56,7 @@ describe('ComposerPost', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
-    expect(onSubmit).toHaveBeenCalledWith('Hello from the modal')
+    expect(onSubmit).toHaveBeenCalledWith('Hello from the modal', undefined, 'PUBLIC')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
@@ -69,7 +69,7 @@ describe('ComposerPost', () => {
     fireEvent.input(textarea, { target: { value: 'Draft stays' } })
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
-    expect(onSubmit).toHaveBeenCalledWith('Draft stays')
+    expect(onSubmit).toHaveBeenCalledWith('Draft stays', undefined, 'PUBLIC')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Post' })).not.toBeDisabled())
     expect(screen.getByRole('dialog', { name: 'Create post' })).toBeInTheDocument()
     expect(textarea.value).toBe('Draft stays')

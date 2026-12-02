@@ -8,6 +8,7 @@ import { postTypeFor } from '@/lib/media'
 import { BusyOverlay } from './BusyOverlay'
 import UploadProgress from './UploadProgress'
 import { useBusy } from '../hooks/useBusy'
+import type { PostVisibility } from '@/generated/types'
 
 const CHIPS = [
   { label: 'Photo', color: '#2563eb', icon: Image, kind: 'PHOTO' as const },
@@ -24,13 +25,14 @@ export interface ComposerMedia {
 interface ComposerProps {
   member: { name: string; username: string; avatar?: string; initials?: string }
   /** Called with media info only when the composer has uploaded attachments. */
-  onSubmit?: (body: string, media?: ComposerMedia) => Promise<boolean> | boolean
+  onSubmit?: (body: string, media?: ComposerMedia, visibility?: PostVisibility) => Promise<boolean> | boolean
   /** Render without the outer island card — used when embedded in a dialog shell. */
   bare?: boolean
 }
 
 export default function Composer({ member, onSubmit, bare = false }: ComposerProps) {
   const [body, setBody] = useState('')
+  const [visibility, setVisibility] = useState<PostVisibility>('PUBLIC')
   const [files, setFiles] = useState<File[]>([])
   const [error, setError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -106,7 +108,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
 
     await run(async () => {
       try {
-        const published = media ? await onSubmit(text, media) : await onSubmit(text)
+        const published = media ? await onSubmit(text, media, visibility) : await onSubmit(text, undefined, visibility)
         if (published) {
           setBody('')
           setFiles([])
@@ -221,6 +223,26 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
                 )
               })}
             </div>
+
+            <div className="flex items-center gap-2 px-5 pb-3 sm:px-6" role="group" aria-label="Post visibility">
+            {(['PUBLIC', 'PRIVATE'] as const).map((choice) => (
+              <Button
+                key={choice}
+                type="button"
+                size="sm"
+                aria-pressed={visibility === choice}
+                disabled={busy || uploading}
+                onClick={() => setVisibility(choice)}
+                className={`rounded-full px-3 text-xs font-semibold transition ${
+                  visibility === choice
+                    ? 'border-[var(--brand)] bg-[var(--brand-light)] text-[var(--brand-dark)]'
+                    : 'border-[var(--line)] text-[var(--sea-ink-soft)]'
+                }`}
+              >
+                {choice === 'PUBLIC' ? 'Public' : 'Private'}
+              </Button>
+            ))}
+          </div>
   
             <Button
               type="button"

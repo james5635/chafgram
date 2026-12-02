@@ -59,6 +59,7 @@ const POST = {
   __typename: 'Post' as const,
   id: 'p1',
   type: 'NOTE' as const,
+  visibility: 'PUBLIC' as const,
   body: 'Keep going!',
   editedAt: null,
   createdAt: '2026-11-21T10:00:00Z',
@@ -84,7 +85,7 @@ const FEED_MOCK = {
 const CREATE_POST_MOCK = {
   request: {
     query: CreatePostDocument,
-    variables: { type: 'NOTE', body: 'Modal post', mediaIds: null },
+    variables: { type: 'NOTE', body: 'Modal post', mediaIds: null, visibility: 'PUBLIC' },
   },
   result: {
     data: {
@@ -100,10 +101,18 @@ const CREATE_POST_MOCK = {
   },
 }
 
+const CREATE_POST_PRIVATE_MOCK = {
+  ...CREATE_POST_MOCK,
+  request: {
+    query: CreatePostDocument,
+    variables: { type: 'NOTE', body: 'Modal post', mediaIds: null, visibility: 'PRIVATE' },
+  },
+}
+
 // The createPost mutation refetches FollowingFeed, so the feed mock is served twice.
 function renderHome() {
   return render(
-    <MockedProvider mocks={[ME_MOCK, FEED_MOCK, CREATE_POST_MOCK, FEED_MOCK]}>
+    <MockedProvider mocks={[ME_MOCK, FEED_MOCK, CREATE_POST_MOCK, CREATE_POST_PRIVATE_MOCK, FEED_MOCK, FEED_MOCK]}>
       <Home />
     </MockedProvider>,
   )
@@ -154,6 +163,20 @@ describe('Home', () => {
     expect(await screen.findByText('Keep going!')).toBeInTheDocument()
   })
 
+  it('publishes a private post from the home composer', async () => {
+    renderHome()
+
+    fireEvent.click(await screen.findByRole('button', { name: /What's on your mind\?/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Private' }))
+    fireEvent.input(screen.getByPlaceholderText("What's on your mind?"), {
+      target: { value: 'Modal post' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
   it('keeps the modal open when publishing fails', async () => {
     render(
       <MockedProvider
@@ -163,7 +186,7 @@ describe('Home', () => {
           {
             request: {
               query: CreatePostDocument,
-              variables: { type: 'NOTE', body: 'Modal post', mediaIds: null },
+              variables: { type: 'NOTE', body: 'Modal post', mediaIds: null, visibility: 'PUBLIC' },
             },
             error: new Error('validation failed'),
           },

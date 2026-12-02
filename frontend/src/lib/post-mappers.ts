@@ -5,6 +5,7 @@ type FeedPost = FollowingFeedQuery['followingFeed']['posts'][number]
 
 export interface PostCardData {
   id: string
+  visibility: FeedPost['visibility']
   author: { name: string; username: string; avatar?: string; initials?: string }
   createdAt: string
   body: string
@@ -27,6 +28,7 @@ export function toPostCardData(post: FeedPost): PostCardData {
 
   return {
     id: post.id,
+    visibility: post.visibility,
     author: {
       name: post.author.displayName,
       username: post.author.username,

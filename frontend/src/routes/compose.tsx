@@ -12,6 +12,7 @@ import UploadProgress from '@/components/UploadProgress'
 import { CreatePostDocument, MeDocument } from '@/generated/graphql'
 import { uploadMedia } from '@/lib/media-upload-client'
 import { postTypeFor } from '@/lib/media'
+import type { PostVisibility } from '@/generated/types'
 
 const CHIPS = [
   { label: 'Photo', color: '#2563eb', icon: Image },
@@ -31,6 +32,7 @@ export function Compose() {
   const [createPost] = useMutation(CreatePostDocument, { refetchQueries: ['FollowingFeed'] })
 
   const [body, setBody] = useState('')
+  const [visibility, setVisibility] = useState<PostVisibility>('PUBLIC')
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -85,6 +87,7 @@ export function Compose() {
             type,
             body: body.trim() || null,
             mediaIds: mediaIds.length > 0 ? mediaIds : null,
+            visibility,
           },
         })
 
@@ -144,6 +147,26 @@ export function Compose() {
                         </Button>
                       )
                     })}
+                  </div>
+
+                  <div className="mt-3 flex items-center gap-2" role="group" aria-label="Post visibility">
+                    {(['PUBLIC', 'PRIVATE'] as const).map((choice) => (
+                      <Button
+                        key={choice}
+                        type="button"
+                        size="sm"
+                        aria-pressed={visibility === choice}
+                        disabled={busy || uploading}
+                        onClick={() => setVisibility(choice)}
+                        className={`rounded-full px-3 text-xs font-semibold transition ${
+                          visibility === choice
+                            ? 'border-[var(--brand)] bg-[var(--brand-light)] text-[var(--brand-dark)]'
+                            : 'border-[var(--line)] text-[var(--sea-ink-soft)]'
+                        }`}
+                      >
+                        {choice === 'PUBLIC' ? 'Public' : 'Private'}
+                      </Button>
+                    ))}
                   </div>
                 </div>
   

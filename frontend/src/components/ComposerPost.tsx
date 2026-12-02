@@ -3,11 +3,12 @@ import { Dialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import Composer, { type ComposerMedia } from './Composer'
+import type { PostVisibility } from '@/generated/types'
 
 interface ComposerPostProps {
   member: { name: string; username: string; avatar?: string; initials?: string }
   /** Called with media info only when the composer has uploaded attachments. */
-  onSubmit?: (body: string, media?: ComposerMedia) => Promise<boolean> | boolean
+  onSubmit?: (body: string, media?: ComposerMedia, visibility?: PostVisibility) => Promise<boolean> | boolean
 }
 
 /**
@@ -17,8 +18,10 @@ interface ComposerPostProps {
 export default function ComposerPost({ member, onSubmit }: ComposerPostProps) {
   const [open, setOpen] = useState(false)
 
-  async function handleSubmit(body: string, media?: ComposerMedia) {
-    const published = onSubmit ? (media ? await onSubmit(body, media) : await onSubmit(body)) : false
+  async function handleSubmit(body: string, media?: ComposerMedia, visibility?: PostVisibility) {
+    const published = onSubmit
+      ? (media ? await onSubmit(body, media, visibility) : await onSubmit(body, undefined, visibility))
+      : false
     if (published) setOpen(false)
     return published
   }

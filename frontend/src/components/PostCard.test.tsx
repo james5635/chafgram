@@ -81,6 +81,16 @@ function gatedLink(
 }
 
 describe('PostCard', () => {
+  it('renders a public post with a public label', () => {
+    renderPostCard(<PostCard post={{ ...post, visibility: 'PUBLIC' }} />)
+    expect(screen.getByText('2h ago · public')).toBeInTheDocument()
+  })
+
+  it('renders a private post with a private label', () => {
+    renderPostCard(<PostCard post={{ ...post, visibility: 'PRIVATE' }} />)
+    expect(screen.getByText('2h ago · private')).toBeInTheDocument()
+  })
+
   it('renders author, body, and engagement counts', () => {
     renderPostCard(<PostCard post={post} />)
 

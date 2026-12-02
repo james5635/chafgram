@@ -8,6 +8,7 @@ import { CreatePostDocument, FollowingFeedDocument } from '../generated/graphql'
 import { useSessionGuard } from '../hooks/useSessionGuard'
 import { toPostCardData } from '../lib/post-mappers'
 import type { ComposerMedia } from '../components/Composer'
+import type { PostVisibility } from '../generated/types'
 
 export const Route = createFileRoute('/')({
   component: Home,
@@ -26,12 +27,13 @@ export function Home() {
 
   // Let the error propagate: the composer modal shows it inline (the page behind
   // the dialog is inert, so a page-level alert would be unreachable).
-  async function publish(body: string, media?: ComposerMedia): Promise<boolean> {
+  async function publish(body: string, media?: ComposerMedia, visibility: PostVisibility = 'PUBLIC'): Promise<boolean> {
     await createPost({
       variables: {
         type: media?.type ?? 'NOTE',
         body,
         mediaIds: media?.mediaIds.length ? media.mediaIds : null,
+        visibility,
       },
     })
     return true

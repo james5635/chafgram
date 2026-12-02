@@ -75,7 +75,7 @@ describe('Composer', () => {
     fireEvent.input(textarea, { target: { value: '  Hello world  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
-    expect(onSubmit).toHaveBeenCalledWith('Hello world')
+    expect(onSubmit).toHaveBeenCalledWith('Hello world', undefined, 'PUBLIC')
     await waitFor(() => expect(textarea.value).toBe(''))
   })
 
@@ -87,7 +87,7 @@ describe('Composer', () => {
     fireEvent.input(textarea, { target: { value: 'Hello world' } })
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
-    expect(onSubmit).toHaveBeenCalledWith('Hello world')
+    expect(onSubmit).toHaveBeenCalledWith('Hello world', undefined, 'PUBLIC')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Post' })).not.toBeDisabled())
     expect(textarea.value).toBe('Hello world')
   })
@@ -134,7 +134,7 @@ describe('Composer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
     await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith('', { mediaIds: ['media-1'], type: 'PHOTO' }),
+      expect(onSubmit).toHaveBeenCalledWith('', { mediaIds: ['media-1'], type: 'PHOTO' }, 'PUBLIC'),
     )
     expect(uploadMedia).toHaveBeenCalledWith(file, {
       onProgress: expect.any(Function),
@@ -180,7 +180,7 @@ describe('Composer', () => {
     expect(container.querySelector('[aria-busy="true"]')).toBeNull()
 
     await act(async () => uploadGate.resolve({ id: 'media-1', kind: 'image', status: 'ready' }))
-    expect(onSubmit).toHaveBeenCalledWith('', { mediaIds: ['media-1'], type: 'PHOTO' })
+    expect(onSubmit).toHaveBeenCalledWith('', { mediaIds: ['media-1'], type: 'PHOTO' }, 'PUBLIC')
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
     expect(screen.getByRole('status')).toHaveTextContent('Posting…')
@@ -217,7 +217,7 @@ describe('Composer', () => {
     expect(progress).not.toHaveAttribute('aria-valuenow')
     expect(screen.queryByText(/%/)).not.toBeInTheDocument()
     await act(async () => second.resolve({ id: 'two', kind: 'image', status: 'ready' }))
-    expect(onSubmit).toHaveBeenCalledWith('', { mediaIds: ['one', 'two'], type: 'PHOTO' })
+    expect(onSubmit).toHaveBeenCalledWith('', { mediaIds: ['one', 'two'], type: 'PHOTO' }, 'PUBLIC')
   })
 
   it('aborts an active upload when unmounted', () => {
@@ -274,5 +274,23 @@ describe('Composer', () => {
 
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
     expect(region).toHaveAttribute('aria-busy', 'false')
+  })
+
+  it('defaults to Public and submits the chosen visibility', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(true)
+    render(<Composer member={MEMBER} onSubmit={onSubmit} />)
+
+    expect(screen.getByRole('button', { name: 'Public' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Private' })).toHaveAttribute('aria-pressed', 'false')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Private' }))
+    fireEvent.change(screen.getByPlaceholderText("What's on your mind?"), {
+      target: { value: 'Only for me' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Post' }))
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith('Only for me', undefined, 'PRIVATE'),
+    )
   })
 })

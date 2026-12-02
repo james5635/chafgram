@@ -33,6 +33,7 @@ describe('toPostCardData', () => {
     const data = toPostCardData(post())
 
     expect(data.id).toBe('p1')
+    expect(data.visibility).toBe('PUBLIC')
     expect(data.author.name).toBe('Rojame Serey')
     expect(data.author.username).toBe('rojame')
     expect(data.author.initials).toBe('RS')

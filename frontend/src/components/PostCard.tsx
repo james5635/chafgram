@@ -21,6 +21,7 @@ type ThreadComment = PostCommentsQuery['postComments'][number]
 interface PostCardProps {
   post: {
     id: string
+    visibility?: string
     author: { name: string; username: string; avatar?: string; initials?: string }
     createdAt: string
     body: string
@@ -236,7 +237,7 @@ export default function PostCard({ post }: PostCardProps) {
             </Avatar>
             <div className="flex flex-col leading-none">
               <span className="text-sm font-semibold text-[var(--sea-ink)] block">{post.author.name}</span>
-              <span className="text-[0.75rem] text-[var(--sea-ink-soft)] block">{post.createdAt} · public</span>
+              <span className="text-[0.75rem] text-[var(--sea-ink-soft)] block">{post.createdAt} · {post.visibility?.toLowerCase() ?? 'public'}</span>
             </div>
           </Link>
         </div>

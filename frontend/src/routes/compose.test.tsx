@@ -57,13 +57,14 @@ const MEMBER = {
 const mocks = [
   { request: { query: MeDocument }, result: { data: { me: MEMBER } } },
   {
-    request: { query: CreatePostDocument, variables: { type: 'NOTE', body: 'Fresh post' } },
+    request: { query: CreatePostDocument, variables: { type: 'NOTE', body: 'Fresh post', mediaIds: null, visibility: 'PUBLIC' } },
     result: {
       data: {
         createPost: {
           __typename: 'Post',
           id: 'p2',
           type: 'NOTE',
+          visibility: 'PUBLIC',
           body: 'Fresh post',
           createdAt: '2026-11-21T10:10:00Z',
           author: { id: '1', username: 'rojame', displayName: 'Rojame' },
@@ -129,6 +130,7 @@ describe('Compose screen', () => {
           __typename: 'Post' as const,
           id: 'p2',
           type: 'NOTE' as const,
+          visibility: 'PUBLIC' as const,
           body: 'Fresh post',
           createdAt: '2026-11-21T10:10:00Z',
           author: { id: '1', username: 'rojame', displayName: 'Rojame' },
@@ -140,7 +142,7 @@ describe('Compose screen', () => {
       {
         request: {
           query: CreatePostDocument,
-          variables: { type: 'NOTE', body: 'Fresh post', mediaIds: null },
+          variables: { type: 'NOTE', body: 'Fresh post', mediaIds: null, visibility: 'PUBLIC' },
         },
         result: createPostResult,
         delay: 250,
@@ -188,12 +190,12 @@ describe('Compose screen', () => {
     const postMock = {
       request: {
         query: CreatePostDocument,
-        variables: { type: 'PHOTO', body: 'Caption', mediaIds: ['media-1'] },
+        variables: { type: 'PHOTO', body: 'Caption', mediaIds: ['media-1'], visibility: 'PUBLIC' },
       },
       result: {
         data: {
           createPost: {
-            __typename: 'Post', id: 'photo-post', type: 'PHOTO', body: 'Caption',
+            __typename: 'Post', id: 'photo-post', type: 'PHOTO', visibility: 'PUBLIC', body: 'Caption',
             createdAt: '2026-11-21T10:10:00Z',
             author: { id: '1', username: 'rojame', displayName: 'Rojame' },
           },
