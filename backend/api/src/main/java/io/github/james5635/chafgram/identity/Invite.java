@@ -31,7 +31,7 @@ public class Invite {
 	private String tokenHash;
 
 	@Convert(converter = RoleConverter.class)
-	@Column(nullable = false, length = 9)
+	@Column(nullable = false, length = 5)
 	private Role role = Role.MEMBER;
 
 	@Column(name = "created_by")

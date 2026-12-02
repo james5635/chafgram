@@ -89,7 +89,7 @@ public final class Validation {
 		}
 		catch (IllegalArgumentException e) {
 			throw new ApiException(HttpStatus.BAD_REQUEST,
-					"Role must be one of: member, moderator, admin");
+					"Role must be one of: member, admin");
 		}
 	}
 }

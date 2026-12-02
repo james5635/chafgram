@@ -46,7 +46,7 @@ class MediaModerationIntegrationTest extends AbstractIntegrationTest {
 	private InMemoryMediaStorage storage;
 
 	User admin;
-	User moderator;
+	User secondMember;
 	User member;
 
 	@BeforeEach
@@ -54,8 +54,8 @@ class MediaModerationIntegrationTest extends AbstractIntegrationTest {
 		wipeSocial();
 		admin = memberService.bootstrap(
 				"alice", "Alice", "alice@example.com", "a-very-strong-password");
-		CreateInviteResponse modInvite = inviteService.create(null, Role.MODERATOR, admin);
-		moderator = inviteService.accept(modInvite.token(),
+		CreateInviteResponse modInvite = inviteService.create(null, Role.MEMBER, admin);
+		secondMember = inviteService.accept(modInvite.token(),
 				"mod", "Mod", "mod@example.com", "mod-very-strong-password");
 		CreateInviteResponse memberInvite = inviteService.create(null, Role.MEMBER, admin);
 		member = inviteService.accept(memberInvite.token(),
@@ -135,8 +135,8 @@ class MediaModerationIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
-	@WithMockUser(username = "mod", roles = "MODERATOR")
-	void moderatorCannotDeleteMedia() throws Exception {
+	@WithMockUser(username = "mod", roles = "MEMBER")
+	void nonAdminCannotDeleteMedia() throws Exception {
 		MediaAsset asset = createAndSaveMedia(member);
 
 		mockMvc.perform(post("/graphql")

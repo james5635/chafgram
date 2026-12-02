@@ -42,7 +42,7 @@ public class User {
 	private Long avatarMediaId;
 
 	@Convert(converter = RoleConverter.class)
-	@Column(nullable = false, length = 9)
+	@Column(nullable = false, length = 5)
 	private Role role = Role.MEMBER;
 
 	@Convert(converter = UserStatusConverter.class)

@@ -161,7 +161,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 		memberService.updateRole("alice", bob.getId(), Role.MEMBER);
 
 		// now bob is a member, alice is the only admin; suspend-devoke on self is blocked
-		assertThatThrownBy(() -> memberService.updateRole("alice", admin.getId(), Role.MODERATOR))
+		assertThatThrownBy(() -> memberService.updateRole("alice", admin.getId(), Role.MEMBER))
 				.isInstanceOf(ApiException.class);
 	}
 

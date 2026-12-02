@@ -44,7 +44,7 @@ class AdminFilterIntegrationTest extends AbstractIntegrationTest {
 
 	User admin;
 	User member;
-	User moderator;
+	User secondAdmin;
 
 	@BeforeEach
 	void setUp() {
@@ -56,8 +56,8 @@ class AdminFilterIntegrationTest extends AbstractIntegrationTest {
 		member = inviteService.accept(memberInvite.token(),
 				"bob", "Bob", "bob@example.com", "bob-very-strong-password");
 
-		CreateInviteResponse moderatorInvite = inviteService.create(null, Role.MODERATOR, admin);
-		moderator = inviteService.accept(moderatorInvite.token(),
+		CreateInviteResponse adminInvite = inviteService.create(null, Role.ADMIN, admin);
+		secondAdmin = inviteService.accept(adminInvite.token(),
 				"maya", "Maya", "maya@example.com", "maya-very-strong-password");
 
 		CreateInviteResponse taoInvite = inviteService.create(null, Role.MEMBER, admin);
@@ -90,8 +90,8 @@ class AdminFilterIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
-	@WithMockUser(username = "maya", roles = "MODERATOR")
-	void moderatorCanListMembers() throws Exception {
+	@WithMockUser(username = "maya", roles = "ADMIN")
+	void secondAdminCanListMembers() throws Exception {
 		mockMvc.perform(post("/graphql")
 						.with(csrf())
 						.contentType("application/json")
@@ -149,7 +149,7 @@ class AdminFilterIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void auditLogFiltersByActorActionAndTargetType() {
 		audit.log(admin.getId(), "member.suspend", "member", member.getId(), Map.of());
-		audit.log(moderator.getId(), "report.resolve", "report", 42L, Map.of());
+		audit.log(secondAdmin.getId(), "report.resolve", "report", 42L, Map.of());
 		audit.log(admin.getId(), "workspace.update", "workspace", 1L, Map.of());
 
 		assertThat(audit.findByCriteria(admin.getId(), null, null, null, null, 100))
@@ -204,7 +204,7 @@ class AdminFilterIntegrationTest extends AbstractIntegrationTest {
 	@WithMockUser(username = "alice", roles = "ADMIN")
 	void auditLogGraphQlSupportsFilters() throws Exception {
 		audit.log(admin.getId(), "member.suspend", "member", member.getId(), Map.of());
-		audit.log(moderator.getId(), "report.resolve", "report", 42L, Map.of());
+		audit.log(secondAdmin.getId(), "report.resolve", "report", 42L, Map.of());
 
 		mockMvc.perform(post("/graphql")
 						.with(csrf())
