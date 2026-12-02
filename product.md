@@ -31,6 +31,8 @@ communication density those products create — but none of the downsides:
   a third party's servers or feed an advertising algorithm.
 - **Context collapse:** employees don't want to share with the public, customers, or
   competitors; public platforms blend audiences that must stay separate.
+- **Post visibility:** a post is public to the workspace or private to its author; "public"
+  never means the open internet, and no admin override reads another member's private post.
 - **Trust and safety:** internal spaces can enforce company norms without the content
   moderation problems of the public web.
 - **Tool fragmentation:** work chat (Slack/Teams) carries messages; it does not carry

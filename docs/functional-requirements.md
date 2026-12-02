@@ -40,16 +40,19 @@ time-boxed tokens (`account_tokens`, only SHA-256 hashes stored).
 ## 3. Posts & feed
 
 **FR-3.1 (M)** Members create posts: text notes, photo posts (1..N images), video posts
-(1 video). Body optional for media-only posts.
+(1 video). Body optional for media-only posts. Each post has a visibility chosen at
+creation: public (every workspace member) or private (author only), default public.
 **FR-3.2 (M)** Posts can be edited; `updated_at` records the edit; `edited` marker shown.
 **FR-3.3 (M)** Authors delete own posts; `moderator`/`admin` delete any post; deletion is
 a tombstone (`deleted_at`), not a row drop.
-**FR-3.4 (M)** Home feed = reverse-chronological following-feed (people/pages you follow)
-with cursor pagination.
-**FR-3.5 (M)** Workspace-wide feed ("discover") for all non-tombstoned content —
-recency-ordered. *(proposal — decide per product.md open question 4)*
+**FR-3.4 (M)** Home feed = reverse-chronological following-feed of **public** posts from
+members you follow, with cursor pagination. The viewer's own posts and private posts are
+not shown.
+**FR-3.5 (M)** Explore = reverse-chronological grid of **public photo** posts from every
+member (followed or not), with real signed images. The workspace-wide "discover" query
+returns public posts plus the viewer's own private posts.
 **FR-3.6 (S)** Full-text search over posts (`FULLTEXT(body)`), scoped to the workspace,
-excluding tombstones and blocked authors.
+excluding tombstones, blocked authors and other members' private posts.
 **FR-3.7 (S)** Save/unsave posts; saved list per member.
 **FR-3.8 (S)** Reactions on posts and comments: `like|love|haha|wow|sad|angry`
 (`post_reactions`, `comment_reactions`).

@@ -26,6 +26,7 @@ import io.github.james5635.chafgram.notifications.NotificationEntityType;
 import io.github.james5635.chafgram.notifications.NotificationType;
 import io.github.james5635.chafgram.notifications.service.NotificationService;
 import io.github.james5635.chafgram.social.PostType;
+import io.github.james5635.chafgram.social.PostVisibility;
 import io.github.james5635.chafgram.social.ReactionType;
 import io.github.james5635.chafgram.social.service.BlockService;
 import io.github.james5635.chafgram.social.service.CommentService;
@@ -329,6 +330,9 @@ public class DevFixtureSeeder implements ApplicationRunner {
                 List.of(teaBoard.getId()));
         posts.create(lena, PostType.PHOTO, "Offsite agenda is up.", List.of(agenda.getId()));
         var removable = posts.create(maya, PostType.NOTE, "Temporary post for moderation demo.", List.of());
+        // BR-3.7: one private fixture so the demo shows an owner-only post on its author's profile.
+        posts.create(maya, PostType.NOTE, "Private note — only I can see this.", List.of(),
+                PostVisibility.PRIVATE);
         seedResourcePosts(admin, maya, tao, lena);
         seedResourceVideos(admin, maya, tao, lena);
 

@@ -126,7 +126,7 @@ This section lists every reusable component type used across web screens. Each e
 | Theme toggle | Mode switcher | Settings | `rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)] shadow shadow-[0_8px_22px_rgba(57,91,158,0.08)] transition hover:-translate-y-0.5` |
 | Avatar | Circular profile image | Everywhere | `relative inline-flex shrink-0 items-center justify-center overflow-hidden border border-[var(--line)] rounded-full`; sizes 24/32/40/56; `img h-full w-full object-cover` or a single uppercase name initial on a deterministic `--avatar-tint-*` background (`text-[var(--sea-ink)] font-semibold`) |
 | Island shell | Card container | Every card | `.island-shell`: 1px `--line`, `165deg` `--surface-strong`→`--surface`, `--inset-glint`, soft blue shadow, `blur(4px)`, radius `0.75rem` |
-| Composer | Post creation | Home modal, Compose | `.island-shell rise-in relative overflow-hidden rounded-xl p-6 sm:p-8` (card mode) or bare inside the home dialog; textarea + chips + blue Post button |
+| Composer | Post creation | Home modal, Compose | `.island-shell rise-in relative overflow-hidden rounded-xl p-6 sm:p-8` (card mode) or bare inside the home dialog; textarea + chips + blue Post button; Public/Private selector (`role="group" aria-label="Post visibility"`, two `aria-pressed` pill buttons, default Public) |
 | ComposerPost | Post prompt card + composer modal | Home | Card is a `<button aria-haspopup="dialog">` (avatar + "What's on your mind?", no Post button); Base UI `Dialog` portal with the ImageLightbox backdrop, centered `island-shell` popup, "Create post" title + close button; `Composer` renders `bare` inside; dialog closes on successful publish |
 | Post card | Feed item | Home, Explore, Profile | `.island-shell rounded-xl overflow-hidden border border-[var(--line)] bg-white shadow-sm`; header, body, media, interaction bar, action row, optional comment thread |
 | BusyOverlay | Regional loading overlay | Login, home Composer submission, `/compose` submission, message send | `aria-hidden="true"`; `absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--surface-strong)] backdrop-blur-[2px]`; spinner `h-6 w-6 animate-spin rounded-full border-2 border-[var(--lagoon)] border-t-[var(--brand)] motion-reduce:animate-none`; label `text-sm font-semibold text-[var(--sea-ink)]`; sibling of an `inert` content subtree inside a `relative aria-busy` root; live status is a permanently mounted `sr-only` `role="status" aria-live="polite"` sibling of that root; driven by `useBusy` |
@@ -347,7 +347,7 @@ never shows an overlay; effect-driven `markRead` is excluded too. See [`design.m
 | Post cards | Below composer, `mt-8 space-y-6` | See the Post card table below |
 | "End of feed" | Bottom | `h-24 flex items-center justify-center text-[var(--sea-ink-soft)] text-sm` |
 
-**Feed contents:** the home feed shows only posts from members the viewer follows. The viewer's own posts are excluded (they stay visible under `/profile/me` and in Explore/discover/watch). After a successful publish the composer modal closes and the feed stays mounted — no success message or redirect.
+**Feed contents:** the home feed shows only **public** posts from members the viewer follows. Private posts and the viewer's own posts are excluded (private posts stay visible to their author under `/profile/me`, in search/watch/saved and by direct link). After a successful publish the composer modal closes and the feed stays mounted — no success message or redirect.
 
 ### 5.1.1 Post card (`.island-shell`)
 
@@ -356,7 +356,7 @@ never shows an overlay; effect-driven `markRead` is excluded too. See [`design.m
 |-----------|-------|-----|
 | Shell | Card root | `.island-shell rounded-[1.5rem] overflow-hidden border border-[var(--line)] bg-white shadow-sm` |
 | Header row | Top of card | `flex gap-3 p-4 sm:p-5`; avatar left, more-menu right (`ml-auto p-1.5 text-[var(--sea-ink-soft)] transition hover:text-[var(--sea-ink)]`) |
-| Avatar + name + time | Header left | `Link to="/profile/$username" params={{username}}` wrapping `Avatar` size 32 + `flex flex-col leading-none`: name `text-sm font-semibold text-[var(--sea-ink)] block`, meta `text-[0.75rem] text-[var(--sea-ink-soft)] block` (`{createdAt} · public`, `edited` marker if applicable) |
+| Avatar + name + time | Header left | `Link to="/profile/$username" params={{username}}` wrapping `Avatar` size 32 + `flex flex-col leading-none`: name `text-sm font-semibold text-[var(--sea-ink)] block`, meta `text-[0.75rem] text-[var(--sea-ink-soft)] block` (`{createdAt} · {public|private}`, `edited` marker if applicable) |
 | More menu | Header right | 3-dot circle SVG (`h-4 w-4`) |
 | Body | Below header (if present) | `px-4 sm:px-5 pt-1 sm:pt-0 pb-3`: `m-0 text-base text-[var(--sea-ink)] leading-7` |
 | Media | Below body (if present) | `px-4 sm:px-5 pb-5 sm:pb-0`: `aspect-video rounded-xl overflow-hidden border border-[var(--line)] bg-[color-mix(in_oklab,var(--surface-strong)70%,white_30%)]` + `img h-full w-full object-cover` for photos; `video h-full w-full object-cover controls preload="metadata" playsInline` for VIDEO posts. Both use the 1-hour signed URL from GraphQL `Post.mediaUrls[index]` (`/api/media/:id?exp=…&uid=…&sig=…`, BFF proxy of the backend bytes endpoint with byte-range support). On `onError`, one BFF re-sign swaps `src`; posts without an attachment keep the SVG gradient placeholder. A single photo keeps the full-width frame; 2+ photos render in a `grid grid-cols-2 gap-1` of `aspect-square` tiles with **no cap**. Every photo is wrapped in a button labelled `Preview <alt>`: clicking opens `ImageLightbox` at that image |
@@ -375,11 +375,11 @@ Traceability: FR-3.1, FR-3.2, FR-3.4, FR-3.7, FR-3.8, FR-4.1, FR-4.3, FR-5.1, FR
 |-----------|-------|-----|
 | Header "Explore" + search | Top | `flex items-center justify-between mb-6`: h1 `m-0 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl`; search button `rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--surface-strong)88%,white_12%)] px-2 py-1.5 text-[var(--sea-ink-soft)] transition hover:text-[var(--sea-ink)]` |
 | Tab pills | Below header | `flex gap-2 overflow-x-auto pb-2 mb-6 no-scrollbar`: each `rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--surface-strong)88%,white_12%)] px-4 py-1.5 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] whitespace-nowrap`; tabs: For You / Following / Trending / Nearby |
-| Content grid | Below tabs | `grid gap-4 sm:grid-cols-2 lg:grid-cols-3`; each cell `.island-shell feature-card rise-in overflow-hidden rounded-xl` |
-| Feature card media | Top of cell | `relative h-48 overflow-hidden`: `img h-full w-full object-cover` + `absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent` + title `absolute bottom-0 left-0 right-0 p-4`: h3 `m-0 text-white font-semibold text-lg shadow-sm` |
+| Content grid | Below tabs | `grid gap-4 sm:grid-cols-2 lg:grid-cols-3`; each cell `.island-shell feature-card rise-in overflow-hidden rounded-xl`, populated by the `exploreFeed` query (public PHOTO posts from followed and unfollowed members) |
+| Feature card media | Top of cell | `relative h-48 overflow-hidden`: `img h-full w-full object-cover` with the post's first signed `mediaUrls[0]` (no placeholder gradients) + `absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent` + title `absolute bottom-0 left-0 right-0 p-4`: h3 `m-0 text-white font-semibold text-lg shadow-sm` |
 | Feature card heart | Bottom of cell | `p-3 flex items-center justify-between`: `♥ text-[var(--lagoon-deep)]` + count `text-sm font-semibold text-[var(--sea-ink)]` |
 
-Traceability: FR-3.5 (discover feed — proposal), FR-5.3, BR-5.1, BR-12 #2.
+The Suggested Topics panel was removed. Tabs remain static. Traceability: FR-3.5 (Explore public photo feed), FR-5.3, BR-3.7, BR-3.8, BR-5.1, BR-12 #2.
 
 ### 5.3 Notifications (`/notifications`)
 
@@ -588,7 +588,7 @@ Single column, `rise-in` entrance staggered ~90ms per post (`design.md` §9).
 | Tombstone | Post | Invisible everywhere (BR-3.1) |
 | Deactivated/suspended | Profile | "Deactivated member" / suspended badge (BR-2.4) |
 
-The feed shows only followed members' posts; the viewer's own posts live on `/profile/me`. Publishing keeps the user on the feed with no success message.
+The feed shows only public posts from followed members; the viewer's own posts live on `/profile/me`. Publishing keeps the user on the feed with no success message. The composer includes a Public/Private selector (default Public); Explore shows public photo posts with real images and no Suggested Topics panel.
 
 **States:** loading → `sand`/`foam` shimmer skeletons; empty → empty-state pattern; error → `.demo-alert`.
 
@@ -605,7 +605,7 @@ Matches reference frame 3:
 | Content grid | Below tabs | 2 columns on mobile; short-video cards (`duration_ms ≤ 60000`, FR-5.3 / BR-5.1) plus photo posts |
 | Card | Each item | `.island-shell`, media, title overlay ("Better Together", "Good Morning"), heart count (12.5K / 24.1K / 11.3K / 15.6K), hover lift |
 
-Traceability: FR-3.5 (discover feed — proposal), FR-5.3, BR-5.1, BR-12 #2.
+The Suggested Topics panel was removed. Tabs remain static. Traceability: FR-3.5 (Explore public photo feed), FR-5.3, BR-3.7, BR-3.8, BR-5.1, BR-12 #2.
 
 ### 5.3 Notifications (`/notifications`)
 

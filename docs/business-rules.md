@@ -48,6 +48,13 @@ video); mixed photo+video posts are rejected.
 **BR-3.5** Only the author edits; edits have no time window but are always marked.
 **BR-3.6** Feed fan-out is pull-based (indexed author/followee lookups) — no precomputed
 feed materialization.
+**BR-3.7** A post is public (visible to every signed-in workspace member) or private
+(visible only to its author). "Public" never means the open internet. New posts default
+to public; visibility is chosen at creation and cannot be edited later. No staff or admin
+override grants access to another member's private post.
+**BR-3.8** Home feed contains only public posts from followed, non-blocked authors.
+Explore contains only public photo posts from all non-blocked members. Private posts
+remain available to their author on their profile, in search, watch, saved and by id.
 
 ## 4. Comments
 

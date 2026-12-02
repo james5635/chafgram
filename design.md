@@ -208,8 +208,8 @@ use blue for static text or decoration.
 | Nav link (rail) | `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium`; active `bg-[var(--brand-light)] text-[var(--brand-dark)] font-semibold`; inactive `--sea-ink-soft`; badge is a brand-filled circle |
 | Button (primary) | `rounded-full border border-[var(--brand)] bg-[var(--brand)] px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-[var(--brand)]/30`; hover `--brand-dark`. `.demo-button` (tonal lagoon) remains for legacy form contexts |
 | Button (secondary) | transparent/ghost, `--sea-ink`, hover `--link-bg-hover` |
-| Card / post | `.island-shell rounded-xl overflow-hidden border border-[var(--line)] bg-white shadow-sm`; header, body, media, interaction bar, action row |
-| Composer | `.island-shell rounded-xl`; prompt row → `--line` divider → icon chips [Photo][Video][Feeling][Poll] + solid brand Post button |
+| Card / post | `.island-shell rounded-xl overflow-hidden border border-[var(--line)] bg-white shadow-sm`; header (meta shows real `public`/`private` label), body, media, interaction bar, action row |
+| Composer | `.island-shell rounded-xl`; prompt row → `--line` divider → icon chips [Photo][Video][Feeling][Poll] + solid brand Post button; Public/Private pill selector (default Public) in a labelled `role="group"` with `aria-pressed` |
 | Busy overlay (indeterminate action) | `aria-hidden`, `absolute inset-0 z-10` over a `relative`, `aria-busy` region: `--surface-strong` surface + `backdrop-blur-[2px]`, `--lagoon`/`--brand` spin ring (§9), action-specific label; content subtree `inert` (§10). The `sr-only` live status is a permanently mounted sibling of the busy root (§10) |
 | Boot skeleton (initial load) | Route-aware `BootSkeleton` while auth bootstrap settles on protected routes: header bar + `island-shell animate-pulse` blocks in `sand`/`foam`/`--line`, shaped per screen family; no fake content, no spinner; public routes skip it |
 | Pill / tag | `.demo-pill` — rounded-full, chip tokens, 0.75rem 700 |
@@ -313,7 +313,7 @@ backend connection). It follows this system as follows:
 1. **Shell → app shell (done).** Fixed left rail with the brand row and collapse toggle +
    content column + optional right rail on web and mobile. `AppShell` provides the shared
    rail/offset. The rail ends with a user chip; the footer is hidden on public pages.
-2. **Feed (done).** Composer + reverse-chronological post cards in `.island-shell` cards;
+2. **Feed (done).** Composer with Public/Private selector + reverse-chronological public post cards in `.island-shell` cards;
    media is locally generated SVG; video posts will open an immersive watch view later.
 3. **Explore / Profile / Notifications / Messages (done).** Explore has a Suggested Topics
    panel; Profile has a cover banner with About/Skills panels; Notifications has type tabs;
