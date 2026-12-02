@@ -18,6 +18,7 @@ type Query {
   followers(username: String!, first: Int = 50): [Member!]!
   following(username: String!, first: Int = 50): [Member!]!
   followingFeed(first: Int = 20, cursor: String): FeedPage!
+  exploreFeed(first: Int = 20, cursor: String): FeedPage!
   discoverFeed(first: Int = 20, cursor: String): FeedPage!
   watchFeed(first: Int = 20, cursor: String): FeedPage!
   post(id: ID!): Post

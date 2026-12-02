@@ -23,6 +23,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import io.github.james5635.chafgram.social.service.BlockService;
 import io.github.james5635.chafgram.social.service.PostService;
+import io.github.james5635.chafgram.media.MediaAsset;
+import io.github.james5635.chafgram.media.MediaKind;
+import io.github.james5635.chafgram.media.MediaStatus;
+import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
 
 /**
  * Smoke-tests the GraphQL surface end to end: schema loading, argument
@@ -41,6 +45,7 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 	@Autowired private UserRepository users;
 	@Autowired private PostService posts;
 	@Autowired private BlockService blocks;
+	@Autowired private MediaAssetRepository mediaAssets;
 
 	@BeforeEach
 	void setUp() {
@@ -160,6 +165,34 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 						.content("{\"query\":\"{ followingFeed(first: 20) { posts { body author { username } } } }\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.followingFeed.posts", hasSize(0)));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void exploreFeedQueryReturnsPublicPhotoPosts() throws Exception {
+		MediaAsset image = new MediaAsset();
+		image.setOwnerUserId(users.findByUsername("alice").orElseThrow().getId());
+		image.setKind(MediaKind.IMAGE);
+		image.setStatus(MediaStatus.READY);
+		image.setStorageKey("test/explore.png");
+		image.setMimeType("image/png");
+		image.setWidth(640);
+		image.setHeight(480);
+		image.setSizeBytes(2000L);
+		mediaAssets.save(image);
+		User alice = users.findByUsername("alice").orElseThrow();
+		posts.create(alice, PostType.PHOTO, "Explore photo", List.of(image.getId()), PostVisibility.PUBLIC);
+		posts.create(alice, PostType.PHOTO, "Hidden photo", List.of(image.getId()), PostVisibility.PRIVATE);
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ exploreFeed(first: 20) { posts { body visibility type } } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.exploreFeed.posts", hasSize(1)))
+				.andExpect(jsonPath("$.data.exploreFeed.posts[0].body", is("Explore photo")))
+				.andExpect(jsonPath("$.data.exploreFeed.posts[0].visibility", is("PUBLIC")))
+				.andExpect(jsonPath("$.data.exploreFeed.posts[0].type", is("PHOTO")));
 	}
 
 	@Test

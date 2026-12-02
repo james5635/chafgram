@@ -130,6 +130,15 @@ public class SocialQueryResolver {
 	}
 
 	@QueryMapping
+	public FeedPageDto exploreFeed(@Argument Integer first, @Argument String cursor) {
+		User actor = current.require();
+		int limit = first == null ? 20 : Math.min(Math.max(first, 1), 100);
+		long afterId = views.decodeCursor(cursor);
+		List<Post> page = feed.exploreFeed(actor, limit, afterId);
+		return new FeedPageDto(views.posts(page, actor), views.nextCursor(page, cursor));
+	}
+
+	@QueryMapping
 	public FeedPageDto discoverFeed(@Argument Integer first, @Argument String cursor) {
 		User actor = current.require();
 		int limit = first == null ? 20 : Math.min(Math.max(first, 1), 100);
@@ -161,7 +170,7 @@ public class SocialQueryResolver {
 		User target = findByUsername(username);
 		requireVisible(viewer, target.getId(), "Posts");
 		int limit = first == null ? 20 : Math.min(Math.max(first, 1), 100);
-		return views.posts(posts.listByAuthor(target.getId(), limit), viewer);
+		return views.posts(posts.listByAuthor(target.getId(), viewer.getId(), limit), viewer);
 	}
 
 	@QueryMapping

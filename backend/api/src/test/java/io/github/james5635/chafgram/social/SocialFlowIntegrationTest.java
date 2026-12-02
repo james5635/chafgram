@@ -177,6 +177,77 @@ class SocialFlowIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void exploreFeedShowsPublicPhotosFromAllMembers() {
+		CreateInviteResponse carolInvite = inviteService.create(null, Role.MEMBER, admin);
+		User carol = inviteService.accept(carolInvite.token(), "carol", "Carol", "carol@example.com",
+				"carol-very-strong-password");
+
+		Post followed = posts.create(member, PostType.PHOTO, "Followed public photo",
+				List.of(readyMedia(member.getId(), MediaKind.IMAGE).getId()), PostVisibility.PUBLIC);
+		Post unfollowed = posts.create(carol, PostType.PHOTO, "Unfollowed public photo",
+				List.of(readyMedia(carol.getId(), MediaKind.IMAGE).getId()), PostVisibility.PUBLIC);
+		posts.create(admin, PostType.PHOTO, "My private photo",
+				List.of(readyMedia(admin.getId(), MediaKind.IMAGE).getId()), PostVisibility.PRIVATE);
+		posts.create(carol, PostType.NOTE, "Public note", List.of(), PostVisibility.PUBLIC);
+		follows.follow(admin, member.getId());
+
+		assertThat(feed.exploreFeed(admin, 20, Long.MAX_VALUE))
+				.extracting(Post::getId)
+				.containsExactlyInAnyOrder(followed.getId(), unfollowed.getId());
+	}
+
+	@Test
+	void followingFeedHidesPrivatePostsFromFollowees() {
+		follows.follow(admin, member.getId());
+		Post publicPost = posts.create(member, PostType.NOTE, "Public from followee", List.of(),
+				PostVisibility.PUBLIC);
+		posts.create(member, PostType.NOTE, "Private from followee", List.of(), PostVisibility.PRIVATE);
+
+		assertThat(feed.followingFeed(admin, 20, Long.MAX_VALUE))
+				.extracting(Post::getId)
+				.containsExactly(publicPost.getId());
+	}
+
+	@Test
+	void discoverWatchAndSearchHideOtherMembersPrivatePostsButIncludeOwn() {
+		Post ownPrivateNote = posts.create(admin, PostType.NOTE, "secret own note", List.of(),
+				PostVisibility.PRIVATE);
+		Post theirPrivateNote = posts.create(member, PostType.NOTE, "secret their note", List.of(),
+				PostVisibility.PRIVATE);
+		Post ownPrivateVideo = posts.create(admin, PostType.VIDEO, "secret own video",
+				List.of(readyMedia(admin.getId(), MediaKind.VIDEO).getId()), PostVisibility.PRIVATE);
+		Post theirPrivateVideo = posts.create(member, PostType.VIDEO, "secret their video",
+				List.of(readyMedia(member.getId(), MediaKind.VIDEO).getId()), PostVisibility.PRIVATE);
+
+		assertThat(feed.discoverFeed(admin, 20, Long.MAX_VALUE))
+				.extracting(Post::getId)
+				.contains(ownPrivateNote.getId(), ownPrivateVideo.getId())
+				.doesNotContain(theirPrivateNote.getId(), theirPrivateVideo.getId());
+		assertThat(feed.watchFeed(admin, 20, Long.MAX_VALUE))
+				.extracting(Post::getId)
+				.contains(ownPrivateVideo.getId())
+				.doesNotContain(theirPrivateVideo.getId());
+		assertThat(feed.search(admin, "secret", 20, null))
+				.extracting(Post::getId)
+				.contains(ownPrivateNote.getId())
+				.doesNotContain(theirPrivateNote.getId());
+	}
+
+	private MediaAsset readyMedia(Long ownerId, MediaKind kind) {
+		MediaAsset asset = new MediaAsset();
+		asset.setOwnerUserId(ownerId);
+		asset.setKind(kind);
+		asset.setStatus(MediaStatus.READY);
+		asset.setStorageKey("test/" + kind.name().toLowerCase() + "-" + ownerId + "-" + mediaAssets.count());
+		asset.setMimeType(kind == MediaKind.VIDEO ? "video/mp4" : "image/png");
+		asset.setDurationMs(kind == MediaKind.VIDEO ? Integer.valueOf(10_000) : null);
+		asset.setWidth(640);
+		asset.setHeight(480);
+		asset.setSizeBytes(2000L);
+		return mediaAssets.save(asset);
+	}
+
+	@Test
 	void discoverFeedFillsPagePastBlockedPosts() {
 		Post visible = posts.create(member, PostType.NOTE, "Visible older post", List.of());
 		posts.create(admin, PostType.NOTE, "Hidden newer post", List.of());

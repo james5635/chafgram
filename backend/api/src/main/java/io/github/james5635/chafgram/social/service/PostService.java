@@ -117,8 +117,8 @@ public class PostService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<Post> listByAuthor(Long authorId, int limit) {
-		return posts.findByAuthor(authorId, PageRequest.of(0, limit));
+	public List<Post> listByAuthor(Long authorId, Long viewerId, int limit) {
+		return posts.findByAuthor(authorId, PostVisibility.PUBLIC, viewerId, PageRequest.of(0, limit));
 	}
 
 	@Transactional(readOnly = true)

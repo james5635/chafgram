@@ -13,12 +13,14 @@ import io.github.james5635.chafgram.social.repository.PostRepository;
 import io.github.james5635.chafgram.social.repository.UserBlockRepository;
 import io.github.james5635.chafgram.social.Post;
 import io.github.james5635.chafgram.social.PostType;
+import io.github.james5635.chafgram.social.PostVisibility;
 
 /**
  * Pull-based feeds, no fan-out materialization: following feed = posts from
  * followed, non-blocked authors only (own posts live on profile/discover/watch),
- * sorted by id (monotonic with created_at); discover = everything visible;
- * watch = short videos only; both exclude blocked authors.
+ * sorted by id (monotonic with created_at); explore = public photo posts from all
+ * members; discover = public posts plus the viewer's own; watch = short videos
+ * under the same visibility rule. All feeds exclude blocked authors.
  */
 @Service
 public class FeedService {
@@ -41,7 +43,30 @@ public class FeedService {
 				.filter(id -> !isBlockedAuthor(actor.getId(), id))
 				.distinct()
 				.collect(Collectors.toList());
-		return posts.findFeed(authors, cursor, page(first));
+		return posts.findFeed(authors, PostVisibility.PUBLIC, cursor, page(first));
+	}
+
+	@Transactional(readOnly = true)
+	public List<Post> exploreFeed(User actor, int first, long cursor) {
+		int limit = Math.max(first, 1);
+		List<Post> allowed = new ArrayList<>();
+		long currentCursor = cursor;
+		while (allowed.size() < limit) {
+			List<Post> page = posts.findExplore(PostType.PHOTO, PostVisibility.PUBLIC, currentCursor, page(limit));
+			if (page.isEmpty()) {
+				break;
+			}
+			currentCursor = page.get(page.size() - 1).getId();
+			for (Post post : page) {
+				if (allowed.size() >= limit) {
+					break;
+				}
+				if (!isBlockedAuthor(actor.getId(), post.getAuthorId())) {
+					allowed.add(post);
+				}
+			}
+		}
+		return allowed;
 	}
 
 	@Transactional(readOnly = true)
@@ -50,7 +75,7 @@ public class FeedService {
 		List<Post> allowed = new ArrayList<>();
 		long currentCursor = cursor;
 		while (allowed.size() < limit) {
-			List<Post> page = posts.findDiscover(currentCursor, page(limit));
+			List<Post> page = posts.findDiscover(PostVisibility.PUBLIC, actor.getId(), currentCursor, page(limit));
 			if (page.isEmpty()) {
 				break;
 			}
@@ -82,7 +107,7 @@ public class FeedService {
 		List<Post> allowed = new ArrayList<>();
 		long currentCursor = cursor;
 		while (allowed.size() < limit) {
-			List<Post> page = posts.findWatch(currentCursor, page(limit));
+			List<Post> page = posts.findWatch(actor.getId(), currentCursor, page(limit));
 			if (page.isEmpty()) {
 				break;
 			}
@@ -105,7 +130,7 @@ public class FeedService {
 		if (booleanQuery.isEmpty()) {
 			return List.of();
 		}
-		return posts.searchIds(booleanQuery, PageRequest.of(0, Math.min(Math.max(first, 1), 100)))
+		return posts.searchIds(booleanQuery, actor.getId(), PageRequest.of(0, Math.min(Math.max(first, 1), 100)))
 				.stream()
 				.map(id -> posts.findVisibleById(id).orElse(null))
 				.filter(p -> p != null && !isBlockedAuthor(actor.getId(), p.getAuthorId()))
@@ -118,7 +143,8 @@ public class FeedService {
 		if (booleanQuery.isEmpty()) {
 			return List.of();
 		}
-		return posts.searchIdsWithKind(booleanQuery, kind == null ? null : kind.name(), PageRequest.of(0, Math.min(Math.max(first, 1), 100)))
+		return posts.searchIdsWithKind(booleanQuery, kind == null ? null : kind.name(), actor.getId(),
+				PageRequest.of(0, Math.min(Math.max(first, 1), 100)))
 				.stream()
 				.map(id -> posts.findVisibleById(id).orElse(null))
 				.filter(p -> p != null && !isBlockedAuthor(actor.getId(), p.getAuthorId()))
