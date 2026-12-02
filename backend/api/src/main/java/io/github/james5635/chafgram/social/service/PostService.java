@@ -25,6 +25,7 @@ import io.github.james5635.chafgram.social.repository.SavedPostRepository;
 import io.github.james5635.chafgram.social.Post;
 import io.github.james5635.chafgram.social.PostMedia;
 import io.github.james5635.chafgram.social.PostType;
+import io.github.james5635.chafgram.social.PostVisibility;
 import io.github.james5635.chafgram.social.SavedPost;
 import io.github.james5635.chafgram.social.SavedPostId;
 
@@ -56,12 +57,18 @@ public class PostService {
 
 	@Transactional
 	public Post create(User actor, PostType type, String body, List<Long> mediaIds) {
+		return create(actor, type, body, mediaIds, PostVisibility.PUBLIC);
+	}
+
+	@Transactional
+	public Post create(User actor, PostType type, String body, List<Long> mediaIds, PostVisibility visibility) {
 		access.requireWriteable(actor);
 		validate(actor, type, body, mediaIds);
 
 		Post post = new Post();
 		post.setAuthorId(actor.getId());
 		post.setType(type);
+		post.setVisibility(visibility == null ? PostVisibility.PUBLIC : visibility);
 		post.setBody(body == null || body.isBlank() ? null : body.trim());
 		posts.save(post);
 

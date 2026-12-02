@@ -73,6 +73,7 @@ class SchemaDtoSyncTest {
 	@Test
 	void everySchemaEnumMatchesItsJavaEnum() {
 		Map<String, String> enumClasses = Map.of(
+				"PostVisibility", "io.github.james5635.chafgram.social.PostVisibility",
 				"PostType", "io.github.james5635.chafgram.social.PostType",
 				"ReactionType", "io.github.james5635.chafgram.social.ReactionType",
 				"NotificationType", "io.github.james5635.chafgram.notifications.NotificationType");

@@ -1,6 +1,7 @@
 package io.github.james5635.chafgram.social.dto;
 
 import io.github.james5635.chafgram.social.PostType;
+import io.github.james5635.chafgram.social.PostVisibility;
 import io.github.james5635.chafgram.social.ReactionType;
 
 import java.time.Instant;
@@ -10,6 +11,7 @@ public record PostDto(
 		Long id,
 		MemberDto author,
 		PostType type,
+		PostVisibility visibility,
 		String body,
 		Instant editedAt,
 		Instant createdAt,

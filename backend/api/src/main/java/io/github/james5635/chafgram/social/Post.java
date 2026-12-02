@@ -34,6 +34,10 @@ public class Post {
 	@Column(nullable = false, length = 5)
 	private PostType type = PostType.NOTE;
 
+	@Convert(converter = PostVisibilityConverter.class)
+	@Column(nullable = false, length = 7)
+	private PostVisibility visibility = PostVisibility.PUBLIC;
+
 	@Column(columnDefinition = "TEXT")
 	private String body;
 

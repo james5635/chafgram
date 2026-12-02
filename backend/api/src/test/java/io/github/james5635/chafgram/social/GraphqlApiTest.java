@@ -128,6 +128,24 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 
 	@Test
 	@WithMockUser(username = "alice", roles = "ADMIN")
+	void createPostDefaultsToPublicAndCanCreatePrivate() throws Exception {
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"mutation { createPost(type: NOTE, body: \\\"default public\\\") { id visibility } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.createPost.visibility", is("PUBLIC")));
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"mutation { createPost(type: NOTE, body: \\\"secret\\\", visibility: PRIVATE) { id visibility } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.createPost.visibility", is("PRIVATE")));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
 	void createPostDoesNotAppearInOwnFollowingFeed() throws Exception {
 		mockMvc.perform(post("/graphql")
 						.with(csrf())

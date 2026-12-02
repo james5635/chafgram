@@ -79,7 +79,7 @@ public class Views {
 		List<String> mediaUrlsForViewer = viewer == null ? List.of()
 				: mediaIds.stream().map(id -> mediaUrls.sign(id, viewer.getId())).toList();
 		return new PostDto(
-				p.getId(), member(author, viewer), p.getType(), p.getBody(),
+				p.getId(), member(author, viewer), p.getType(), p.getVisibility(), p.getBody(),
 				edited ? p.getUpdatedAt() : null, p.getCreatedAt(),
 				comments.countByPost(p.getId()), reactions.postReactionCount(p.getId()),
 				reactions.myPostReaction(viewer, p.getId()).orElse(null),

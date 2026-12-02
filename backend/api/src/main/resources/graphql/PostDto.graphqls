@@ -2,6 +2,7 @@ type Post {
   id: ID!
   author: Member!
   type: PostType!
+  visibility: PostVisibility!
   body: String
   editedAt: String
   createdAt: String!

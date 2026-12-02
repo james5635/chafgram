@@ -48,7 +48,7 @@ type Query {
 
 type Mutation {
   # social ------------------------------------------------------------------
-  createPost(type: PostType!, body: String, mediaIds: [ID!]): Post!
+  createPost(type: PostType!, body: String, mediaIds: [ID!], visibility: PostVisibility): Post!
   updatePost(id: ID!, body: String): Post!
   deletePost(id: ID!): Boolean!
   createComment(postId: ID!, parentId: ID, body: String!): Comment!
@@ -106,5 +106,6 @@ type Mutation {
 }
 
 enum PostType { NOTE PHOTO VIDEO }
+enum PostVisibility { PUBLIC PRIVATE }
 enum ReactionType { LIKE LOVE HAHA WOW SAD ANGRY }
 enum NotificationType { FOLLOW LIKE COMMENT REPLY MENTION MESSAGE SYSTEM }

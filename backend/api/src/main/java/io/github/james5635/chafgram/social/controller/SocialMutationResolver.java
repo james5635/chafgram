@@ -21,6 +21,7 @@ import io.github.james5635.chafgram.social.service.CommentService;
 import io.github.james5635.chafgram.social.service.FollowService;
 import io.github.james5635.chafgram.social.Post;
 import io.github.james5635.chafgram.social.PostType;
+import io.github.james5635.chafgram.social.PostVisibility;
 import io.github.james5635.chafgram.social.service.PostService;
 import io.github.james5635.chafgram.social.service.BlockService;
 import io.github.james5635.chafgram.social.service.ReactionService;
@@ -59,9 +60,11 @@ public class SocialMutationResolver {
 	}
 
 	@MutationMapping
-	public PostDto createPost(@Argument PostType type, @Argument String body, @Argument List<Long> mediaIds) {
+	public PostDto createPost(@Argument PostType type, @Argument String body, @Argument List<Long> mediaIds,
+			@Argument PostVisibility visibility) {
 		User actor = current.require();
-		Post post = posts.create(actor, type, body, mediaIds);
+		Post post = posts.create(actor, type, body, mediaIds,
+				visibility == null ? PostVisibility.PUBLIC : visibility);
 		return views.post(post, actor);
 	}
 
