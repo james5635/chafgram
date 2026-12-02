@@ -5,6 +5,7 @@ import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.notifications.NotificationEntityType;
 import io.github.james5635.chafgram.notifications.service.NotificationService;
 import io.github.james5635.chafgram.notifications.NotificationType;
+import io.github.james5635.chafgram.social.utils.PostVisibilityPolicy;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +46,7 @@ public class ReactionService {
 	public void reactToPost(User actor, Long postId, ReactionType type) {
 		Post post = posts.findVisibleById(postId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found or removed"));
+		PostVisibilityPolicy.requireCanView(post, actor);
 		ReactionId id = new ReactionId(postId, actor.getId());
 		boolean isNew = !postReactions.existsById(id);
 		PostReaction reaction = postReactions.findById(id).orElseGet(() -> {

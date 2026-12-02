@@ -15,6 +15,7 @@ import io.github.james5635.chafgram.social.PostMedia;
 import io.github.james5635.chafgram.social.repository.PostMediaRepository;
 import io.github.james5635.chafgram.social.repository.PostRepository;
 import io.github.james5635.chafgram.social.repository.UserBlockRepository;
+import io.github.james5635.chafgram.social.utils.PostVisibilityPolicy;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -111,7 +112,7 @@ public class MediaAccessService {
 			for (PostMedia pm : pmList) {
 				Post post =
 						posts.findVisibleById(pm.getPostId()).orElse(null);
-				if (post != null) {
+				if (post != null && PostVisibilityPolicy.canView(post, viewer)) {
 					boolean blocked = blocks.isBlockedBy(post.getAuthorId(), viewer.getId())
 							|| blocks.isBlockedBy(viewer.getId(), post.getAuthorId());
 					if (!blocked) {

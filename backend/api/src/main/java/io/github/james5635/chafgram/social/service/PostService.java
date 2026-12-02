@@ -19,6 +19,7 @@ import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import io.github.james5635.chafgram.social.utils.PostVisibilityPolicy;
 import io.github.james5635.chafgram.social.repository.PostMediaRepository;
 import io.github.james5635.chafgram.social.repository.PostRepository;
 import io.github.james5635.chafgram.social.repository.SavedPostRepository;
@@ -117,14 +118,21 @@ public class PostService {
 	}
 
 	@Transactional(readOnly = true)
+	public Post get(Long postId, User viewer) {
+		Post post = findVisible(postId);
+		PostVisibilityPolicy.requireCanView(post, viewer);
+		return post;
+	}
+
+	@Transactional(readOnly = true)
 	public List<Post> listByAuthor(Long authorId, Long viewerId, int limit) {
 		return posts.findByAuthor(authorId, PostVisibility.PUBLIC, viewerId, PageRequest.of(0, limit));
 	}
 
 	@Transactional(readOnly = true)
-	public List<Post> savedBy(Long userId, int limit) {
-		return posts.findAllById(savedPosts.findPostIdsByUser(userId)).stream()
-				.filter(p -> p.getDeletedAt() == null)
+	public List<Post> savedBy(User viewer, int limit) {
+		return posts.findAllById(savedPosts.findPostIdsByUser(viewer.getId())).stream()
+				.filter(p -> p.getDeletedAt() == null && PostVisibilityPolicy.canView(p, viewer))
 				.limit(limit)
 				.toList();
 	}
@@ -135,7 +143,7 @@ public class PostService {
 
 	@Transactional
 	public void save(User actor, Long postId) {
-		findVisible(postId);
+		get(postId, actor);
 		if (!savedPosts.existsById(new SavedPostId(actor.getId(), postId))) {
 			SavedPost saved = new SavedPost();
 			saved.setUserId(actor.getId());

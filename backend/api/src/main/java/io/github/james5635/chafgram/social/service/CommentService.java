@@ -10,6 +10,7 @@ import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.notifications.NotificationEntityType;
 import io.github.james5635.chafgram.notifications.service.NotificationService;
 import io.github.james5635.chafgram.notifications.NotificationType;
+import io.github.james5635.chafgram.social.utils.PostVisibilityPolicy;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -59,7 +60,7 @@ public class CommentService {
 		if (body.length() > MAX_BODY) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Comment body is limited to " + MAX_BODY + " characters");
 		}
-		Post post = postService.findVisible(postId); // BR-4.4: tombstoned posts accept no comments
+		Post post = postService.get(postId, actor); // BR-3.7 + BR-4.4: private/tombstoned posts accept no comments
 
 		if (parentId != null) {
 			Comment parent = comments.findVisibleById(parentId)

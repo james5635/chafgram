@@ -7,6 +7,7 @@ import io.github.james5635.chafgram.social.dto.NotificationDto;
 import io.github.james5635.chafgram.social.dto.ReactionSummaryDto;
 import io.github.james5635.chafgram.social.dto.FeedPageDto;
 import io.github.james5635.chafgram.social.utils.CurrentMember;
+import io.github.james5635.chafgram.social.utils.PostVisibilityPolicy;
 
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.UserStatus;
@@ -159,7 +160,7 @@ public class SocialQueryResolver {
 	@QueryMapping
 	public PostDto post(@Argument Long id) {
 		User actor = current.require();
-		Post post = posts.get(id);
+		Post post = posts.get(id, actor);
 		requireVisible(actor, post.getAuthorId(), "Post");
 		return views.post(post, actor);
 	}
@@ -170,14 +171,16 @@ public class SocialQueryResolver {
 		User target = findByUsername(username);
 		requireVisible(viewer, target.getId(), "Posts");
 		int limit = first == null ? 20 : Math.min(Math.max(first, 1), 100);
-		return views.posts(posts.listByAuthor(target.getId(), viewer.getId(), limit), viewer);
+		return views.posts(posts.listByAuthor(target.getId(), viewer.getId(), limit).stream()
+				.filter(post -> PostVisibilityPolicy.canView(post, viewer))
+				.toList(), viewer);
 	}
 
 	@QueryMapping
 	public List<CommentDto> postComments(@Argument Long postId, @Argument Integer first) {
 		User actor = current.require();
 		int limit = first == null ? 50 : Math.min(Math.max(first, 1), 200);
-		Post post = posts.get(postId);
+		Post post = posts.get(postId, actor);
 		requireVisible(actor, post.getAuthorId(), "Post");
 		return views.comments(comments.listByPost(postId, limit).stream()
 				.filter(comment -> !feed.isBlockedAuthor(actor.getId(), comment.getAuthorId()))
@@ -195,7 +198,7 @@ public class SocialQueryResolver {
 	public List<PostDto> savedPosts(@Argument Integer first) {
 		User actor = current.require();
 		int limit = first == null ? 20 : Math.min(Math.max(first, 1), 100);
-		return views.posts(posts.savedBy(actor.getId(), limit), actor);
+		return views.posts(posts.savedBy(actor, limit), actor);
 	}
 
 	@QueryMapping

@@ -13,6 +13,7 @@ import java.util.function.Function;
 
 import io.github.james5635.chafgram.common.ApiException;
 import io.github.james5635.chafgram.identity.User;
+import io.github.james5635.chafgram.social.PostVisibility;
 import io.github.james5635.chafgram.social.repository.PostRepository;
 import io.github.james5635.chafgram.social.repository.CommentRepository;
 import io.github.james5635.chafgram.messaging.repository.MessageRepository;
@@ -114,7 +115,7 @@ public class NotificationService {
 			if (chunk.isEmpty()) {
 				break;
 			}
-			Visibility visibility = visibilityOf(chunk);
+			Visibility visibility = visibilityOf(chunk, recipientId);
 			for (Notification n : chunk) {
 				if (visible.size() >= limit) {
 					break;
@@ -138,17 +139,17 @@ public class NotificationService {
 		if (unread.isEmpty()) {
 			return 0;
 		}
-		Visibility visibility = visibilityOf(unread);
+		Visibility visibility = visibilityOf(unread, recipientId);
 		return unread.stream().filter(n -> isVisible(n, visibility)).count();
 	}
 
 	/** Visible entity ids for a batch of notifications. */
-	private Visibility visibilityOf(List<Notification> batch) {
+	private Visibility visibilityOf(List<Notification> batch, Long viewerId) {
 		List<Long> postIds = entityIds(batch, NotificationEntityType.POST);
 		List<Long> commentIds = entityIds(batch, NotificationEntityType.COMMENT);
 		List<Long> messageIds = entityIds(batch, NotificationEntityType.MESSAGE);
 		return new Visibility(
-				visibleIds(postIds, posts::findVisibleIds),
+				visibleIds(postIds, ids -> posts.findVisibleIdsForViewer(ids, PostVisibility.PUBLIC, viewerId)),
 				visibleIds(commentIds, comments::findVisibleIds),
 				visibleIds(messageIds, messages::findVisibleIds));
 	}

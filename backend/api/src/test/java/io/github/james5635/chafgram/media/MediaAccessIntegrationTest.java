@@ -18,6 +18,7 @@ import io.github.james5635.chafgram.social.service.PostService;
 import io.github.james5635.chafgram.social.Post;
 import io.github.james5635.chafgram.social.repository.PostRepository;
 import io.github.james5635.chafgram.social.PostType;
+import io.github.james5635.chafgram.social.PostVisibility;
 import io.github.james5635.chafgram.social.UserBlock;
 import io.github.james5635.chafgram.social.repository.UserBlockRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -169,6 +170,35 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
 						.with(csrf()))
 				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	@WithMockUser(username = "alice2", roles = "MEMBER")
+	void privatePostMediaIs404ForNonOwner() throws Exception {
+		PostMedia pm = new PostMedia();
+		pm.setPostId(posts.create(bob, PostType.NOTE, "secret post", List.of(), PostVisibility.PRIVATE).getId());
+		pm.setMediaId(createAndSaveMedia(bob).getId());
+		pm.setPosition((short) 0);
+		postMedia.save(pm);
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", pm.getMediaId())
+						.with(csrf()))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	@WithMockUser(username = "bob", roles = "MEMBER")
+	void privatePostMediaIsReadableByOwner() throws Exception {
+		MediaAsset asset = createAndSaveMedia(bob);
+		PostMedia pm = new PostMedia();
+		pm.setPostId(posts.create(bob, PostType.NOTE, "secret post", List.of(), PostVisibility.PRIVATE).getId());
+		pm.setMediaId(asset.getId());
+		pm.setPosition((short) 0);
+		postMedia.save(pm);
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.with(csrf()))
+				.andExpect(status().isOk());
 	}
 
 	@Test

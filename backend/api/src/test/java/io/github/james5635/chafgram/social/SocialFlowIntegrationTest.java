@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.james5635.chafgram.social.repository.CommentRepository;
 import io.github.james5635.chafgram.social.repository.PostRepository;
@@ -122,9 +123,9 @@ class SocialFlowIntegrationTest extends AbstractIntegrationTest {
 
 		// save/unsave round trip
 		posts.save(admin, mine.getId());
-		assertThat(posts.savedBy(admin.getId(), 20)).hasSize(1);
+		assertThat(posts.savedBy(admin, 20)).hasSize(1);
 		posts.unsave(admin, mine.getId());
-		assertThat(posts.savedBy(admin.getId(), 20)).isEmpty();
+		assertThat(posts.savedBy(admin, 20)).isEmpty();
 
 		// search finds the post (FULLTEXT)
 		assertThat(feed.search(admin, "Whiteboard", 20)).hasSize(1);
@@ -174,6 +175,22 @@ class SocialFlowIntegrationTest extends AbstractIntegrationTest {
 
 		blocks.unblock(member, admin.getId());
 		assertThat(feed.discoverFeed(admin, 20, Long.MAX_VALUE)).hasSize(1);
+	}
+
+	@Test
+	void privatePostRejectsCommentsAndReactionsFromOtherMembers() {
+		Post secret = posts.create(admin, PostType.NOTE, "secret body", List.of(), PostVisibility.PRIVATE);
+
+		assertThatThrownBy(() -> comments.add(member, secret.getId(), null, "can I see?"))
+				.isInstanceOf(ApiException.class)
+				.satisfies(e -> assertThat(((ApiException) e).getStatus().value()).isEqualTo(404));
+		assertThatThrownBy(() -> reactions.reactToPost(member, secret.getId(), ReactionType.LIKE))
+				.isInstanceOf(ApiException.class)
+				.satisfies(e -> assertThat(((ApiException) e).getStatus().value()).isEqualTo(404));
+
+		assertThat(comments.add(admin, secret.getId(), null, "own comment")).isNotNull();
+		assertThatCode(() -> reactions.reactToPost(admin, secret.getId(), ReactionType.LIKE))
+				.doesNotThrowAnyException();
 	}
 
 	@Test

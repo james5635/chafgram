@@ -168,6 +168,70 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	@WithMockUser(username = "bob", roles = "MEMBER")
+	void privatePostIsNotFoundForOtherMembers() throws Exception {
+		jdbc.update("INSERT INTO users (username, display_name, email, role, status) "
+				+ "VALUES ('bob', 'Bob', 'bob@example.com', 'member', 'active')");
+		Post secret = posts.create(users.findByUsername("alice").orElseThrow(), PostType.NOTE,
+				"secret body", List.of(), PostVisibility.PRIVATE);
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ post(id: \\\"" + secret.getId() + "\\\") { id body } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.errors[0].extensions.classification", is("NOT_FOUND")))
+				.andExpect(jsonPath("$.data.post").doesNotExist());
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void privatePostIsReadableByItsAuthor() throws Exception {
+		Post secret = posts.create(users.findByUsername("alice").orElseThrow(), PostType.NOTE,
+				"secret body", List.of(), PostVisibility.PRIVATE);
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ post(id: \\\"" + secret.getId() + "\\\") { body visibility } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.post.body", is("secret body")))
+				.andExpect(jsonPath("$.data.post.visibility", is("PRIVATE")));
+	}
+
+	@Test
+	@WithMockUser(username = "bob", roles = "MEMBER")
+	void privatePostsAreExcludedFromAnotherMembersProfile() throws Exception {
+		jdbc.update("INSERT INTO users (username, display_name, email, role, status) "
+				+ "VALUES ('bob', 'Bob', 'bob@example.com', 'member', 'active')");
+		posts.create(users.findByUsername("alice").orElseThrow(), PostType.NOTE,
+				"secret body", List.of(), PostVisibility.PRIVATE);
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ memberPosts(username: \\\"alice\\\") { id body } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.memberPosts", hasSize(0)));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void privatePostsAreVisibleInOwnProfileAndSavedPosts() throws Exception {
+		User alice = users.findByUsername("alice").orElseThrow();
+		Post secret = posts.create(alice, PostType.NOTE, "secret body", List.of(), PostVisibility.PRIVATE);
+		posts.save(alice, secret.getId());
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ memberPosts(username: \\\"alice\\\") { body } savedPosts { body } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.memberPosts[0].body", is("secret body")))
+				.andExpect(jsonPath("$.data.savedPosts[0].body", is("secret body")));
+	}
+
+	@Test
 	@WithMockUser(username = "alice", roles = "ADMIN")
 	void exploreFeedQueryReturnsPublicPhotoPosts() throws Exception {
 		MediaAsset image = new MediaAsset();
