@@ -346,9 +346,8 @@ never shows an overlay; effect-driven `markRead` is excluded too. See [`design.m
 | [Post] button | Right of composer | `rounded-full border px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-[var(--brand)]/30`; active `bg-[var(--brand)] hover:bg-[var(--brand-dark)]`; disabled `bg-[color-mix(in_oklab,var(--brand)20%,white_80%)] border-transparent text-[var(--brand-dark)]` disabled:opacity-60 |
 | Post cards | Below composer, `mt-8 space-y-6` | See the Post card table below |
 | "End of feed" | Bottom | `h-24 flex items-center justify-center text-[var(--sea-ink-soft)] text-sm` |
-| Publish confirmation | Below the composer, above the feed, after a successful post | Permanently mounted `role="status" aria-live="polite"` live region: `sr-only` while empty, then `rounded-xl border border-[var(--line)] bg-[var(--brand-light)] px-5 py-3 text-sm text-[var(--lagoon-deep)]` with "Post published." Stays on the feed (no redirect); clears on the next submit. Outside the `aria-busy` feed section so the announcement is not deferred, and registered before the text changes so assistive tech announces it |
 
-**Feed contents:** the home feed shows only posts from members the viewer follows. The viewer's own posts are excluded (they stay visible under `/profile/me` and in Explore/discover/watch). After a successful publish the composer modal closes and the confirmation notice appears; the feed stays mounted.
+**Feed contents:** the home feed shows only posts from members the viewer follows. The viewer's own posts are excluded (they stay visible under `/profile/me` and in Explore/discover/watch). After a successful publish the composer modal closes and the feed stays mounted — no success message or redirect.
 
 ### 5.1.1 Post card (`.island-shell`)
 
@@ -589,7 +588,7 @@ Single column, `rise-in` entrance staggered ~90ms per post (`design.md` §9).
 | Tombstone | Post | Invisible everywhere (BR-3.1) |
 | Deactivated/suspended | Profile | "Deactivated member" / suspended badge (BR-2.4) |
 
-The feed shows only followed members' posts; the viewer's own posts live on `/profile/me`. Publishing keeps the user on the feed and shows a `role="status"` "Post published." notice.
+The feed shows only followed members' posts; the viewer's own posts live on `/profile/me`. Publishing keeps the user on the feed with no success message.
 
 **States:** loading → `sand`/`foam` shimmer skeletons; empty → empty-state pattern; error → `.demo-alert`.
 

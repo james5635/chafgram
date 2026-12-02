@@ -139,13 +139,8 @@ describe('Home', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('confirms publishing on the feed without navigating away', async () => {
+  it('stays on the feed after publishing without showing a success message', async () => {
     renderHome()
-
-    // The live region must be registered before its text arrives, otherwise
-    // assistive tech can miss the announcement.
-    const notice = screen.getByRole('status')
-    expect(notice).toBeEmptyDOMElement()
 
     fireEvent.click(await screen.findByRole('button', { name: /What's on your mind\?/ }))
     fireEvent.input(screen.getByPlaceholderText("What's on your mind?"), {
@@ -153,9 +148,10 @@ describe('Home', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
-    await waitFor(() => expect(notice).toHaveTextContent('Post published.'))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(navigate).not.toHaveBeenCalled()
+    expect(await screen.findByText('Keep going!')).toBeInTheDocument()
   })
 
   it('keeps the modal open when publishing fails', async () => {
