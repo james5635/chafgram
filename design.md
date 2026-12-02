@@ -178,8 +178,9 @@ use blue for static text or decoration.
   (tables, video grids) may extend to 1280px as `.demo-page-wide` does.
 - **App shell (web):** three columns — a fixed `w-64` left rail (`LeftRail`), a fluid content
   column offset by `pl-64` / collapsed `pl-16`, and a `w-80` right rail (`RightRail`) shown at `lg` and up.
-- **Left rail:** brand chip + "Chafgram" wordmark with the collapse toggle to its right;
-  nav links Home · Search · Explore · Messages · Notifications · Profile with unread badges;
+- **Left rail:** brand chip + "Chafgram" wordmark with the collapse toggle right-aligned;
+  collapsed, the brand disappears and only the expand icon remains. Nav links Home · Search ·
+  Explore · Messages · Notifications · Profile, with no unread badges in the rail;
   bottom "Create Post" pill and the user chip. Active item uses `--brand-light` background
   + `--brand-dark` text; inactive uses `--sea-ink-soft`.
 - **Right rail:** Who to follow · Trending · Join card. Hidden below `lg` so the feed stays

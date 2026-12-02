@@ -88,13 +88,13 @@ describe('LeftRail', () => {
       expect(link).toBeInTheDocument()
       expect(link).not.toHaveTextContent(label)
     }
-    expect(screen.getByText('3')).toBeInTheDocument()
+    expect(screen.queryByText('3')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Create post' })).not.toBeInTheDocument()
     expect(screen.queryByText('Create Post')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Account menu' })).toBeInTheDocument()
   })
 
-  it('shows the brand and collapse toggle in the rail', () => {
+  it('keeps the collapse toggle on the right and hides the watermark when collapsed', () => {
     renderShell(<LeftRail />)
 
     const rail = screen.getByRole('complementary', { name: 'Main navigation' })
@@ -102,16 +102,19 @@ describe('LeftRail', () => {
     expect(rail).not.toHaveClass('top-14')
     expect(screen.getByRole('link', { name: 'Chafgram home' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/search')
+    expect(screen.getByRole('button', { name: 'Collapse navigation' })).toHaveClass('ml-auto')
 
     fireEvent.click(screen.getByRole('button', { name: 'Collapse navigation' }))
     expect(screen.getByRole('button', { name: 'Expand navigation' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Chafgram home' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Chafgram')).not.toBeInTheDocument()
   })
 
-  it('shows unread badges for messages and notifications', () => {
+  it('does not show unread badges in the navigation links', () => {
     renderShell(<LeftRail />)
 
-    expect(screen.getByText('3')).toBeInTheDocument()
-    expect(screen.getByText('5')).toBeInTheDocument()
+    expect(screen.queryByText('3')).not.toBeInTheDocument()
+    expect(screen.queryByText('5')).not.toBeInTheDocument()
   })
 
   it('renders the user chip without a Create Post action', async () => {
