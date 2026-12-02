@@ -23,7 +23,7 @@ changed** and is implemented in `frontend/src/`.
 
 | Screen | What changed / added |
 |--------|----------------------|
-| **Landing** (`/welcome`) | Full-viewport marketing card with its own nav (Home · Explore · About anchor), "Sign In" + "Get Started" buttons, hero "Connect. Share. Belong.", subtitle, "Get Started →" + "Learn More ↓", and a blue chat-bubble/people illustration. The app Footer is hidden on `/welcome` and `/login` (there is no global header). |
+| **Landing** (`/welcome`) | Full-viewport marketing card with its own nav (Home · Explore · About anchor), "Sign In" + "Get Started" buttons, hero "Connect. Share. Belong.", subtitle, "Get Started →" + "Learn More ↓", and a blue chat-bubble/people illustration. There is no global header or footer. |
 | **Home feed** (`/`) | Unchanged layout; the top card is now a **post prompt** (avatar + "What's on your mind?", no Post button) that opens the composer in a **modal dialog**; the left rail ends with a **user chip** (avatar + name + `@handle` + chevron) instead of a Create Post button. |
 | **Explore** (`/explore`) | Grid of **public photo posts** from all members (followed or not) with real signed images; static tab pills, no Suggested Topics panel. |
 | **Profile** (`/profile/:username`) | Added a **cover photo** banner with an overlapping avatar, Edit Profile + settings buttons below the cover, stats row, Posts/Replies/Media/Likes tabs; right rail has **About** (location, GitHub link, joined date) and **Skills** panels. |
@@ -213,7 +213,6 @@ This section lists every reusable component type used across web screens. Each e
 | Member settings | Settings page | `src/routes/settings.tsx` |
 | Component library | Avatar | `src/components/Avatar.tsx` |
 | Component library | Theme toggle | `src/components/ThemeToggle.tsx` |
-| Component library | Footer | `src/components/Footer.tsx` |
 | Component library | Utilities | `src/lib/utils.ts` |
 | Design tokens | Token definitions | `src/styles.css` |
 | — | Route tree (generated) | `src/routeTree.gen.ts` |
@@ -549,7 +548,7 @@ Traceability: FR-1.1, FR-1.3, BR-1.3, BR-1.5.
 
 ### 4.2 Login (`/login`)
 
-Single column, full viewport height, safe-area insets. The collapsible rail and footer are hidden on unauthenticated screens.
+Single column, full viewport height, safe-area insets. The collapsible rail is hidden on unauthenticated screens; there is no global footer.
 
 **Components (what/where/how):**
 | Component | Where | How |

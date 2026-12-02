@@ -74,7 +74,7 @@ export function Messages() {
 
   return (
     <AppShell>
-      <div className="flex h-[calc(100dvh-12rem)] min-h-[520px] flex-col px-4 pb-4">
+      <div className="flex h-[calc(100dvh-2.5rem)] min-h-[520px] flex-col px-4 pb-4">
         <div className="island-shell rise-in flex min-h-0 flex-1 overflow-hidden rounded-xl">
           <div className="flex min-h-0 w-full flex-col border-r border-[var(--line)] sm:w-72 lg:w-80">
             <div className="border-b border-[var(--line)] px-4 py-4">

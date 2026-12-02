@@ -173,6 +173,9 @@ describe('AppShell', () => {
     expect(screen.getByTestId('content')).toBeInTheDocument()
     expect(screen.getByTestId('right-rail')).toBeInTheDocument()
     expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeInTheDocument()
+    const offset = screen.getByTestId('content').parentElement!.parentElement!
+    expect(offset).toHaveClass('min-h-screen')
+    expect(offset).not.toHaveClass('min-h-[calc(100vh-14rem)]')
   })
 
   it('shrinks the content offset when the rail collapses', () => {

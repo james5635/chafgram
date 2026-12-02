@@ -189,6 +189,7 @@ describe('Messages screen', () => {
     expect(panel).toHaveClass('flex-1')
     expect(panel).toHaveClass('min-h-0')
     expect(panel).not.toHaveClass('h-[70vh]')
+    expect(panel!.parentElement).toHaveClass('h-[calc(100dvh-2.5rem)]')
     await screen.findByRole('list', { name: 'Conversations' })
   })
 

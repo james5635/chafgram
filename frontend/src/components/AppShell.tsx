@@ -15,7 +15,7 @@ export default function AppShell({ children, rightRail }: AppShellProps) {
   return (
     <>
       <LeftRail />
-      <div className={`flex min-h-[calc(100vh-14rem)] pt-6 ${collapsed ? 'pl-16' : 'pl-64'}`}>
+      <div className={`flex min-h-screen pt-6 ${collapsed ? 'pl-16' : 'pl-64'}`}>
         <div className="flex-1 min-w-0">{children}</div>
         {rightRail}
       </div>

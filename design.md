@@ -277,8 +277,7 @@ Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) 
 
 ## 11. Iconography & imagery
 
-- Stroke icons, 1.5px, round caps/joins; 16–24px grid; currentColor. (X/GitHub brand glyphs
-  in the footer are filled exceptions.)
+- Stroke icons, 1.5px, round caps/joins; 16–24px grid; currentColor.
 - Avatars: circular, `--line` ring; without an image, show **one** uppercase initial of
   the name on a stable tint derived from that name (`--avatar-tint-1`…`--avatar-tint-6`
   in `styles.css`, computed in `src/lib/avatar.ts`). Sizes 24/32/40/56. Do not point `src`
@@ -313,7 +312,7 @@ backend connection). It follows this system as follows:
 
 1. **Shell → app shell (done).** Fixed left rail with the brand row and collapse toggle +
    content column + optional right rail on web and mobile. `AppShell` provides the shared
-   rail/offset. The rail ends with a user chip; the footer is hidden on public pages.
+   rail/offset. The rail ends with a user chip; there is no global footer.
 2. **Feed (done).** Composer with Public/Private selector + reverse-chronological public post cards in `.island-shell` cards;
    media is locally generated SVG; video posts will open an immersive watch view later.
 3. **Explore / Profile / Notifications / Messages (done).** Explore shows public photo posts
