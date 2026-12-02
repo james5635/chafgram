@@ -376,8 +376,7 @@ Traceability: FR-3.1, FR-3.2, FR-3.4, FR-3.7, FR-3.8, FR-4.1, FR-4.3, FR-5.1, FR
 | Header "Explore" + search | Top | `flex items-center justify-between mb-6`: h1 `m-0 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl`; search button `rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--surface-strong)88%,white_12%)] px-2 py-1.5 text-[var(--sea-ink-soft)] transition hover:text-[var(--sea-ink)]` |
 | Tab pills | Below header | `flex gap-2 overflow-x-auto pb-2 mb-6 no-scrollbar`: each `rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--surface-strong)88%,white_12%)] px-4 py-1.5 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] whitespace-nowrap`; tabs: For You / Following / Trending / Nearby |
 | Content grid | Below tabs | `grid gap-4 sm:grid-cols-2 lg:grid-cols-3`; each cell `.island-shell feature-card rise-in overflow-hidden rounded-xl`, populated by the `exploreFeed` query (public PHOTO posts from followed and unfollowed members) |
-| Feature card media | Top of cell | `relative h-48 overflow-hidden`: `img h-full w-full object-cover` with the post's first signed `mediaUrls[0]` (no placeholder gradients) + `absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent` + title `absolute bottom-0 left-0 right-0 p-4`: h3 `m-0 text-white font-semibold text-lg shadow-sm` |
-| Feature card heart | Bottom of cell | `p-3 flex items-center justify-between`: `♥ text-[var(--lagoon-deep)]` + count `text-sm font-semibold text-[var(--sea-ink)]` |
+| Feature card media | Top of cell | `img h-48 w-full object-cover` with the post's first signed `mediaUrls[0]` (no placeholder gradients, no overlay); `alt` is the author's display name. Cards show no description or like count |
 
 The Suggested Topics panel was removed. Tabs remain static. Traceability: FR-3.5 (Explore public photo feed), FR-5.3, BR-3.7, BR-3.8, BR-5.1, BR-12 #2.
 
@@ -603,7 +602,7 @@ Matches reference frame 3:
 | Header "Explore" + search | Top | h1 + search icon |
 | Tab pills | Below header | chip tokens: `For You` (active, brand fill) | `Following` | `Trending` | `Nearby` |
 | Content grid | Below tabs | 2 columns on mobile; public PHOTO posts from every member with signed image URLs (FR-3.5 / BR-3.7 / BR-3.8) |
-| Card | Each item | `.island-shell`, real post image, title overlay from the post body, reaction count, hover lift |
+| Card | Each item | `.island-shell`, real post image only (no description or like count), hover lift |
 
 The Suggested Topics panel was removed. Tabs remain static. Traceability: FR-3.5 (Explore public photo feed), FR-5.3, BR-3.7, BR-3.8, BR-5.1, BR-12 #2.
 

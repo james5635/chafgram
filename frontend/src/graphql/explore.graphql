@@ -3,10 +3,6 @@ query ExploreFeed($first: Int = 20, $cursor: String) {
     posts {
       id
       type
-      body
-      createdAt
-      commentCount
-      reactionCount
       mediaIds
       mediaUrls
       author {

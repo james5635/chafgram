@@ -1,6 +1,6 @@
 import { useQuery } from '@apollo/client/react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Heart as HeartIcon, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import AppShell from '@/components/AppShell'
 import { ExploreFeedDocument } from '@/generated/graphql'
@@ -54,23 +54,13 @@ export function Explore() {
             return (
               <article key={post.id} className="island-shell feature-card rise-in overflow-hidden rounded-xl" style={{ animationDelay: `${i * 90}ms` }}>
                 {imageUrl && (
-                  <div className="relative h-48 overflow-hidden">
-                    <img
-                      src={imageUrl}
-                      alt={post.body ?? post.author.displayName}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                    <div className="absolute bottom-0 left-0 right-0 p-3">
-                      <h3 className="m-0 line-clamp-2 text-white font-semibold text-base leading-5 shadow-sm">{post.body ?? post.author.displayName}</h3>
-                      <div className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-white">
-                        <HeartIcon className="h-3.5 w-3.5 fill-white" aria-hidden="true" />
-                        <span>{post.reactionCount}</span>
-                      </div>
-                    </div>
-                  </div>
+                  <img
+                    src={imageUrl}
+                    alt={post.author.displayName}
+                    className="h-48 w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
                 )}
               </article>
             )

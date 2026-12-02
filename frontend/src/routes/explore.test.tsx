@@ -82,24 +82,25 @@ beforeEach(() => {
 })
 
 describe('Explore screen', () => {
-  it('renders public photo posts with their real image and keeps the tabs', async () => {
+  it('renders public photo posts as images only, with no description or like count', async () => {
     renderScreen(<Explore />)
 
     expect(screen.getByRole('heading', { name: 'Explore' })).toBeInTheDocument()
     for (const tab of ['For You', 'Following', 'Trending', 'Nearby']) {
       expect(screen.getByRole('button', { name: tab })).toBeInTheDocument()
     }
-    expect(await screen.findByRole('img', { name: 'Keep going!' })).toHaveAttribute(
+    expect(await screen.findByRole('img', { name: 'Rojame' })).toHaveAttribute(
       'src',
       'https://cdn.test/photo.jpg',
     )
-    expect(screen.getByText('Keep going!')).toBeInTheDocument()
+    expect(screen.queryByText('Keep going!')).not.toBeInTheDocument()
+    expect(screen.queryByText('45')).not.toBeInTheDocument()
   })
 
   it('does not render Suggested Topics', async () => {
     renderScreen(<Explore />)
 
-    await screen.findByRole('img', { name: 'Keep going!' })
+    await screen.findByRole('img', { name: 'Rojame' })
     expect(screen.queryByText('Suggested Topics')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Follow / })).not.toBeInTheDocument()
   })
