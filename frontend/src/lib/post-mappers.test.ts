@@ -8,6 +8,7 @@ function post(overrides: Partial<FeedPost> = {}): FeedPost {
   return {
     id: 'p1',
     type: 'NOTE',
+    visibility: 'PUBLIC',
     body: 'Hello team',
     editedAt: null,
     createdAt: '2026-11-21T10:00:00Z',

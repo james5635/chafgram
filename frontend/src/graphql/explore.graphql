@@ -1,0 +1,21 @@
+query ExploreFeed($first: Int = 20, $cursor: String) {
+  exploreFeed(first: $first, cursor: $cursor) {
+    posts {
+      id
+      type
+      body
+      createdAt
+      commentCount
+      reactionCount
+      mediaIds
+      mediaUrls
+      author {
+        id
+        username
+        displayName
+        avatarMediaId
+      }
+    }
+    nextCursor
+  }
+}

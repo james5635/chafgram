@@ -3,6 +3,7 @@ query FollowingFeed($first: Int = 20, $cursor: String) {
     posts {
       id
       type
+      visibility
       body
       editedAt
       createdAt
@@ -27,6 +28,7 @@ query MemberPosts($username: String!, $first: Int = 20) {
   memberPosts(username: $username, first: $first) {
     id
     type
+    visibility
     body
     editedAt
     createdAt
@@ -65,10 +67,11 @@ query DiscoverFeed($first: Int = 20, $cursor: String) {
   }
 }
 
-mutation CreatePost($type: PostType!, $body: String, $mediaIds: [ID!]) {
-  createPost(type: $type, body: $body, mediaIds: $mediaIds) {
+mutation CreatePost($type: PostType!, $body: String, $mediaIds: [ID!], $visibility: PostVisibility) {
+  createPost(type: $type, body: $body, mediaIds: $mediaIds, visibility: $visibility) {
     id
     type
+    visibility
     body
     createdAt
     author {

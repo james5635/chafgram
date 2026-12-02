@@ -2,7 +2,7 @@ import { MockedProvider } from '@apollo/client/testing/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { DiscoverFeedDocument } from '../generated/graphql'
+import { ExploreFeedDocument } from '../generated/graphql'
 
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
 
@@ -55,21 +55,21 @@ const MEMBER = {
 const POST = {
   __typename: 'Post' as const,
   id: 'p1',
-  type: 'NOTE' as const,
+  type: 'PHOTO' as const,
+  visibility: 'PUBLIC' as const,
   body: 'Keep going!',
-  editedAt: null,
   createdAt: '2026-11-21T10:00:00Z',
   commentCount: 8,
   reactionCount: 45,
-  myReaction: null,
-  isSaved: false,
+  mediaIds: ['m1'],
+  mediaUrls: ['https://cdn.test/photo.jpg'],
   author: { ...MEMBER },
 }
 
 const mocks = [
   {
-    request: { query: DiscoverFeedDocument, variables: { first: 18 } },
-    result: { data: { discoverFeed: { posts: [POST], nextCursor: null } } },
+    request: { query: ExploreFeedDocument, variables: { first: 18 } },
+    result: { data: { exploreFeed: { posts: [POST], nextCursor: null } } },
   },
 ]
 
@@ -82,23 +82,25 @@ beforeEach(() => {
 })
 
 describe('Explore screen', () => {
-  it('renders heading, tabs, and the content grid', async () => {
+  it('renders public photo posts with their real image and keeps the tabs', async () => {
     renderScreen(<Explore />)
 
     expect(screen.getByRole('heading', { name: 'Explore' })).toBeInTheDocument()
     for (const tab of ['For You', 'Following', 'Trending', 'Nearby']) {
       expect(screen.getByRole('button', { name: tab })).toBeInTheDocument()
     }
-    expect(await screen.findByText('Keep going!')).toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: 'Keep going!' })).toHaveAttribute(
+      'src',
+      'https://cdn.test/photo.jpg',
+    )
+    expect(screen.getByText('Keep going!')).toBeInTheDocument()
   })
 
-  it('renders the Suggested Topics panel with follow buttons', () => {
+  it('does not render Suggested Topics', async () => {
     renderScreen(<Explore />)
 
-    expect(screen.getByText('Suggested Topics')).toBeInTheDocument()
-    for (const topic of ['Technology', 'Travel', 'Lifestyle', 'Education', 'Gaming']) {
-      expect(screen.getByText(topic)).toBeInTheDocument()
-    }
-    expect(screen.getAllByRole('button', { name: /^Follow / })).toHaveLength(5)
+    await screen.findByRole('img', { name: 'Keep going!' })
+    expect(screen.queryByText('Suggested Topics')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Follow / })).not.toBeInTheDocument()
   })
 })
