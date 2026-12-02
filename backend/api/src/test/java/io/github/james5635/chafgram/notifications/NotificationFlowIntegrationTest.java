@@ -12,6 +12,8 @@ import io.github.james5635.chafgram.social.service.PostService;
 import io.github.james5635.chafgram.social.Post;
 import io.github.james5635.chafgram.social.repository.PostRepository;
 import io.github.james5635.chafgram.social.PostType;
+import io.github.james5635.chafgram.social.PostVisibility;
+import io.github.james5635.chafgram.social.service.CommentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,6 +55,9 @@ class NotificationFlowIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private NotificationService notifications;
+
+	@Autowired
+	private CommentService comments;
 
 	User admin;
 	User member;
@@ -208,5 +213,14 @@ class NotificationFlowIntegrationTest extends AbstractIntegrationTest {
 				NotificationEntityType.POST, tombstoned.getId());
 
 		assertThat(notifications.countUnreadVisible(admin)).isEqualTo(1);
+	}
+
+	@Test
+	void commentMentionsOnPrivatePostDoNotNotifyOtherMembers() {
+		Post secret = posts.create(admin, PostType.NOTE, "secret post", List.of(), PostVisibility.PRIVATE);
+		comments.add(admin, secret.getId(), null, "hey @bob, private note");
+
+		assertThat(notifications.listVisible(member, 20))
+				.noneMatch(n -> n.getType() == NotificationType.MENTION);
 	}
 }

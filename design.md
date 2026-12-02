@@ -315,8 +315,9 @@ backend connection). It follows this system as follows:
    rail/offset. The rail ends with a user chip; the footer is hidden on public pages.
 2. **Feed (done).** Composer with Public/Private selector + reverse-chronological public post cards in `.island-shell` cards;
    media is locally generated SVG; video posts will open an immersive watch view later.
-3. **Explore / Profile / Notifications / Messages (done).** Explore has a Suggested Topics
-   panel; Profile has a cover banner with About/Skills panels; Notifications has type tabs;
+3. **Explore / Profile / Notifications / Messages (done).** Explore shows public photo posts
+   from all members with real signed images and no Suggested Topics panel; Profile has a cover
+   banner with About/Skills panels; Notifications has type tabs;
    Messages is a two-pane list + thread.
 4. **Compose (done).** Dedicated `/compose` route (mobile: bottom sheet); two-column card
    with a dashed drag-and-drop upload area; one primary "Post"; video upload shows progress

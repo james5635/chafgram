@@ -78,18 +78,28 @@ public class MediaAccessService {
 			throw new ApiException(HttpStatus.NOT_FOUND, "Media not found");
 		}
 
-		// 1. Staff → allow
+		// 1. Another member's private post media → deny even for staff (BR-3.7:
+		// author-only, no staff override). Checked before the staff bypass so a
+		// moderator cannot read a private post's bytes by asset id.
+		for (PostMedia pm : postMedia.findByMediaId(asset.getId())) {
+			Post linkedPost = posts.findVisibleById(pm.getPostId()).orElse(null);
+			if (linkedPost != null && !PostVisibilityPolicy.canView(linkedPost, viewer)) {
+				throw new ApiException(HttpStatus.NOT_FOUND, "Media not found");
+			}
+		}
+
+		// 2. Staff → allow
 		if (viewer.getRole() == Role.ADMIN
 				|| viewer.getRole() == Role.MODERATOR) {
 			return;
 		}
 
-		// 2. Owner → allow
+		// 3. Owner → allow
 		if (asset.getOwnerUserId().equals(viewer.getId())) {
 			return;
 		}
 
-		// 3. Message media → viewer is sender or conversation member → allow
+		// 4. Message media → viewer is sender or conversation member → allow
 		List<MessageMedia> mmList = messageMedia.findByMediaId(asset.getId());
 		for (MessageMedia mm : mmList) {
 			Message msg = messages.findById(mm.getMessageId()).orElse(null);
@@ -106,7 +116,7 @@ public class MediaAccessService {
 			}
 		}
 
-		// 4. Post media → post visible and not blocked → allow
+		// 5. Post media → post visible and not blocked → allow
 		List<PostMedia> pmList = postMedia.findByMediaId(asset.getId());
 		if (!pmList.isEmpty()) {
 			for (PostMedia pm : pmList) {
@@ -122,12 +132,12 @@ public class MediaAccessService {
 			}
 		}
 
-		// 5. Avatar or workspace logo → allow (any member)
+		// 6. Avatar or workspace logo → allow (any member)
 		if (isAvatarOrLogo(viewer, asset)) {
 			return;
 		}
 
-		// 6. Deny → identical 404
+		// 7. Deny → identical 404
 		throw new ApiException(HttpStatus.NOT_FOUND, "Media not found");
 	}
 

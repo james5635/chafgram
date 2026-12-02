@@ -187,6 +187,21 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void staffCannotReadPrivatePostMediaOfAnotherMember() throws Exception {
+		MediaAsset asset = createAndSaveMedia(bob);
+		PostMedia pm = new PostMedia();
+		pm.setPostId(posts.create(bob, PostType.NOTE, "secret post", List.of(), PostVisibility.PRIVATE).getId());
+		pm.setMediaId(asset.getId());
+		pm.setPosition((short) 0);
+		postMedia.save(pm);
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.with(csrf()))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
 	@WithMockUser(username = "bob", roles = "MEMBER")
 	void privatePostMediaIsReadableByOwner() throws Exception {
 		MediaAsset asset = createAndSaveMedia(bob);

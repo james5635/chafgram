@@ -255,4 +255,40 @@ describe('Compose screen', () => {
 
     expect(uploadSignal?.aborted).toBe(true)
   })
+
+  it('publishes a private post selected on the compose screen', async () => {
+    uploadMedia.mockReset()
+    const privateMock = {
+      request: {
+        query: CreatePostDocument,
+        variables: {
+          type: 'NOTE',
+          body: 'Private from compose',
+          mediaIds: null,
+          visibility: 'PRIVATE',
+        },
+      },
+      result: {
+        data: {
+          createPost: {
+            __typename: 'Post',
+            id: 'p3',
+            type: 'NOTE',
+            visibility: 'PRIVATE',
+            body: 'Private from compose',
+            createdAt: '2026-11-21T10:10:00Z',
+            author: { id: '1', username: 'rojame', displayName: 'Rojame' },
+          },
+        },
+      },
+    }
+    const user = userEvent.setup()
+    renderScreen(<Compose />, [mocks[0], privateMock])
+
+    await user.type(screen.getByPlaceholderText("What's on your mind?"), 'Private from compose')
+    await user.click(screen.getByRole('button', { name: 'Private' }))
+    await user.click(screen.getByRole('button', { name: 'Post' }))
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/' }))
+  })
 })

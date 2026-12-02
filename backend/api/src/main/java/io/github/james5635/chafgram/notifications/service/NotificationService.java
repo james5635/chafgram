@@ -150,7 +150,7 @@ public class NotificationService {
 		List<Long> messageIds = entityIds(batch, NotificationEntityType.MESSAGE);
 		return new Visibility(
 				visibleIds(postIds, ids -> posts.findVisibleIdsForViewer(ids, PostVisibility.PUBLIC, viewerId)),
-				visibleIds(commentIds, comments::findVisibleIds),
+				visibleIds(commentIds, ids -> comments.findVisibleIdsForViewer(ids, PostVisibility.PUBLIC, viewerId)),
 				visibleIds(messageIds, messages::findVisibleIds));
 	}
 

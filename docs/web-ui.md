@@ -25,7 +25,7 @@ changed** and is implemented in `frontend/src/`.
 |--------|----------------------|
 | **Landing** (`/welcome`) | Full-viewport marketing card with its own nav (Home · Explore · About anchor), "Sign In" + "Get Started" buttons, hero "Connect. Share. Belong.", subtitle, "Get Started →" + "Learn More ↓", and a blue chat-bubble/people illustration. The app Footer is hidden on `/welcome` and `/login` (there is no global header). |
 | **Home feed** (`/`) | Unchanged layout; the top card is now a **post prompt** (avatar + "What's on your mind?", no Post button) that opens the composer in a **modal dialog**; the left rail ends with a **user chip** (avatar + name + `@handle` + chevron) instead of a Create Post button. |
-| **Explore** (`/explore`) | Added a **Suggested Topics** panel (Technology 234K, Travel 156K, Lifestyle 108K, Education 142K, Gaming 128K) with per-topic `+` buttons. Active tab is a solid brand pill. |
+| **Explore** (`/explore`) | Grid of **public photo posts** from all members (followed or not) with real signed images; static tab pills, no Suggested Topics panel. |
 | **Profile** (`/profile/:username`) | Added a **cover photo** banner with an overlapping avatar, Edit Profile + settings buttons below the cover, stats row, Posts/Replies/Media/Likes tabs; right rail has **About** (location, GitHub link, joined date) and **Skills** panels. |
 | **Messages** (`/messages`) | Now a **two-pane** screen: conversation list with a working search box on the left, chat thread with header, message bubbles, and composer on the right. The legacy `/messages/:conversationId` URL redirects to `/messages` — the thread lives in the right pane. |
 | **Notifications** (`/notifications`) | Added **tabs** (All · Likes · Comments · Follows · Mentions); items show actor avatars, action text, a Follow button or thumbnail, and unread dots. |
@@ -191,7 +191,7 @@ This section lists every reusable component type used across web screens. Each e
 | Global shell | LeftRail | `src/components/LeftRail.tsx` (bottom user chip opens AccountMenu) |
 | Global shell | AccountMenu | `src/components/AccountMenu.tsx` (Settings + Sign out popup) |
 | Global shell | RightRail | `src/components/RightRail.tsx` |
-| Explore | Suggested Topics panel | `src/routes/explore.tsx` |
+| Explore | Public photo feed with real images | `src/routes/explore.tsx` |
 | Profile | Cover + About/Skills panels | `src/routes/profile.$username.tsx` |
 | Notifications | Tabs + items | `src/routes/notifications.tsx` |
 | Compose | Drag-drop upload area | `src/routes/compose.tsx` |
@@ -602,8 +602,8 @@ Matches reference frame 3:
 |-----------|-------|-----|
 | Header "Explore" + search | Top | h1 + search icon |
 | Tab pills | Below header | chip tokens: `For You` (active, brand fill) | `Following` | `Trending` | `Nearby` |
-| Content grid | Below tabs | 2 columns on mobile; short-video cards (`duration_ms ≤ 60000`, FR-5.3 / BR-5.1) plus photo posts |
-| Card | Each item | `.island-shell`, media, title overlay ("Better Together", "Good Morning"), heart count (12.5K / 24.1K / 11.3K / 15.6K), hover lift |
+| Content grid | Below tabs | 2 columns on mobile; public PHOTO posts from every member with signed image URLs (FR-3.5 / BR-3.7 / BR-3.8) |
+| Card | Each item | `.island-shell`, real post image, title overlay from the post body, reaction count, hover lift |
 
 The Suggested Topics panel was removed. Tabs remain static. Traceability: FR-3.5 (Explore public photo feed), FR-5.3, BR-3.7, BR-3.8, BR-5.1, BR-12 #2.
 
