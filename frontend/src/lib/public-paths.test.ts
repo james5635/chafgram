@@ -9,7 +9,7 @@ describe('isPublicPath', () => {
   })
 
   it('treats authenticated screens as non-public', () => {
-    for (const path of ['/', '/explore', '/messages', '/notifications', '/profile/rojame', '/compose', '/settings']) {
+    for (const path of ['/', '/explore', '/messages', '/notifications', '/profile/rojame', '/settings']) {
       expect(isPublicPath(path)).toBe(false)
     }
   })

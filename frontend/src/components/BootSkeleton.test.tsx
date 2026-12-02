@@ -10,7 +10,7 @@ const cases: Array<[string, string]> = [
   ['/notifications', 'skeleton-list'],
   ['/profile/alice', 'skeleton-profile'],
   ['/profile/alice/followers', 'skeleton-profile'],
-  ['/compose', 'skeleton-form'],
+  ['/compose', 'skeleton-generic'],
   ['/settings', 'skeleton-form'],
   ['/search', 'skeleton-search'],
   ['/unknown', 'skeleton-generic'],

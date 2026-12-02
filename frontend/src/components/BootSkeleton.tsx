@@ -10,7 +10,7 @@ function shapeFor(pathname: string): Shape {
   if (pathname.startsWith('/messages')) return 'messages'
   if (pathname.startsWith('/notifications')) return 'list'
   if (pathname.startsWith('/profile')) return 'profile'
-  if (pathname === '/compose' || pathname === '/settings') return 'form'
+  if (pathname === '/settings') return 'form'
   if (pathname === '/search') return 'search'
   return 'generic'
 }

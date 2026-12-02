@@ -181,7 +181,7 @@ use blue for static text or decoration.
 - **Left rail:** brand chip + "Chafgram" wordmark with the collapse toggle right-aligned;
   collapsed, the brand disappears and only the expand icon remains. Nav links Home · Search ·
   Explore · Messages · Notifications · Profile, with no unread badges in the rail;
-  bottom "Create Post" pill and the user chip. Active item uses `--brand-light` background
+  the user chip at the bottom. Active item uses `--brand-light` background
   + `--brand-dark` text; inactive uses `--sea-ink-soft`.
 - **Right rail:** Who to follow · Trending · Join card. Hidden below `lg` so the feed stays
   readable on tablet.
@@ -319,9 +319,8 @@ backend connection). It follows this system as follows:
    from all members with real signed images and no Suggested Topics panel; Profile has a cover
    banner with About/Skills panels; Notifications has type tabs;
    Messages is a two-pane list + thread.
-4. **Compose (done).** Dedicated `/compose` route (mobile: bottom sheet); two-column card
-   with a dashed drag-and-drop upload area; one primary "Post"; video upload shows progress
-   inline when wired to the backend.
+4. **Compose (done).** Posting happens in the home feed's composer modal; there is no
+   dedicated `/compose` route. Upload progress shows inline during media transfer.
 5. **Auth / landing (done).** `/welcome` is a full-viewport marketing card with its own nav,
    hero, and illustration; `/login` is a password-only form (username or email). Both use
    the ambient hero treatment scoped to those pages (app chrome hidden).
