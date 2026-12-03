@@ -12,6 +12,8 @@ export interface LoginInput {
 export interface LoginResult {
   ok: boolean
   message?: string
+  /** Stable local code so the client can translate the message. */
+  code?: string
   /** Returned to browser memory; the refresh token stays in the HttpOnly cookie. */
   accessToken?: string
   tokenType?: string
@@ -36,7 +38,7 @@ export const loginRequest = createServerFn({ method: 'POST' })
     })
 
     if (!response.ok) {
-      return { ok: false, message: 'Those credentials did not match an account.' }
+      return { ok: false, message: 'Those credentials did not match an account.', code: 'INVALID_CREDENTIALS' }
     }
 
     const tokens = (await response.json()) as {
@@ -45,7 +47,7 @@ export const loginRequest = createServerFn({ method: 'POST' })
       expiresIn?: unknown
     }
     if (typeof tokens.accessToken !== 'string') {
-      return { ok: false, message: 'Those credentials did not match an account.' }
+      return { ok: false, message: 'Those credentials did not match an account.', code: 'INVALID_CREDENTIALS' }
     }
 
     return {
