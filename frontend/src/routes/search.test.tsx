@@ -2,7 +2,7 @@ import { MockedProvider } from '@apollo/client/testing/react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import { MeDocument, SearchMembersDocument, FollowDocument, UnfollowDocument } from '../generated/graphql'
+import { MeDocument, MemberDirectoryDocument, FollowDocument, UnfollowDocument } from '../generated/graphql'
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
@@ -48,6 +48,8 @@ const BOB = {
   displayName: 'Bob Builder',
   bio: 'Builds things',
   avatarMediaId: null,
+  role: 'member',
+  status: 'active',
   isFollowing: false,
 }
 
@@ -58,6 +60,44 @@ const BELLA = {
   displayName: 'Bella Design',
   bio: null,
   avatarMediaId: null,
+  role: 'member',
+  status: 'active',
+  isFollowing: false,
+}
+
+const CAROL = {
+  __typename: 'Member' as const,
+  id: '4',
+  username: 'carol',
+  displayName: 'Carol Ops',
+  bio: null,
+  avatarMediaId: null,
+  role: 'member',
+  status: 'active',
+  isFollowing: false,
+}
+
+const DANA = {
+  __typename: 'Member' as const,
+  id: '5',
+  username: 'dana',
+  displayName: 'Dana Suspended',
+  bio: null,
+  avatarMediaId: null,
+  role: 'member',
+  status: 'suspended',
+  isFollowing: false,
+}
+
+const EVE = {
+  __typename: 'Member' as const,
+  id: '6',
+  username: 'eve',
+  displayName: 'Eve Gone',
+  bio: null,
+  avatarMediaId: null,
+  role: 'member',
+  status: 'deactivated',
   isFollowing: false,
 }
 
@@ -83,40 +123,105 @@ const meMocks = [
   { request: { query: MeDocument }, result: { data: { me: MEMBER } } },
 ]
 
-function searchMock(result: unknown, query = 'bo') {
+function directoryMock(members: unknown[], nextCursor: string | null = null, query = '', cursor: string | null = null) {
   return {
-    request: { query: SearchMembersDocument, variables: { query, first: 20 } },
-    result: { data: { searchMembers: result } },
+    request: { query: MemberDirectoryDocument, variables: { query, first: 20, cursor } },
+    result: { data: { memberDirectory: { members, nextCursor } } },
   }
 }
 
+const input = () => screen.getByPlaceholderText(/Search people/)
+
 describe('Search screen', () => {
-  it('shows an idle prompt before a search', () => {
-    renderScreen([...meMocks])
-
-    expect(screen.getByPlaceholderText(/Search people/)).toBeInTheDocument()
-    expect(screen.getByText(/Search for colleagues/)).toBeInTheDocument()
-  })
-
-  it('shows matching people linking to their profiles', async () => {
-    renderScreen([...meMocks, searchMock([BOB, BELLA])])
-
-    fireEvent.change(screen.getByPlaceholderText(/Search people/), { target: { value: 'bo' } })
+  it('loads the member directory on mount without typing', async () => {
+    renderScreen([...meMocks, directoryMock([BOB, BELLA])])
 
     expect(await screen.findByText('Bob Builder')).toBeInTheDocument()
     expect(screen.getByText('@bob')).toBeInTheDocument()
+    expect(screen.getByText('Bella Design')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Bob Builder/ })).toHaveAttribute('href', '/profile/bob')
+  })
+
+  it('typing filters the directory and clearing restores it', async () => {
+    renderScreen([...meMocks, directoryMock([BOB, BELLA]), directoryMock([BOB], null, 'bo')])
+
+    expect(await screen.findByText('Bob Builder')).toBeInTheDocument()
+
+    fireEvent.change(input(), { target: { value: 'bo' } })
+    // The list swaps to skeletons while the filtered page loads, so wait for
+    // Bob to reappear rather than only for Bella to disappear.
+    expect(await screen.findByText('Bob Builder')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Bella Design')).not.toBeInTheDocument())
+
+    fireEvent.change(input(), { target: { value: '' } })
+    expect(await screen.findByText('Bella Design')).toBeInTheDocument()
+    expect(screen.getByText('Bob Builder')).toBeInTheDocument()
+  })
+
+  it('load more appends the next page without duplicates', async () => {
+    renderScreen([
+      ...meMocks,
+      directoryMock([BOB, BELLA], 'cursor-1'),
+      directoryMock([CAROL, BOB], null, '', 'cursor-1'),
+    ])
+
+    expect(await screen.findByText('Bob Builder')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+
+    expect(await screen.findByText('Carol Ops')).toBeInTheDocument()
+    expect(screen.getAllByText('Bob Builder')).toHaveLength(1)
+    expect(screen.getByText('Bella Design')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
+  })
+
+  it('shows status badges: suspended keeps identity with a disabled follow, deactivated is a plain row', async () => {
+    renderScreen([...meMocks, directoryMock([DANA, EVE])])
+
+    expect(await screen.findByText('Suspended')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Dana Suspended/ })).toHaveAttribute('href', '/profile/dana')
+    expect(screen.getByRole('button', { name: 'Follow Dana Suspended' })).toBeDisabled()
+
+    expect(screen.getByText('Deactivated member')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Eve Gone/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Eve Gone/ })).not.toBeInTheDocument()
+  })
+
+  it('escape clears the filter and restores the directory', async () => {
+    renderScreen([...meMocks, directoryMock([BOB, BELLA]), directoryMock([BOB], null, 'bo')])
+
+    expect(await screen.findByText('Bob Builder')).toBeInTheDocument()
+    fireEvent.change(input(), { target: { value: 'bo' } })
+    await waitFor(() => expect(screen.queryByText('Bella Design')).not.toBeInTheDocument())
+
+    fireEvent.keyDown(input(), { key: 'Escape' })
+
+    expect(input()).toHaveValue('')
+    expect(await screen.findByText('Bella Design')).toBeInTheDocument()
+  })
+
+  it('shows an invite hint when the workspace has no other members', async () => {
+    renderScreen([...meMocks, directoryMock([])])
+
+    expect(await screen.findByText(/only member/)).toBeInTheDocument()
+  })
+
+  it('shows a no-results message when the filter matches nobody', async () => {
+    renderScreen([...meMocks, directoryMock([BOB]), directoryMock([], null, 'zz')])
+
+    expect(await screen.findByText('Bob Builder')).toBeInTheDocument()
+    fireEvent.change(input(), { target: { value: 'zz' } })
+
+    expect(await screen.findByText('No people found.')).toBeInTheDocument()
   })
 
   it('shows the real follow state with a sibling follow button', async () => {
     renderScreen([
       ...meMocks,
-      searchMock([{ ...BOB, isFollowing: true }]),
+      directoryMock([{ ...BOB, isFollowing: true }]),
       followMock,
       unfollowMock,
     ])
-
-    fireEvent.change(screen.getByPlaceholderText(/Search people/), { target: { value: 'bo' } })
 
     const button = await screen.findByRole('button', { name: 'Unfollow Bob Builder' })
     const link = screen.getByRole('link', { name: /Bob Builder/ })
@@ -125,25 +230,15 @@ describe('Search screen', () => {
     expect(link).toHaveAttribute('href', '/profile/bob')
   })
 
-  it('shows a no-results message', async () => {
-    renderScreen([...meMocks, searchMock([])])
-
-    fireEvent.change(screen.getByPlaceholderText(/Search people/), { target: { value: 'bo' } })
-
-    expect(await screen.findByText('No people found.')).toBeInTheDocument()
-  })
-
   it('shows an error with a path forward', async () => {
     renderScreen([
       ...meMocks,
       {
-        request: { query: SearchMembersDocument, variables: { query: 'bo', first: 20 } },
+        request: { query: MemberDirectoryDocument, variables: { query: '', first: 20, cursor: null } },
         error: new Error('Network error'),
       },
     ])
 
-    fireEvent.change(screen.getByPlaceholderText(/Search people/), { target: { value: 'bo' } })
-
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Could not search people/))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Could not load the directory/))
   })
 })

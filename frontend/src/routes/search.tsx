@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
+import { NetworkStatus } from '@apollo/client'
 import { useQuery } from '@apollo/client/react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Search as SearchIcon } from 'lucide-react'
 import AppShell from '@/components/AppShell'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import FollowButton from '@/components/FollowButton'
-import { SearchMembersDocument } from '@/generated/graphql'
+import { MemberDirectoryDocument } from '@/generated/graphql'
 
 export const Route = createFileRoute('/search')({
   component: Search,
 })
+
+const PAGE_SIZE = 20
 
 export function Search() {
   const [input, setInput] = useState('')
@@ -20,42 +23,70 @@ export function Search() {
     return () => clearTimeout(timeout)
   }, [input])
 
-  const { data, loading, error } = useQuery(SearchMembersDocument, {
-    variables: { query: term, first: 20 },
-    skip: !term,
+  // One unified directory query: an empty term lists every member, a typed
+  // prefix filters the same list. Changing `term` re-runs the query from the
+  // first page (cursor resets to null with the variables).
+  const { data, loading, error, networkStatus, fetchMore } = useQuery(MemberDirectoryDocument, {
+    variables: { query: term, first: PAGE_SIZE, cursor: null },
+    notifyOnNetworkStatusChange: true,
   })
-  const people = data?.searchMembers ?? []
+  const directory = data?.memberDirectory
+  const people = directory?.members ?? []
+  const nextCursor = directory?.nextCursor ?? null
+  const loadingMore = networkStatus === NetworkStatus.fetchMore
+  const initialLoading = loading && people.length === 0
+
+  async function loadMore() {
+    if (!nextCursor || loadingMore) return
+    await fetchMore({
+      variables: { query: term, first: PAGE_SIZE, cursor: nextCursor },
+      updateQuery: (previous, { fetchMoreResult }) => {
+        const next = fetchMoreResult?.memberDirectory
+        if (!next) return previous
+        const seen = new Set(previous.memberDirectory.members.map((member) => member.id))
+        const merged = [
+          ...previous.memberDirectory.members,
+          ...next.members.filter((member) => !seen.has(member.id)),
+        ]
+        return {
+          memberDirectory: {
+            ...next,
+            members: merged,
+          },
+        }
+      },
+    })
+  }
 
   return (
     <AppShell>
       <div className="page-wrap px-4 pb-8">
         <h1 className="m-0 mb-6 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">Search people</h1>
 
-        <div className="relative mb-6">
-          <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sea-ink-soft)]" aria-hidden="true" />
-          <input
-            type="search"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            placeholder="Search people by name or username…"
-            aria-label="Search people"
-            className="w-full rounded-full border border-[var(--line)] bg-[var(--surface-strong)] py-2 pl-9 pr-3 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none transition focus:border-[var(--brand)]"
-          />
+        <div className="sticky top-0 z-10 -mx-4 mb-6 bg-[var(--surface)] px-4 py-3">
+          <div className="relative">
+            <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sea-ink-soft)]" aria-hidden="true" />
+            <input
+              type="search"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setInput('')
+              }}
+              placeholder="Search people by name or username…"
+              aria-label="Search people"
+              className="w-full rounded-full border border-[var(--line)] bg-[var(--surface-strong)] py-2 pl-9 pr-3 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none transition focus:border-[var(--brand)]"
+            />
+          </div>
         </div>
-
-        {!term && (
-          <p className="m-0 text-sm text-[var(--sea-ink-soft)]">
-            Search for colleagues by name or username.
-          </p>
-        )}
 
         {error && (
           <p role="alert" className="m-0 text-sm text-[#9f3030]">
-            Could not search people. Try a different name or try again.
+            Could not load the directory. Try again.
           </p>
         )}
 
-        {loading && (
+        {initialLoading && (
           <div className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((n) => (
               <div key={n} className="island-shell h-16 animate-pulse rounded-xl" />
@@ -63,39 +94,77 @@ export function Search() {
           </div>
         )}
 
-        {!loading && !error && term && people.length === 0 && (
-          <p className="m-0 text-sm text-[var(--sea-ink-soft)]">No people found.</p>
+        {!initialLoading && !error && people.length === 0 && (
+          <p className="m-0 text-sm text-[var(--sea-ink-soft)]">
+            {term
+              ? 'No people found.'
+              : "You're the only member of this workspace — invite colleagues!"}
+          </p>
         )}
 
-        {!loading && !error && people.length > 0 && (
+        {!error && people.length > 0 && (
           <ul className="m-0 space-y-3 p-0 list-none">
-            {people.map((person) => (
-              <li key={person.id} className="island-shell flex items-center gap-3 rounded-xl p-4">
-                <Link
-                  to="/profile/$username"
-                  params={{ username: person.username }}
-                  className="flex min-w-0 flex-1 items-center gap-3 no-underline"
-                >
-                  <Avatar className="h-10 w-10" aria-label={person.displayName}>
-                    <AvatarFallback name={person.displayName} />
-                  </Avatar>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-[var(--sea-ink)]">{person.displayName}</span>
-                    <span className="block text-[0.75rem] text-[var(--sea-ink-soft)]">@{person.username}</span>
-                    {person.bio && (
-                      <span className="block text-[0.75rem] text-[var(--sea-ink-soft)]">{person.bio}</span>
-                    )}
-                  </span>
-                </Link>
-                <FollowButton
-                  userId={person.id}
-                  name={person.displayName}
-                  isFollowing={person.isFollowing}
-                  size="sm"
-                />
-              </li>
-            ))}
+            {people.map((person) => {
+              const status = person.status.toLowerCase()
+              if (status === 'deactivated') {
+                return (
+                  <li key={person.id} className="island-shell flex items-center gap-3 rounded-xl p-4">
+                    <Avatar className="h-10 w-10" aria-label="Deactivated member">
+                      <AvatarFallback name="Deactivated member" />
+                    </Avatar>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-[var(--sea-ink-soft)]">Deactivated member</span>
+                    </span>
+                  </li>
+                )
+              }
+              return (
+                <li key={person.id} className="island-shell flex items-center gap-3 rounded-xl p-4">
+                  <Link
+                    to="/profile/$username"
+                    params={{ username: person.username }}
+                    className="flex min-w-0 flex-1 items-center gap-3 no-underline"
+                  >
+                    <Avatar className="h-10 w-10" aria-label={person.displayName}>
+                      <AvatarFallback name={person.displayName} />
+                    </Avatar>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-[var(--sea-ink)]">{person.displayName}</span>
+                      <span className="block text-[0.75rem] text-[var(--sea-ink-soft)]">@{person.username}</span>
+                      {person.bio && (
+                        <span className="block text-[0.75rem] text-[var(--sea-ink-soft)]">{person.bio}</span>
+                      )}
+                    </span>
+                  </Link>
+                  {status === 'suspended' && (
+                    <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-[0.7rem] font-medium text-[var(--sea-ink-soft)]">
+                      Suspended
+                    </span>
+                  )}
+                  <FollowButton
+                    userId={person.id}
+                    name={person.displayName}
+                    isFollowing={person.isFollowing}
+                    size="sm"
+                    disabled={status === 'suspended'}
+                  />
+                </li>
+              )
+            })}
           </ul>
+        )}
+
+        {!error && nextCursor && (
+          <div className="mt-6 text-center">
+            <button
+              type="button"
+              onClick={() => void loadMore()}
+              disabled={loadingMore}
+              className="min-h-11 rounded-full border border-[var(--brand)] bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--brand-dark)] disabled:opacity-50"
+            >
+              {loadingMore ? 'Loading…' : 'Load more'}
+            </button>
+          </div>
         )}
       </div>
     </AppShell>

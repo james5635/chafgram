@@ -8,3 +8,19 @@ query SearchMembers($query: String!, $first: Int = 20) {
     isFollowing
   }
 }
+
+query MemberDirectory($query: String, $first: Int = 20, $cursor: String) {
+  memberDirectory(query: $query, first: $first, cursor: $cursor) {
+    members {
+      id
+      username
+      displayName
+      bio
+      avatarMediaId
+      role
+      status
+      isFollowing
+    }
+    nextCursor
+  }
+}
