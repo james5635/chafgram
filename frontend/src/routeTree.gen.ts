@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ComposeRouteImport } from './routes/compose'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MessagesRouteImport } from './routes/messages'
@@ -28,11 +27,6 @@ import { Route as ProfileUsernameFollowingRouteImport } from './routes/profile_.
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ComposeRoute = ComposeRouteImport.update({
-  id: '/compose',
-  path: '/compose',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExploreRoute = ExploreRouteImport.update({
@@ -105,7 +99,6 @@ const ProfileUsernameFollowingRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/compose': typeof ComposeRoute
   '/explore': typeof ExploreRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
@@ -122,7 +115,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/compose': typeof ComposeRoute
   '/explore': typeof ExploreRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
@@ -140,7 +132,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/compose': typeof ComposeRoute
   '/explore': typeof ExploreRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
@@ -159,7 +150,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/compose'
     | '/explore'
     | '/login'
     | '/messages'
@@ -176,7 +166,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/compose'
     | '/explore'
     | '/login'
     | '/messages'
@@ -193,7 +182,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/compose'
     | '/explore'
     | '/login'
     | '/messages'
@@ -211,7 +199,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ComposeRoute: typeof ComposeRoute
   ExploreRoute: typeof ExploreRoute
   LoginRoute: typeof LoginRoute
   MessagesRoute: typeof MessagesRouteWithChildren
@@ -233,13 +220,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/compose': {
-      id: '/compose'
-      path: '/compose'
-      fullPath: '/compose'
-      preLoaderRoute: typeof ComposeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/explore': {
@@ -350,7 +330,6 @@ const MessagesRouteWithChildren = MessagesRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ComposeRoute: ComposeRoute,
   ExploreRoute: ExploreRoute,
   LoginRoute: LoginRoute,
   MessagesRoute: MessagesRouteWithChildren,
