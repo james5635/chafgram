@@ -28,6 +28,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 
 import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -273,7 +274,7 @@ public class SocialQueryResolver {
 
 	private User findByUsername(String username) {
 		return users.findByUsername(username)
-				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found"));
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found", ErrorCode.MEMBER_NOT_FOUND));
 	}
 
 	private void requireVisible(User viewer, Long authorId, String label) {

@@ -1,8 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
-import { AppProviders, BootGate } from './__root'
+import { AppProviders, BootGate, THEME_INIT_SCRIPT } from './__root'
 import { useRail } from '../hooks/useRail'
+
+describe('pre-paint script', () => {
+  it('sets the document language from the stored preference', () => {
+    expect(THEME_INIT_SCRIPT).toContain("getItem('language')")
+    expect(THEME_INIT_SCRIPT).toContain("setAttribute('lang'")
+  })
+})
 
 describe('BootGate', () => {
   it('shows the boot skeleton while a protected route is loading', () => {

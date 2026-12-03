@@ -15,6 +15,7 @@ import type { PostCommentsQuery, ReactToPostMutation } from '@/generated/graphql
 import { refreshMediaUrl } from '@/lib/media-server'
 import ImageLightbox from './ImageLightbox'
 import { formatCreatedAt } from '../lib/post-mappers'
+import { useI18n } from '../i18n'
 
 type ThreadComment = PostCommentsQuery['postComments'][number]
 
@@ -34,6 +35,7 @@ interface PostCardProps {
 }
 
 export default function PostCard({ post }: PostCardProps) {
+  const { t, language } = useI18n()
   const postRef = { __typename: 'Post' as const, id: post.id }
   const [reaction, setReaction] = useState(post.reactions)
   const isLiked = reaction.myReaction === 'LIKE'
@@ -237,12 +239,12 @@ export default function PostCard({ post }: PostCardProps) {
             </Avatar>
             <div className="flex flex-col leading-none">
               <span className="text-sm font-semibold text-[var(--sea-ink)] block">{post.author.name}</span>
-              <span className="text-[0.75rem] text-[var(--sea-ink-soft)] block">{post.createdAt} · {post.visibility?.toLowerCase() ?? 'public'}</span>
+              <span className="text-[0.75rem] text-[var(--sea-ink-soft)] block">{post.createdAt} · {t(post.visibility === 'PRIVATE' ? 'post.visibility.private' : 'post.visibility.public')}</span>
             </div>
           </Link>
         </div>
 
-        <Button variant="ghost" size="icon" className="ml-auto text-[var(--sea-ink-soft)]" aria-label="More options">
+        <Button variant="ghost" size="icon" className="ml-auto text-[var(--sea-ink-soft)]" aria-label={t('post.moreOptions')}>
           <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
@@ -291,7 +293,7 @@ export default function PostCard({ post }: PostCardProps) {
                 <div key={media.id ?? index} className="aspect-square overflow-hidden">
                   <button
                     type="button"
-                    aria-label={`Preview ${media.alt}`}
+                    aria-label={t('post.preview', { name: media.alt })}
                     onClick={() =>
                       setLightboxIndex(
                         lightboxEntries.findIndex(({ index: source }) => source === index),
@@ -322,8 +324,8 @@ export default function PostCard({ post }: PostCardProps) {
             <span className="ml-1">{reaction.count}</span>
           </div>
           <div className="flex items-center gap-4 sm:gap-6">
-            <span className="text-[var(--sea-ink-soft)] text-sm">{post.comments} comments</span>
-            <span className="text-[var(--sea-ink-soft)] text-sm">{post.shares} shares</span>
+            <span className="text-[var(--sea-ink-soft)] text-sm">{t('post.commentsCount', { n: post.comments })}</span>
+            <span className="text-[var(--sea-ink-soft)] text-sm">{t('post.sharesCount', { n: post.shares })}</span>
           </div>
         </div>
   
@@ -333,12 +335,12 @@ export default function PostCard({ post }: PostCardProps) {
             size="sm"
             className={`gap-1.5 text-sm font-medium transition hover:text-[var(--brand-dark)] ${isLiked ? 'text-[var(--brand-dark)]' : 'text-[var(--sea-ink-soft)]'}`}
             onClick={handleLike}
-            aria-label={isLiked ? 'Unlike' : 'Like'}
+            aria-label={isLiked ? t('post.unlike') : t('post.like')}
             aria-pressed={isLiked}
             disabled={reacting || unreacting}
           >
             <Heart className="h-4 w-4" aria-hidden="true" />
-            {isLiked ? 'Unlike' : 'Like'}
+            {isLiked ? t('post.unlike') : t('post.like')}
           </Button>
           <Button
             variant="ghost"
@@ -348,7 +350,7 @@ export default function PostCard({ post }: PostCardProps) {
               setShowComments(true)
               setShowCommentInput(true)
             }}
-            aria-label="Comment"
+            aria-label={t('post.comment')}
           >
             <MessageSquare className="h-4 w-4" aria-hidden="true" />
             Comment
@@ -357,26 +359,26 @@ export default function PostCard({ post }: PostCardProps) {
             variant="ghost"
             size="sm"
             className="gap-1.5 text-sm font-medium text-[var(--sea-ink-soft)] transition hover:text-[var(--brand-dark)]"
-            aria-label="Share"
+            aria-label={t('post.share')}
           >
             <Share2 className="h-4 w-4" aria-hidden="true" />
             Share
           </Button>
-          <Button variant="ghost" size="icon" className="ml-auto text-[var(--sea-ink-soft)]" aria-label="Save">
+          <Button variant="ghost" size="icon" className="ml-auto text-[var(--sea-ink-soft)]" aria-label={t('post.save')}>
             <Bookmark className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
   
         {showComments && (
-          <div className="mt-4 border-t border-[var(--line)] pt-4" aria-label="Comments">
+          <div className="mt-4 border-t border-[var(--line)] pt-4" aria-label={t('post.comments')}>
             {commentsLoading && comments.length === 0 && (
-              <div role="status" aria-label="Loading comments" aria-busy="true" className="space-y-3">
+              <div role="status" aria-label={t('post.loadingComments')} aria-busy="true" className="space-y-3">
                 <div aria-hidden="true" className="h-4 w-2/3 animate-pulse rounded bg-[var(--foam)]" />
                 <div aria-hidden="true" className="h-4 w-1/2 animate-pulse rounded bg-[var(--foam)]" />
               </div>
             )}
             {!commentsLoading && comments.length === 0 && (
-              <p className="m-0 text-sm text-[var(--sea-ink-soft)]">No comments yet.</p>
+              <p className="m-0 text-sm text-[var(--sea-ink-soft)]">{t('post.noComments')}</p>
             )}
             <ul className="m-0 list-none space-y-3 p-0">
               {comments.map((comment) => (
@@ -388,7 +390,7 @@ export default function PostCard({ post }: PostCardProps) {
                     <p className="m-0 text-xs font-semibold text-[var(--sea-ink)]">
                       {comment.author.displayName}
                       <span className="ml-2 font-normal text-[var(--sea-ink-soft)]">
-                        {formatCreatedAt(comment.createdAt)}
+                        {formatCreatedAt(comment.createdAt, language)}
                       </span>
                     </p>
                     <p className="m-0 text-sm leading-6 text-[var(--sea-ink)]">{comment.body}</p>
@@ -405,7 +407,7 @@ export default function PostCard({ post }: PostCardProps) {
               type="text"
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
-              placeholder="Write a comment…"
+              placeholder={t('post.writeComment')}
               className="flex-1"
               autoFocus
               disabled={creatingComment}
@@ -413,7 +415,7 @@ export default function PostCard({ post }: PostCardProps) {
             <Button type="submit" className="gap-1.5" disabled={creatingComment || !commentText.trim()}>
               Post
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => setShowCommentInput(false)} aria-label="Cancel" disabled={creatingComment}>
+            <Button variant="ghost" size="icon" onClick={() => setShowCommentInput(false)} aria-label={t('post.cancel')} disabled={creatingComment}>
               <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
             </Button>
           </form>

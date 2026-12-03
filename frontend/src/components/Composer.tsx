@@ -8,13 +8,14 @@ import { postTypeFor } from '@/lib/media'
 import { BusyOverlay } from './BusyOverlay'
 import UploadProgress from './UploadProgress'
 import { useBusy } from '../hooks/useBusy'
+import { useI18n } from '../i18n'
 import type { PostVisibility } from '@/generated/types'
 
 const CHIPS = [
-  { label: 'Photo', color: '#2563eb', icon: Image, kind: 'PHOTO' as const },
-  { label: 'Video', color: '#2563eb', icon: Video, kind: 'VIDEO' as const },
-  { label: 'Feeling', color: '#f59e0b', icon: Heart, kind: undefined },
-  { label: 'Poll', color: '#4f46e5', icon: BarChart2, kind: undefined },
+  { label: 'composer.photo', color: '#2563eb', icon: Image, kind: 'PHOTO' as const },
+  { label: 'composer.video', color: '#2563eb', icon: Video, kind: 'VIDEO' as const },
+  { label: 'composer.feeling', color: '#f59e0b', icon: Heart, kind: undefined },
+  { label: 'composer.poll', color: '#4f46e5', icon: BarChart2, kind: undefined },
 ]
 
 export interface ComposerMedia {
@@ -31,6 +32,7 @@ interface ComposerProps {
 }
 
 export default function Composer({ member, onSubmit, bare = false }: ComposerProps) {
+  const { t, te } = useI18n()
   const [body, setBody] = useState('')
   const [visibility, setVisibility] = useState<PostVisibility>('PUBLIC')
   const [files, setFiles] = useState<File[]>([])
@@ -38,7 +40,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
   const [uploading, setUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<{ label: string; percentage: number | null } | null>(null)
   const { busy, run } = useBusy()
-  const busyLabel = 'Posting…'
+  const busyLabel = t('composer.posting')
   const photoInput = useRef<HTMLInputElement>(null)
   const videoInput = useRef<HTMLInputElement>(null)
   const uploadController = useRef<AbortController | null>(null)
@@ -82,7 +84,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
               const percentage = progress.percentage === null || totalBytes === 0
                 ? null
                 : Math.round((completedBytes + Math.min(file.size, progress.loaded)) / totalBytes * 100)
-              setUploadProgress({ label: `Uploading ${file.name}`, percentage })
+              setUploadProgress({ label: t('composer.uploading', { name: file.name }), percentage })
             },
           })
           if (controller.signal.aborted) return
@@ -96,7 +98,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
         }
       } catch (cause) {
         if (!controller.signal.aborted) {
-          setError(cause instanceof Error ? cause.message : 'Could not upload your media. Please try again.')
+          setError(te(cause))
         }
         return
       } finally {
@@ -114,7 +116,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
           setFiles([])
         }
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : 'Could not publish your post. Please try again.')
+        setError(te(cause))
       }
     })
   }
@@ -138,9 +140,9 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
               value={body}
               onChange={(e) => setBody(e.target.value)}
               disabled={uploading}
-              placeholder="What's on your mind?"
+              placeholder={t('composer.prompt')}
               rows={1}
-              aria-label="What's on your mind?"
+              aria-label={t('composer.prompt')}
               className="flex-1 min-w-0 bg-transparent text-base text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] no-underline outline-none resize-none focus:ring-0 leading-6"
             />
           </div>
@@ -151,7 +153,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
             accept="image/*"
             multiple
             className="hidden"
-            aria-label="Choose photos"
+            aria-label={t('composer.choosePhotos')}
             onChange={(event) => {
               addFiles(event.target.files)
               event.target.value = ''
@@ -162,7 +164,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
             type="file"
             accept="video/*"
             className="hidden"
-            aria-label="Choose a video"
+            aria-label={t('composer.chooseVideo')}
             onChange={(event) => {
               addFiles(event.target.files)
               event.target.value = ''
@@ -170,7 +172,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
           />
   
           {previews.length > 0 && (
-            <ul className="m-0 flex flex-wrap gap-2 px-5 pb-3 sm:px-6" aria-label="Attached media">
+            <ul className="m-0 flex flex-wrap gap-2 px-5 pb-3 sm:px-6" aria-label={t('composer.attachedMedia')}>
               {previews.map((preview, index) => (
                 <li key={`${preview.name}-${index}`} className="relative h-16 w-16 overflow-hidden rounded-lg border border-[var(--line)]">
                   <img src={preview.url} alt={preview.name} className="h-full w-full object-cover" />
@@ -178,7 +180,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
                     type="button"
                     onClick={() => removeFile(index)}
                     disabled={busy || uploading}
-                    aria-label={`Remove ${preview.name}`}
+                    aria-label={t('composer.removeFile', { name: preview.name })}
                     className="absolute right-0 top-0 rounded-bl bg-[var(--sea-ink)] p-0.5 text-white"
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
@@ -218,13 +220,13 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
                     style={{ color: chip.color }}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {chip.label}
+                    {t(chip.label as 'composer.photo')}
                   </Button>
                 )
               })}
             </div>
 
-            <div className="flex items-center gap-2 px-5 pb-3 sm:px-6" role="group" aria-label="Post visibility">
+            <div className="flex items-center gap-2 px-5 pb-3 sm:px-6" role="group" aria-label={t('composer.visibility')}>
             {(['PUBLIC', 'PRIVATE'] as const).map((choice) => (
               <Button
                 key={choice}
@@ -239,7 +241,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
                     : 'border-[var(--line)] text-[var(--sea-ink-soft)]'
                 }`}
               >
-                {choice === 'PUBLIC' ? 'Public' : 'Private'}
+                {choice === 'PUBLIC' ? t('composer.public') : t('composer.private')}
               </Button>
             ))}
           </div>
@@ -250,7 +252,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
               disabled={busy || uploading || (!body.trim() && files.length === 0)}
               className="rounded-full border border-[var(--brand)] bg-[var(--brand)] px-5 py-2 text-sm font-bold !text-white no-underline transition hover:bg-[var(--brand-dark)] shadow-lg shadow-[var(--brand)]/30 disabled:opacity-50 disabled:shadow-none"
             >
-              {busy ? 'Posting…' : 'Post'}
+              {busy ? busyLabel : t('composer.post')}
             </Button>
           </div>
         </div>

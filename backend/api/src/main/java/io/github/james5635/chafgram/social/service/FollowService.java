@@ -1,6 +1,7 @@
 package io.github.james5635.chafgram.social.service;
 
 import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.notifications.NotificationEntityType;
@@ -92,6 +93,6 @@ public class FollowService {
 
 	private User findOrThrow(Long id) {
 		return users.findById(id)
-				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found"));
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found", ErrorCode.MEMBER_NOT_FOUND));
 	}
 }

@@ -7,6 +7,7 @@ import AppShell from '@/components/AppShell'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import FollowButton from '@/components/FollowButton'
 import { MemberDirectoryDocument } from '@/generated/graphql'
+import { useI18n } from '../i18n'
 
 export const Route = createFileRoute('/search')({
   component: Search,
@@ -15,6 +16,7 @@ export const Route = createFileRoute('/search')({
 const PAGE_SIZE = 20
 
 export function Search() {
+  const { t } = useI18n()
   const [input, setInput] = useState('')
   const [term, setTerm] = useState('')
 
@@ -61,7 +63,7 @@ export function Search() {
   return (
     <AppShell>
       <div className="page-wrap px-4 pb-8">
-        <h1 className="m-0 mb-6 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">Search people</h1>
+        <h1 className="m-0 mb-6 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">{t('search.heading')}</h1>
 
         <div className="sticky top-0 z-10 -mx-4 mb-6 bg-[var(--surface)] px-4 py-3">
           <div className="relative">
@@ -73,8 +75,8 @@ export function Search() {
               onKeyDown={(event) => {
                 if (event.key === 'Escape') setInput('')
               }}
-              placeholder="Search people by name or username…"
-              aria-label="Search people"
+              placeholder={t('search.placeholder')}
+              aria-label={t('search.label')}
               className="w-full rounded-full border border-[var(--line)] bg-[var(--surface-strong)] py-2 pl-9 pr-3 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none transition focus:border-[var(--brand)]"
             />
           </div>
@@ -82,7 +84,7 @@ export function Search() {
 
         {error && (
           <p role="alert" className="m-0 text-sm text-[#9f3030]">
-            Could not load the directory. Try again.
+            {t('search.loadError')}
           </p>
         )}
 
@@ -96,9 +98,7 @@ export function Search() {
 
         {!initialLoading && !error && people.length === 0 && (
           <p className="m-0 text-sm text-[var(--sea-ink-soft)]">
-            {term
-              ? 'No people found.'
-              : "You're the only member of this workspace — invite colleagues!"}
+            {term ? t('search.nothing') : t('search.onlyMember')}
           </p>
         )}
 
@@ -109,11 +109,11 @@ export function Search() {
               if (status === 'deactivated') {
                 return (
                   <li key={person.id} className="island-shell flex items-center gap-3 rounded-xl p-4">
-                    <Avatar className="h-10 w-10" aria-label="Deactivated member">
-                      <AvatarFallback name="Deactivated member" />
+                    <Avatar className="h-10 w-10" aria-label={t('search.deactivated')}>
+                      <AvatarFallback name={t('search.deactivated')} />
                     </Avatar>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-[var(--sea-ink-soft)]">Deactivated member</span>
+                      <span className="block text-sm font-semibold text-[var(--sea-ink-soft)]">{t('search.deactivated')}</span>
                     </span>
                   </li>
                 )
@@ -138,7 +138,7 @@ export function Search() {
                   </Link>
                   {status === 'suspended' && (
                     <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-[0.7rem] font-medium text-[var(--sea-ink-soft)]">
-                      Suspended
+                      {t('search.suspended')}
                     </span>
                   )}
                   <FollowButton
@@ -162,7 +162,7 @@ export function Search() {
               disabled={loadingMore}
               className="min-h-11 rounded-full border border-[var(--brand)] bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--brand-dark)] disabled:opacity-50"
             >
-              {loadingMore ? 'Loading…' : 'Load more'}
+              {loadingMore ? t('search.loadingMore') : t('search.loadMore')}
             </button>
           </div>
         )}

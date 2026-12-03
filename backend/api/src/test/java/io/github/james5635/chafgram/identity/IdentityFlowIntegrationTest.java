@@ -466,4 +466,31 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 				.andExpect(jsonPath("$.errors[0].extensions.classification", is("BAD_REQUEST")))
 				.andExpect(jsonPath("$.errors[0].message", containsString("Role must be one of: member, admin")));
 	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void setLanguagePersistsAndRejectsUnknown() throws Exception {
+		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password");
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"query\":\"mutation { setLanguage(language: \\\"ja\\\") { language } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.setLanguage.language", is("ja")));
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"query\":\"mutation { setLanguage(language: \\\"fr\\\") { language } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.errors[0].extensions.classification", is("BAD_REQUEST")));
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"query\":\"{ me { language } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.me.language", is("ja")));
+	}
 }

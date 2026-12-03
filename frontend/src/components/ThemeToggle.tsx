@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useI18n } from '../i18n'
 
 type ThemeMode = 'light' | 'dark' | 'auto'
 
@@ -32,6 +33,7 @@ function applyThemeMode(mode: ThemeMode) {
 }
 
 export default function ThemeToggle() {
+  const { t } = useI18n()
   const [mode, setMode] = useState<ThemeMode>('auto')
 
   useEffect(() => {
@@ -62,10 +64,9 @@ export default function ThemeToggle() {
     window.localStorage.setItem('theme', nextMode)
   }
 
-  const label =
-    mode === 'auto'
-      ? 'Theme mode: auto (system). Click to switch to light mode.'
-      : `Theme mode: ${mode}. Click to switch mode.`
+  const label = mode === 'auto'
+    ? t('theme.autoLabel')
+    : t('theme.modeLabel', { mode: mode === 'dark' ? t('theme.dark') : t('theme.light') })
 
   return (
     <button
@@ -75,7 +76,7 @@ export default function ThemeToggle() {
       title={label}
       className="rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)] shadow-[0_8px_22px_rgba(30,90,72,0.08)] transition hover:-translate-y-0.5"
     >
-      {mode === 'auto' ? 'Auto' : mode === 'dark' ? 'Dark' : 'Light'}
+      {mode === 'auto' ? t('theme.auto') : mode === 'dark' ? t('theme.dark') : t('theme.light')}
     </button>
   )
 }

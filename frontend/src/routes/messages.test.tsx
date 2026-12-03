@@ -44,6 +44,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 })
 
 import { Messages } from './messages'
+import { I18nProvider } from '../i18n'
 
 const MEMBER = {
   __typename: 'Member' as const,
@@ -168,6 +169,20 @@ function renderScreen(ui: ReactNode, screenMocks: ScreenMocks = mocks()) {
 beforeEach(() => {
   navigate.mockClear()
 })
+
+  it('renders the composer and headings in Japanese', async () => {
+    localStorage.setItem('language', 'ja')
+    render(
+      <MockedProvider mocks={[]}>
+        <I18nProvider><Messages /></I18nProvider>
+      </MockedProvider>,
+    )
+    expect(await screen.findByPlaceholderText('メッセージを入力...')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'メッセージ' })).toBeInTheDocument()
+    localStorage.clear()
+  })
+
+beforeEach(() => localStorage.clear())
 
 describe('Messages screen', () => {
   it('renders the two-pane layout with list and thread', async () => {

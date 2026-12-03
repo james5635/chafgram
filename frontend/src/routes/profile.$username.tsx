@@ -10,6 +10,7 @@ import FollowButton from '@/components/FollowButton'
 import { profileCoverPlaceholder } from '@/lib/placeholders'
 import { toPostCardData } from '@/lib/post-mappers'
 import { MemberDocument, MeDocument, MemberPostsDocument } from '@/generated/graphql'
+import { useI18n } from '../i18n'
 
 export const Route = createFileRoute('/profile/$username')({
   component: Profile,
@@ -18,25 +19,26 @@ export const Route = createFileRoute('/profile/$username')({
 const COVER = profileCoverPlaceholder()
 
 function ProfilePanels() {
+  const { t } = useI18n()
   return (
-    <aside className="hidden w-72 flex-shrink-0 space-y-4 py-6 pr-4 xl:block" aria-label="Profile details">
+    <aside className="hidden w-72 flex-shrink-0 space-y-4 py-6 pr-4 xl:block" aria-label={t('profile.details')}>
       <section className="island-shell rounded-xl p-5">
-        <h3 className="m-0 mb-4 text-base font-bold text-[var(--sea-ink)]">About</h3>
+        <h3 className="m-0 mb-4 text-base font-bold text-[var(--sea-ink)]">{t('profile.about')}</h3>
         <ul className="m-0 space-y-3 p-0 list-none">
           <li className="flex items-center gap-2.5 text-sm text-[var(--sea-ink-soft)]">
-            <MapPin className="h-4 w-4" aria-hidden="true" /> Phnom Penh, Cambodia
+            <MapPin className="h-4 w-4" aria-hidden="true" /> {t('profile.location')}
           </li>
           <li className="flex items-center gap-2.5 text-sm text-[var(--sea-ink-soft)]">
             <LinkIcon className="h-4 w-4" aria-hidden="true" /> <span className="text-[var(--brand-dark)]">github.com/james5635</span>
           </li>
           <li className="flex items-center gap-2.5 text-sm text-[var(--sea-ink-soft)]">
-            <Calendar className="h-4 w-4" aria-hidden="true" /> Joined March 2024
+            <Calendar className="h-4 w-4" aria-hidden="true" /> {t('profile.joined')}
           </li>
         </ul>
       </section>
       <section className="island-shell rounded-xl p-5">
         <h3 className="m-0 mb-4 flex items-center gap-2 text-base font-bold text-[var(--sea-ink)]">
-          <Code2 className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" /> Skills
+          <Code2 className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" /> {t('profile.skills')}
         </h3>
         <div className="flex flex-wrap gap-2">
           {['Python', 'TypeScript', 'Java', 'React'].map((skill) => (
@@ -49,6 +51,7 @@ function ProfilePanels() {
 }
 
 export function Profile() {
+  const { t, te, language } = useI18n()
   const params = useParams({ from: '/profile/$username' })
   const username = params.username
   const { data, loading, error } = useQuery(MemberDocument, {
@@ -69,7 +72,7 @@ export function Profile() {
     variables: { username: member?.username ?? '', first: 20 },
     skip: !member?.username,
   })
-  const posts = (postsData?.memberPosts ?? []).map(toPostCardData)
+  const posts = (postsData?.memberPosts ?? []).map((post) => toPostCardData(post, language))
   // The posts query is skipped until the member resolves; that pending window
   // is not an empty result.
   const postsPending = !member?.username || postsLoading
@@ -79,27 +82,27 @@ export function Profile() {
       <div className="page-wrap px-4 pb-8 pt-6">
         <section className="island-shell rise-in overflow-hidden rounded-xl">
           <div className="relative h-28 sm:h-32">
-            <img src={COVER} alt="Profile cover" className="h-full w-full object-cover" />
+            <img src={COVER} alt={t('profile.cover')} className="h-full w-full object-cover" />
           </div>
 
           <div className="px-6 pb-4 sm:px-8">
             <div className="-mt-8 mb-1 inline-block rounded-full border-4 border-white bg-white shadow-md">
               <Avatar
                 className="h-14 w-14"
-                aria-label={member?.displayName ?? username ?? 'Member'}
+                aria-label={member?.displayName ?? username ?? t('profile.member')}
               >
-                <AvatarFallback name={member?.displayName ?? username ?? 'Member'} />
+                <AvatarFallback name={member?.displayName ?? username ?? t('profile.member')} />
               </Avatar>
             </div>
 
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex-1 min-w-0">
                 <h1 className="m-0 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">
-                  {member?.displayName ?? (username === 'me' ? 'Your profile' : username)}
+                  {member?.displayName ?? (username === 'me' ? t('profile.yourProfile') : username)}
                 </h1>
                 <span className="text-sm font-medium text-[var(--sea-ink-soft)]">@{member?.username ?? username}</span>
                 <p className="m-0 mt-2 max-w-md text-sm leading-6 text-[var(--sea-ink-soft)]">
-                  {member?.bio ?? 'No bio yet.'}
+                  {member?.bio ?? t('profile.noBio')}
                 </p>
                 <div className="mt-4 flex items-center gap-5 text-sm">
                   <Link
@@ -108,7 +111,7 @@ export function Profile() {
                     className="no-underline transition hover:opacity-80"
                   >
                     <span className="font-semibold text-[var(--sea-ink)]">{followerCount}</span>{' '}
-                    <span className="text-[var(--sea-ink-soft)]">Followers</span>
+                    <span className="text-[var(--sea-ink-soft)]">{t('follow.followers')}</span>
                   </Link>
                   <Link
                     to="/profile/$username/following"
@@ -116,14 +119,14 @@ export function Profile() {
                     className="no-underline transition hover:opacity-80"
                   >
                     <span className="font-semibold text-[var(--sea-ink)]">{member?.followingCount ?? 0}</span>{' '}
-                    <span className="text-[var(--sea-ink-soft)]">Following</span>
+                    <span className="text-[var(--sea-ink-soft)]">{t('follow.following')}</span>
                   </Link>
                 </div>
               </div>
               <div className="flex flex-shrink-0 items-start gap-2">
                 {isSelf ? (
                   <Button className="rounded-full bg-[var(--brand)] border border-[var(--brand)] px-4 py-2 text-sm font-semibold !text-white shadow-lg shadow-[var(--brand)]/30 transition hover:bg-[var(--brand-dark)]" asChild>
-                    <span>Edit Profile</span>
+                    <span>{t('profile.editProfile')}</span>
                   </Button>
                 ) : member ? (
                   <FollowButton
@@ -135,20 +138,20 @@ export function Profile() {
                     }
                   />
                 ) : null}
-                <Button variant="ghost" size="icon" aria-label="Profile settings">
+                <Button variant="ghost" size="icon" aria-label={t('profile.settings')}>
                   <Settings className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
             </div>
 
-            {error && <p className="mt-4 text-sm text-[#9f3030]">Could not load profile: {error.message}</p>}
+            {error && <p className="mt-4 text-sm text-[#9f3030]">{t('profile.couldNotLoad')} {te(error)}</p>}
             {loading && <div className="mt-4 h-16 animate-pulse rounded-xl" />}
             {!loading && !error && username !== 'me' && !member && (
-              <p className="mt-4 text-sm text-[var(--sea-ink-soft)]">Member not found.</p>
+              <p className="mt-4 text-sm text-[var(--sea-ink-soft)]">{t('profile.memberNotFound')}</p>
             )}
 
             <div className="mt-5 flex gap-6 border-t border-[var(--line)] pt-3">
-              {['Posts', 'Replies', 'Media', 'Likes'].map((tab, i) => (
+              {([t('profile.tabs.posts'), t('profile.tabs.replies'), t('profile.tabs.media'), t('profile.tabs.likes')]).map((tab, i) => (
                 <Button
                   key={tab}
                   type="button"
@@ -171,7 +174,7 @@ export function Profile() {
           <div aria-busy={postsPending}>
             {postsError && (
               <p className="m-0 text-sm text-[#9f3030]" role="alert">
-                Could not load posts. Please try again.
+                {t('profile.postsError')}
               </p>
             )}
 
@@ -184,7 +187,7 @@ export function Profile() {
             )}
 
             {!postsPending && !postsError && posts.length === 0 && (
-              <p className="m-0 text-sm text-[var(--sea-ink-soft)]">No posts yet.</p>
+              <p className="m-0 text-sm text-[var(--sea-ink-soft)]">{t('profile.noPosts')}</p>
             )}
 
             {!postsPending && !postsError && posts.length > 0 && (

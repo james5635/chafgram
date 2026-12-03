@@ -3,6 +3,7 @@ import { HeadContent, Scripts, createRootRoute, useLocation } from '@tanstack/re
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import BootSkeleton from '../components/BootSkeleton'
+import { I18nProvider } from '../i18n'
 
 import appCss from '../styles.css?url'
 import { useAuthBootstrap } from '../hooks/useAuthBootstrap'
@@ -10,7 +11,7 @@ import { RailProvider } from '../hooks/useRail'
 import { isPublicPath } from '../lib/public-paths'
 import { apolloClient } from '../lib/apollo'
 
-const THEME_INIT_SCRIPT = `(function(){try{var stored=window.localStorage.getItem('theme');var mode=(stored==='light'||stored==='dark'||stored==='auto')?stored:'auto';var prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=mode==='auto'?(prefersDark?'dark':'light'):mode;var root=document.documentElement;root.classList.remove('light','dark');root.classList.add(resolved);if(mode==='auto'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',mode)}root.style.colorScheme=resolved;}catch(e){}})();`
+export const THEME_INIT_SCRIPT = `(function(){try{var stored=window.localStorage.getItem('theme');var mode=(stored==='light'||stored==='dark'||stored==='auto')?stored:'auto';var prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=mode==='auto'?(prefersDark?'dark':'light'):mode;var root=document.documentElement;root.classList.remove('light','dark');root.classList.add(resolved);if(mode==='auto'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',mode)}root.style.colorScheme=resolved;}catch(e){}try{var m=document.cookie.match(/(?:^|; )chafgram_language=(en|ja)/);var lang=m?m[1]:window.localStorage.getItem('language:session')||window.localStorage.getItem('language');if(lang!=='ja'&&lang!=='en')lang='en';document.documentElement.setAttribute('lang',lang);if(lang!=='en')document.documentElement.setAttribute('data-language-pending','1');document.cookie='chafgram_language='+lang+';path=/;max-age=31536000;samesite=lax';}catch(e){}})();`
 
 export const Route = createRootRoute({
   head: () => ({
@@ -77,9 +78,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="font-sans antialiased [overflow-wrap:anywhere] selection:bg-[rgba(79,184,178,0.24)]">
         <AppProviders>
-          <BootGate isPublic={isPublic} booted={booted} pathname={location.pathname}>
-            {children}
-          </BootGate>
+          <I18nProvider>
+            <BootGate isPublic={isPublic} booted={booted} pathname={location.pathname}>
+              {children}
+            </BootGate>
+          </I18nProvider>
         </AppProviders>
         <TanStackDevtools
           config={{

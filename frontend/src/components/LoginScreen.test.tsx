@@ -2,6 +2,7 @@ import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
+import { MockedProvider } from '@apollo/client/testing/react'
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -31,6 +32,7 @@ vi.mock('../lib/auth-client', () => ({
 }))
 
 import LoginScreen from './LoginScreen'
+import { I18nProvider } from '../i18n'
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -130,5 +132,19 @@ describe('Login screen without passkeys', () => {
     expect(mocks.navigate).toHaveBeenCalledWith({ to: '/' })
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
     expect(region).toHaveAttribute('aria-busy', 'false')
+  })
+
+  it('renders the sign-in form in Japanese when the language is ja', () => {
+    localStorage.setItem('language', 'ja')
+    render(
+      <MockedProvider mocks={[]}>
+        <I18nProvider><LoginScreen /></I18nProvider>
+      </MockedProvider>,
+    )
+
+    expect(screen.getByLabelText('メールまたはユーザー名')).toBeInTheDocument()
+    expect(screen.getByLabelText('パスワード')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '続ける' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument()
   })
 })

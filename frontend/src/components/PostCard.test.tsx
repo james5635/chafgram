@@ -2,7 +2,7 @@ import { ApolloLink, gql, Observable } from '@apollo/client'
 import type { TypedDocumentNode } from '@apollo/client'
 import { useQuery } from '@apollo/client/react'
 import { MockedProvider } from '@apollo/client/testing/react'
-import { vi, describe, it, expect } from 'vitest'
+import { vi, describe, it, expect, beforeEach } from 'vitest'
 const { refreshMediaUrl } = vi.hoisted(() => ({ refreshMediaUrl: vi.fn() }))
 vi.mock('@/lib/media-server', () => ({ refreshMediaUrl }))
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -14,6 +14,7 @@ import {
   UnreactToPostDocument,
 } from '@/generated/graphql'
 import PostCard from './PostCard'
+import { I18nProvider } from '../i18n'
 
 // TanStack Router's Link requires router context; mock it as a plain anchor
 // so PostCard can be tested in isolation.
@@ -79,6 +80,8 @@ function gatedLink(
   })
   return { link, calls, release }
 }
+
+beforeEach(() => localStorage.clear())
 
 describe('PostCard', () => {
   it('renders a public post with a public label', () => {
@@ -778,5 +781,16 @@ describe('PostCard optimistic actions', () => {
     release()
     await waitFor(() => expect(screen.queryByLabelText('Loading comments')).not.toBeInTheDocument())
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('renders post actions in Japanese', () => {
+    localStorage.setItem('language', 'ja')
+    render(
+      <MockedProvider mocks={[]}>
+        <I18nProvider><PostCard post={post} /></I18nProvider>
+      </MockedProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'いいね' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'コメント' })).toBeInTheDocument()
   })
 })

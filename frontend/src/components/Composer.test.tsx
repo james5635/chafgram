@@ -1,6 +1,8 @@
-import { describe, it, expect, vi, beforeAll } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import Composer from './Composer'
+import { MockedProvider } from '@apollo/client/testing/react'
+import { I18nProvider } from '../i18n'
 
 const { uploadMedia } = vi.hoisted(() => ({ uploadMedia: vi.fn() }))
 vi.mock('@/lib/media-upload-client', () => ({ uploadMedia }))
@@ -25,6 +27,8 @@ function deferred<T>() {
   })
   return { promise, resolve }
 }
+
+beforeEach(() => localStorage.clear())
 
 describe('Composer', () => {
   it('renders the composer with a solid Post button', () => {
@@ -292,5 +296,18 @@ describe('Composer', () => {
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith('Only for me', undefined, 'PRIVATE'),
     )
+  })
+
+  it('renders the composer in Japanese', () => {
+    localStorage.setItem('language', 'ja')
+    render(
+      <MockedProvider mocks={[]}>
+        <I18nProvider><Composer member={MEMBER} onSubmit={vi.fn().mockResolvedValue(true)} /></I18nProvider>
+      </MockedProvider>,
+    )
+
+    expect(screen.getByPlaceholderText('今の気持ちを書いてみましょう？')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '投稿' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '写真' })).toBeInTheDocument()
   })
 })

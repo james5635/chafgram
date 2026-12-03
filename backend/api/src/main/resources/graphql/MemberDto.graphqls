@@ -6,6 +6,7 @@ type Member {
   avatarMediaId: ID
   role: String!
   status: String!
+  language: String!
   emailVerifiedAt: String
   lastSeenAt: String
   createdAt: String!

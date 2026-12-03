@@ -12,6 +12,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 import io.github.james5635.chafgram.identity.utils.RoleConverter;
+import io.github.james5635.chafgram.identity.utils.LanguageConverter;
 import io.github.james5635.chafgram.identity.utils.UserStatusConverter;
 
 /** A member of the workspace. Mapped to the `users` table. */
@@ -44,6 +45,10 @@ public class User {
 	@Convert(converter = RoleConverter.class)
 	@Column(nullable = false, length = 5)
 	private Role role = Role.MEMBER;
+
+	@Convert(converter = LanguageConverter.class)
+	@Column(nullable = false, length = 2)
+	private Language language = Language.EN;
 
 	@Convert(converter = UserStatusConverter.class)
 	@Column(nullable = false, length = 11)
@@ -122,6 +127,14 @@ public class User {
 
 	public void setRole(Role role) {
 		this.role = role;
+	}
+
+	public Language getLanguage() {
+		return language;
+	}
+
+	public void setLanguage(Language language) {
+		this.language = language;
 	}
 
 	public UserStatus getStatus() {

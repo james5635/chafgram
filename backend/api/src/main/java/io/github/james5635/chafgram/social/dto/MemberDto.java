@@ -10,6 +10,7 @@ public record MemberDto(
 		Long avatarMediaId,
 		String role,
 		String status,
+		String language,
 		Instant emailVerifiedAt,
 		Instant lastSeenAt,
 		Instant createdAt,

@@ -22,6 +22,7 @@ import LeftRail from './LeftRail'
 import AppShell from './AppShell'
 import { RailProvider, useRail } from '../hooks/useRail'
 import { MeDocument } from '../generated/graphql'
+import { I18nProvider } from '../i18n'
 
 function CollapseControl() {
   const { toggle } = useRail()
@@ -227,5 +228,20 @@ describe('AppShell', () => {
     )
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/login' }))
+  })
+
+  it('shows Japanese navigation labels when the language is ja', () => {
+    localStorage.setItem('language', 'ja')
+    render(
+      <RailProvider>
+        <MockedProvider mocks={sessionMocks}>
+          <I18nProvider><LeftRail /></I18nProvider>
+        </MockedProvider>
+      </RailProvider>,
+    )
+
+    expect(screen.getByRole('link', { name: 'ホーム' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '検索' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument()
   })
 })

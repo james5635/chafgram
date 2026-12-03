@@ -170,6 +170,14 @@ use blue for static text or decoration.
 - `data-theme="light|dark"` on `<html>` selects explicit mode; absent + `prefers-color-scheme`
   drives auto. `colorScheme` is set on the root for form controls/scrollbars.
 - Toggle cycles light → dark → auto (`ThemeToggle.tsx`).
+- **Language:** `en` (default) or `ja`, stored per user and selected in Settings between
+  Appearance and Notifications. Typed `en`/`ja` dictionaries and `useI18n().t()` cover
+  every frontend string; `<html lang>` is set before paint and updated on change. Backend
+  when a non-English language is stored, the pre-paint script hides content until the
+  provider applies it on mount, so no English markup flashes first; backend
+  errors carry `extensions.code`, mapped to localized messages with a classification
+  fallback. Japanese uses a system CJK font stack; an offline-bundled font is still needed
+  for air-gapped installs.
 - Every new component must be tested in all three modes; dark is a re-light, not a filter.
 
 ## 7. Layout & composition
@@ -274,7 +282,7 @@ Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) 
   `role="status" aria-live="polite"` and the action label: as a descendant of `aria-busy`
   the live region could be ignored until the root stops being busy — by which point the
   overlay is removed.
-- Reduced motion honored (§9). Document language `en` is set on `<html>`.
+- Reduced motion honored (§9). Document language tracks the selected UI language (`en`/`ja`).
 
 ## 11. Iconography & imagery
 

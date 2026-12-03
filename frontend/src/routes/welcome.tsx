@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { useI18n } from '../i18n'
 
 export const Route = createFileRoute('/welcome')({
   component: Welcome,
 })
 
 export function Welcome() {
+  const { t } = useI18n()
   return (
     <main className="min-h-screen bg-[var(--bg-base)] px-4 py-4 sm:py-6">
       <section className="island-shell rise-in relative mx-auto min-h-[calc(100vh-4rem)] max-w-[1500px] overflow-hidden rounded-xl">
@@ -24,9 +26,9 @@ export function Welcome() {
           </Link>
 
           <div className="hidden items-center gap-7 text-sm font-medium text-[var(--sea-ink-soft)] md:flex">
-            <Link to="/" className="no-underline transition hover:text-[var(--brand-dark)]">Home</Link>
-            <Link to="/explore" className="no-underline transition hover:text-[var(--brand-dark)]">Explore</Link>
-            <a href="#about" className="no-underline transition hover:text-[var(--brand-dark)]">About</a>
+            <Link to="/" className="no-underline transition hover:text-[var(--brand-dark)]">{t('welcome.home')}</Link>
+            <Link to="/explore" className="no-underline transition hover:text-[var(--brand-dark)]">{t('welcome.explore')}</Link>
+            <a href="#about" className="no-underline transition hover:text-[var(--brand-dark)]">{t('welcome.about')}</a>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
@@ -34,13 +36,13 @@ export function Welcome() {
               to="/login"
               className="rounded-full border border-[var(--line)] bg-white px-4 py-1.5 text-xs font-semibold text-[var(--brand-dark)] no-underline transition hover:bg-[var(--brand-light)] sm:px-5 sm:py-2 sm:text-sm"
             >
-              Sign In
+              {t('welcome.signIn')}
             </Link>
             <Link
               to="/login"
               className="rounded-full border border-[var(--brand)] bg-[var(--brand)] px-4 py-1.5 text-xs font-bold text-white no-underline shadow-lg shadow-[var(--brand)]/30 transition hover:bg-[var(--brand-dark)] sm:px-5 sm:py-2 sm:text-sm"
             >
-              Get Started
+              {t('welcome.getStarted')}
             </Link>
           </div>
         </nav>
@@ -48,20 +50,20 @@ export function Welcome() {
         <div id="about" className="relative z-10 grid items-center gap-8 px-6 pb-16 pt-8 sm:px-12 lg:grid-cols-2 lg:gap-4 lg:pt-12">
           <div className="max-w-xl">
             <h1 className="display-title m-0 text-5xl font-bold leading-[1.02] tracking-tight text-[var(--sea-ink)] sm:text-6xl lg:text-7xl">
-              Connect. Share.<br />Belong.
+              {t('welcome.hero1')}<br />{t('welcome.hero2')}
             </h1>
             <p className="mt-6 max-w-md text-lg leading-8 text-[var(--sea-ink-soft)]">
-              Join Chafgram and be part of a vibrant community.
+              {t('welcome.subtitle')}
             </p>
             <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
               <Link
                 to="/login"
                 className="inline-flex items-center justify-center gap-2 rounded-full border border-[var(--brand)] bg-[var(--brand)] px-7 py-3 text-sm font-bold text-white no-underline shadow-lg shadow-[var(--brand)]/30 transition hover:bg-[var(--brand-dark)]"
               >
-                Get Started <span aria-hidden="true">→</span>
+                {t('welcome.getStarted')} <span aria-hidden="true">→</span>
               </Link>
               <a href="#about" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--sea-ink-soft)] no-underline transition hover:text-[var(--brand-dark)]">
-                Learn More <span aria-hidden="true">↓</span>
+                {t('welcome.learnMore')} <span aria-hidden="true">↓</span>
               </a>
             </div>
           </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@apollo/client/react'
 import { FollowDocument, UnfollowDocument } from '../generated/graphql'
+import { useI18n } from '../i18n'
 
 interface FollowButtonProps {
   userId: string
@@ -20,6 +21,7 @@ export default function FollowButton({
   disabled = false,
   onOptimisticChange,
 }: FollowButtonProps) {
+  const { t } = useI18n()
   const [following, setFollowing] = useState(isFollowing)
   const [error, setError] = useState<string | null>(null)
   const pending = useRef(false)
@@ -46,7 +48,7 @@ export default function FollowButton({
     } catch {
       setFollowing(!next)
       onOptimisticChange?.(!next)
-      setError('Could not update follow. Try again.')
+      setError(t('follow.error'))
     } finally {
       pending.current = false
     }
@@ -56,7 +58,7 @@ export default function FollowButton({
     <span className="inline-flex flex-col items-end gap-1">
       <button
         type="button"
-        aria-label={`${following ? 'Unfollow' : 'Follow'} ${name}`}
+        aria-label={`${following ? t('follow.unfollow') : t('follow.follow')} ${name}`}
         onClick={() => void toggle()}
         disabled={disabled}
         className={`rounded-full border transition disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -67,7 +69,7 @@ export default function FollowButton({
             : 'border-[var(--brand)] bg-[var(--brand)] font-semibold text-white hover:bg-[var(--brand-dark)]'
         }`}
       >
-        {following ? 'Following' : 'Follow'}
+        {following ? t('follow.following') : t('follow.follow')}
       </button>
       {error && (
         <span role="alert" className="text-[0.75rem] text-[var(--sea-ink-soft)]">

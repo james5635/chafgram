@@ -43,6 +43,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 })
 
 import { Notifications } from './notifications'
+import { I18nProvider } from '../i18n'
 
 const MEMBER = {
   __typename: 'Member' as const,
@@ -92,6 +93,20 @@ function renderScreen(ui: ReactNode, screenMocks: ScreenMocks = mocks) {
 beforeEach(() => {
   navigate.mockClear()
 })
+
+  it('renders notification tabs in Japanese', () => {
+    localStorage.setItem('language', 'ja')
+    render(
+      <MockedProvider mocks={[]}>
+        <I18nProvider><Notifications /></I18nProvider>
+      </MockedProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'すべて' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'すべて既読にする' })).toBeInTheDocument()
+    localStorage.clear()
+  })
+
+beforeEach(() => localStorage.clear())
 
 describe('Notifications screen', () => {
   it('renders heading, type tabs, and notification items', async () => {

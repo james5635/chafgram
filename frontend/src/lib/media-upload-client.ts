@@ -2,6 +2,13 @@ import { applyAuthResponseHeaders, getAccessToken } from './auth-client'
 import { uploadLimitFor } from './media-upload-shared'
 import type { MediaUploadProgress, MediaUploadResult } from './media-upload-shared'
 
+/** An error with a stable code the UI can translate. */
+export class LocalError extends Error {
+  constructor(message: string, public readonly code: string) {
+    super(message)
+  }
+}
+
 export interface UploadMediaOptions {
   onProgress: (progress: MediaUploadProgress) => void
   signal?: AbortSignal
@@ -61,7 +68,7 @@ export function uploadMedia(file: File, options: UploadMediaOptions): Promise<Me
         } catch {
           // The status code below still gives the caller useful context.
         }
-        finish(() => reject(new Error(`Media upload failed (${xhr.status})${message}`)))
+        finish(() => reject(new LocalError(`Media upload failed (${xhr.status})${message}`, 'UPLOAD_FAILED')))
         return
       }
 
@@ -81,7 +88,7 @@ export function uploadMedia(file: File, options: UploadMediaOptions): Promise<Me
         finish(() => reject(error instanceof Error ? error : new Error('Invalid media upload response')))
       }
     }
-    xhr.onerror = () => finish(() => reject(new Error('Media upload network error')))
+    xhr.onerror = () => finish(() => reject(new LocalError('Media upload network error', 'SERVER_UNREACHABLE')))
     xhr.onabort = () => finish(() => reject(new DOMException('Media upload aborted', 'AbortError')))
 
     signal?.addEventListener('abort', abort, { once: true })

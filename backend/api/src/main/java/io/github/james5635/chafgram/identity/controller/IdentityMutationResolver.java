@@ -14,6 +14,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 
 import java.util.List;
+import java.util.Locale;
+import org.springframework.http.HttpStatus;
 import io.github.james5635.chafgram.identity.service.AccountFlowService;
 import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberAccess;
@@ -21,6 +23,9 @@ import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.service.WorkspaceService;
 import io.github.james5635.chafgram.identity.utils.Validation;
 import io.github.james5635.chafgram.identity.Role;
+import io.github.james5635.chafgram.identity.Language;
+import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.UserStatus;
 
@@ -63,6 +68,19 @@ public class IdentityMutationResolver {
 			@Argument Long avatarMediaId) {
 		String username = current.require().getUsername();
 		return memberService.updateProfile(username, displayName, bio, avatarMediaId);
+	}
+
+	@MutationMapping
+	public MemberDto setLanguage(@Argument String language) {
+		String username = current.require().getUsername();
+		Language parsed;
+		try {
+			parsed = Language.valueOf(language.toUpperCase(Locale.ROOT));
+		}
+		catch (RuntimeException e) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Language must be one of: en, ja", ErrorCode.VALIDATION_FAILED);
+		}
+		return memberService.setLanguage(username, parsed);
 	}
 
 	@MutationMapping

@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import io.github.james5635.chafgram.common.ApiException;
 
+import java.util.Map;
+
 /**
  * Maps {@link ApiException} — the service-layer "safe to surface" error — onto
  * the GraphQL error contract.
@@ -29,8 +31,10 @@ public class GraphQlApiExceptionHandler {
 
 	@GraphQlExceptionHandler
 	public GraphQLError handleApiException(ApiException ex) {
+		ErrorType classification = classify(ex.getStatus());
 		return GraphqlErrorBuilder.newError()
-				.errorType(classify(ex.getStatus()))
+				.errorType(classification)
+				.extensions(Map.of("classification", classification.name(), "code", ex.getCode()))
 				.message(ex.getMessage())
 				.build();
 	}
