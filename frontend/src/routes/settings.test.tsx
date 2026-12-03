@@ -118,7 +118,7 @@ describe('Settings screen without passkeys', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: '日本語' }))
     await waitFor(() => expect(document.documentElement.lang).toBe('en'))
-    expect(screen.getByRole('alert')).toHaveTextContent('Could not save your language. Please try again.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save your language. Please try again.')
     localStorage.clear()
   })
 })

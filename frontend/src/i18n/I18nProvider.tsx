@@ -5,6 +5,7 @@ import { MeDocument } from '../generated/graphql'
 import { useHydrated } from '../hooks/useHydrated'
 import { en, ja, translate, type Language, type TranslationKey, type TranslationParams } from './dictionaries'
 import { translateError } from './errors'
+import { LANGUAGE_COOKIE, parseLanguageCookie } from './language-cookie'
 
 interface I18nValue {
   language: Language
@@ -18,7 +19,18 @@ function browserLanguage(): Language {
   return window.localStorage.getItem('language') === 'ja' ? 'ja' : 'en'
 }
 
+function cookieLanguage(): Language | null {
+  return parseLanguageCookie(document.cookie)
+}
+
+function writeLanguageCookie(next: Language): void {
+  if (typeof window === 'undefined') return
+  document.cookie = `${LANGUAGE_COOKIE}=${next};path=/;max-age=31536000;samesite=lax`
+}
+
 function storedLanguage(): Language {
+  const cookie = cookieLanguage()
+  if (cookie) return cookie
   if (typeof window === 'undefined') return 'en'
   const session = window.localStorage.getItem('language:session')
   return session === 'ja' ? 'ja' : session === 'en' ? 'en' : browserLanguage()
@@ -44,35 +56,44 @@ export function useI18n(): I18nValue {
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(storedLanguage)
   const appliedServerLanguage = useRef<string | null>(null)
+  const userChosen = useRef(false)
   const hydrated = useHydrated()
   const { data } = useQuery(MeDocument, { skip: !hydrated })
 
   useEffect(() => {
     document.documentElement.lang = language
+    document.documentElement.removeAttribute('data-language-pending')
   }, [language])
 
   useEffect(() => {
     const memberLanguage = data?.me?.language
-    if ((memberLanguage === 'en' || memberLanguage === 'ja') && memberLanguage !== appliedServerLanguage.current) {
+    if (!userChosen.current && (memberLanguage === 'en' || memberLanguage === 'ja') && memberLanguage !== appliedServerLanguage.current) {
       appliedServerLanguage.current = memberLanguage
       setLanguageState(memberLanguage)
       window.localStorage.setItem('language:session', memberLanguage)
+      writeLanguageCookie(memberLanguage)
     }
   }, [data?.me?.language])
 
   useEffect(() => {
     const onSignedOut = () => {
       window.localStorage.removeItem('language:session')
-      setLanguageState(browserLanguage())
+      userChosen.current = false
+      appliedServerLanguage.current = null
+      const browser = browserLanguage()
+      writeLanguageCookie(browser)
+      setLanguageState(browser)
     }
     window.addEventListener('signed-out', onSignedOut)
     return () => window.removeEventListener('signed-out', onSignedOut)
   }, [])
 
   const setLanguage = useCallback((next: Language) => {
+    userChosen.current = true
     setLanguageState(next)
     window.localStorage.setItem('language', next)
     window.localStorage.setItem('language:session', next)
+    writeLanguageCookie(next)
     document.documentElement.lang = next
   }, [])
 

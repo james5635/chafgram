@@ -173,6 +173,8 @@ use blue for static text or decoration.
 - **Language:** `en` (default) or `ja`, stored per user and selected in Settings between
   Appearance and Notifications. Typed `en`/`ja` dictionaries and `useI18n().t()` cover
   every frontend string; `<html lang>` is set before paint and updated on change. Backend
+  when a non-English language is stored, the pre-paint script hides content until the
+  provider applies it on mount, so no English markup flashes first; backend
   errors carry `extensions.code`, mapped to localized messages with a classification
   fallback. Japanese uses a system CJK font stack; an offline-bundled font is still needed
   for air-gapped installs.

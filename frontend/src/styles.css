@@ -14,6 +14,9 @@
 
 /* Japanese UI uses a system CJK stack; a bundled offline font is still needed
    for air-gapped installs (see product.md delivery model). */
+/* Hide English SSR markup until the client applies the stored language. */
+html[data-language-pending="1"] body { visibility: hidden; }
+
 html[lang="ja"] {
   --font-sans: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP", ui-sans-serif, sans-serif;
 }

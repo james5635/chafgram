@@ -1,6 +1,6 @@
 import { MockedProvider } from '@apollo/client/testing/react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { MeDocument } from '../generated/graphql'
 import { I18nProvider, useI18n } from './I18nProvider'
 
@@ -39,6 +39,10 @@ function renderProvider(meLanguage: string | null = null, stored = 'ja') {
   )
 }
 
+beforeEach(() => {
+  document.cookie = 'chafgram_language=;max-age=0;path=/'
+})
+
 describe('I18nProvider', () => {
   it('uses the stored language before sign-in and sets <html lang>', async () => {
     renderProvider()
@@ -69,5 +73,17 @@ describe('I18nProvider', () => {
     act(() => window.dispatchEvent(new Event('signed-out')))
     expect(screen.getByTestId('language')).toHaveTextContent('en')
     expect(localStorage.getItem('language:session')).toBeNull()
+  })
+
+  it('removes the pre-paint language pending marker on mount', () => {
+    document.documentElement.setAttribute('data-language-pending', '1')
+    renderProvider()
+    expect(document.documentElement.hasAttribute('data-language-pending')).toBe(false)
+  })
+
+  it('writes the language cookie when changing language', () => {
+    renderProvider()
+    fireEvent.click(screen.getByRole('button', { name: 'Use English' }))
+    expect(document.cookie).toContain('chafgram_language=en')
   })
 })
