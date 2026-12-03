@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { CreatePostDocument, FollowingFeedDocument, MeDocument } from '../generated/graphql'
+import { I18nProvider } from '../i18n'
 
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
 
@@ -206,5 +207,19 @@ describe('Home', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Create post' })).toBeInTheDocument()
     expect(screen.getByPlaceholderText("What's on your mind?")).toHaveValue('Modal post')
+  })
+
+  it('shows the empty feed in Japanese', async () => {
+    localStorage.setItem('language', 'ja')
+    render(
+      <MockedProvider mocks={[
+        ME_MOCK, ME_MOCK,
+        { request: { query: FollowingFeedDocument, variables: { first: 20 } }, result: { data: { followingFeed: { posts: [], nextCursor: null } } } },
+      ]}>
+        <I18nProvider><Home /></I18nProvider>
+      </MockedProvider>,
+    )
+
+    expect(await screen.findByText('まだ投稿はありません')).toBeInTheDocument()
   })
 })

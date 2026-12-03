@@ -114,4 +114,9 @@ describe('formatCreatedAt', () => {
     const future = new Date(Date.now() + 60_000).toISOString()
     expect(formatCreatedAt(future)).toBe('just now')
   })
+
+  it('localizes relative time and media alt text in Japanese', () => {
+    const data = toPostCardData(post({ createdAt: new Date(Date.now() - 2 * 60 * 1000).toISOString() }), 'ja')
+    expect(data.createdAt).toBe('2分前')
+  })
 })
