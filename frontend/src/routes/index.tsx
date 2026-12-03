@@ -8,6 +8,7 @@ import { CreatePostDocument, FollowingFeedDocument } from '../generated/graphql'
 import { useSessionGuard } from '../hooks/useSessionGuard'
 import { toPostCardData } from '../lib/post-mappers'
 import type { ComposerMedia } from '../components/Composer'
+import { useI18n } from '../i18n'
 import type { PostVisibility } from '../generated/types'
 
 export const Route = createFileRoute('/')({
@@ -16,6 +17,7 @@ export const Route = createFileRoute('/')({
 
 export function Home() {
   const { me } = useSessionGuard()
+  const { t, te, language } = useI18n()
   const { data, loading, error } = useQuery(FollowingFeedDocument, {
     variables: { first: 20 },
   })
@@ -23,7 +25,7 @@ export function Home() {
     refetchQueries: [FollowingFeedDocument],
   })
 
-  const posts = (data?.followingFeed?.posts ?? []).map(toPostCardData)
+  const posts = (data?.followingFeed?.posts ?? []).map((post) => toPostCardData(post, language))
 
   // Let the error propagate: the composer modal shows it inline (the page behind
   // the dialog is inert, so a page-level alert would be unreachable).
@@ -56,7 +58,7 @@ export function Home() {
           <section className="mt-8 space-y-6" aria-busy={loading}>
             {error && (
               <div className="rounded-2xl border border-[rgba(196,71,71,0.3)] bg-[rgba(196,71,71,0.1)] p-5 text-sm text-[#9f3030]">
-                Could not load your feed: {error.message}
+                {t('feed.couldNotLoad')} {te(error)}
               </div>
             )}
 
@@ -70,9 +72,9 @@ export function Home() {
 
             {!loading && !error && posts.length === 0 && (
               <div className="island-shell rounded-xl p-8 text-center">
-                <p className="island-kicker mb-2">Nothing here yet</p>
+                <p className="island-kicker mb-2">{t('feed.nothingHere')}</p>
                 <p className="m-0 text-sm text-[var(--sea-ink-soft)]">
-                  Follow a few colleagues or be the first to share something with your workspace.
+                  {t('feed.followHint')}
                 </p>
               </div>
             )}

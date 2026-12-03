@@ -1,6 +1,7 @@
 package io.github.james5635.chafgram.identity.service;
 
 import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.identity.dto.MemberResponse;
 import io.github.james5635.chafgram.media.MediaKind;
 import io.github.james5635.chafgram.media.service.MediaValidation;
@@ -17,6 +18,7 @@ import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.identity.repository.WorkspaceSettingsRepository;
 import io.github.james5635.chafgram.identity.utils.Validation;
 import io.github.james5635.chafgram.identity.Role;
+import io.github.james5635.chafgram.identity.Language;
 import io.github.james5635.chafgram.identity.SignupMode;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.UserStatus;
@@ -99,6 +101,14 @@ public class MemberService {
 
 	/** Self-service profile edit (FR-2.1/FR-2.4). Suspended members blocked. */
 	@Transactional
+	public MemberDto setLanguage(String username, Language language) {
+		User actor = access.requireWriteable(username);
+		actor.setLanguage(language);
+		users.save(actor);
+		return views.member(actor, actor);
+	}
+
+	@Transactional
 	public MemberDto updateProfile(String username, String displayName, String bio, Long avatarMediaId) {
 		User actor = access.requireWriteable(username);
 		if (displayName != null) {
@@ -175,7 +185,7 @@ public class MemberService {
 
 	public User findOrThrow(Long id) {
 		return users.findById(id)
-				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found"));
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found", ErrorCode.MEMBER_NOT_FOUND));
 	}
 
 	private User requireActiveAdmin(String actorUsername) {

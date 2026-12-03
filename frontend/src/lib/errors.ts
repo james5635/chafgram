@@ -18,3 +18,5 @@ export function isUnauthorizedError(error: unknown): boolean {
 
   return error instanceof Error && /unauthorized|unauthenticated/i.test(error.message)
 }
+
+export { translateError } from '../i18n/errors'

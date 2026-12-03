@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import AppShell from '@/components/AppShell'
 import { BusyOverlay } from '@/components/BusyOverlay'
+import { useI18n } from '../i18n'
 import { useBusy } from '@/hooks/useBusy'
 import {
   ConversationsDocument,
@@ -21,12 +22,13 @@ export const Route = createFileRoute('/messages')({
 })
 
 export function Messages() {
+  const { t } = useI18n()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const [query, setQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
   const { busy, run } = useBusy()
-  const busyLabel = 'Sending…'
+  const busyLabel = t('messages.sending')
 
   const { data: meData } = useQuery(MeDocument)
   const { data: conversationsData, loading: conversationsLoading } = useQuery(ConversationsDocument)
@@ -34,7 +36,7 @@ export function Messages() {
   const needle = query.trim().toLowerCase()
   const visibleConversations = needle
     ? conversations.filter((conversation) =>
-        (conversation.title ?? (conversation.type === 'direct' ? 'Direct message' : 'Group'))
+        (conversation.title ?? (conversation.type === 'direct' ? t('messages.directMessage') : t('messages.group')))
           .toLowerCase()
           .includes(needle),
       )
@@ -67,7 +69,7 @@ export function Messages() {
         await sendMessage({ variables: { conversationId: activeId, body } })
         setDraft('')
       } catch {
-        setError('Could not send that message.')
+        setError(t('messages.sendFailed'))
       }
     })
   }
@@ -78,27 +80,27 @@ export function Messages() {
         <div className="island-shell rise-in flex min-h-0 flex-1 overflow-hidden rounded-xl">
           <div className="flex min-h-0 w-full flex-col border-r border-[var(--line)] sm:w-72 lg:w-80">
             <div className="border-b border-[var(--line)] px-4 py-4">
-              <h1 className="m-0 text-lg font-bold text-[var(--sea-ink)]">Messages</h1>
+              <h1 className="m-0 text-lg font-bold text-[var(--sea-ink)]">{t('messages.heading')}</h1>
               <div className="relative mt-3">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--sea-ink-soft)]" aria-hidden="true" />
                 <Input
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search conversations..."
-                  aria-label="Search conversations"
+                  placeholder={t('messages.searchPlaceholder')}
+                  aria-label={t('messages.searchLabel')}
                   className="w-full rounded-full border border-[var(--line)] bg-white/80 py-1.5 pl-8 pr-3 text-xs text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none focus:border-[var(--brand)]"
                 />
               </div>
             </div>
 
-            <ul className="min-h-0 flex-1 overflow-y-auto" aria-label="Conversations" aria-busy={conversationsLoading}>
+            <ul className="min-h-0 flex-1 overflow-y-auto" aria-label={t('messages.conversations')} aria-busy={conversationsLoading}>
               {conversationsLoading && <li className="m-3 h-20 animate-pulse rounded-xl" />}
               {!conversationsLoading && conversations.length === 0 && (
-                <li className="px-4 py-6 text-center text-xs text-[var(--sea-ink-soft)]">No conversations yet.</li>
+                <li className="px-4 py-6 text-center text-xs text-[var(--sea-ink-soft)]">{t('messages.noConversations')}</li>
               )}
               {!conversationsLoading && conversations.length > 0 && visibleConversations.length === 0 && (
-                <li className="px-4 py-6 text-center text-xs text-[var(--sea-ink-soft)]">No conversations match “{query.trim()}”.</li>
+                <li className="px-4 py-6 text-center text-xs text-[var(--sea-ink-soft)]">{t('messages.noMatch')} “{query.trim()}”.</li>
               )}
               {visibleConversations.map((conversation) => (
                 <li key={conversation.id} className="border-b border-[var(--line)]">
@@ -108,12 +110,12 @@ export function Messages() {
                     aria-current={conversation.id === activeId ? 'true' : undefined}
                     className={`flex w-full items-center gap-3 px-3 py-3 text-left transition ${conversation.id === activeId ? 'bg-[var(--brand-light)]/70' : 'hover:bg-[var(--brand-light)]/40'}`}
                   >
-                    <Avatar className="h-8 w-8" aria-label={conversation.title ?? 'Conversation'}>
-                      <AvatarFallback name={conversation.title ?? 'Conversation'} />
+                    <Avatar className="h-8 w-8" aria-label={conversation.title ?? t('messages.conversation')}>
+                      <AvatarFallback name={conversation.title ?? t('messages.conversation')} />
                     </Avatar>
                     <span className="flex-1 min-w-0">
                       <span className="block truncate text-sm font-semibold text-[var(--sea-ink)]">
-                        {conversation.title ?? (conversation.type === 'direct' ? 'Direct message' : 'Group')}
+                        {conversation.title ?? (conversation.type === 'direct' ? t('messages.directMessage') : t('messages.group'))}
                       </span>
                       <span className="block truncate text-xs text-[var(--sea-ink-soft)]">
                         {conversation.updatedAt}
@@ -132,17 +134,17 @@ export function Messages() {
                 <div className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-3">
                   <div className="flex-1">
                     <p className="m-0 text-sm font-semibold text-[var(--sea-ink)]">
-                      {conversations.find((conversation) => conversation.id === activeId)?.title ?? 'Select a conversation'}
+                      {conversations.find((conversation) => conversation.id === activeId)?.title ?? t('messages.selectConversation')}
                     </p>
-                    <p className="m-0 text-[0.7rem] text-[var(--sea-ink-soft)]">Direct message</p>
+                    <p className="m-0 text-[0.7rem] text-[var(--sea-ink-soft)]">{t('messages.directMessage')}</p>
                   </div>
                 </div>
   
                 <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[var(--foam)]/40 p-4" aria-busy={messagesLoading}>
-                  {!activeId && <p className="text-center text-sm text-[var(--sea-ink-soft)]">Choose a conversation to start reading.</p>}
+                  {!activeId && <p className="text-center text-sm text-[var(--sea-ink-soft)]">{t('messages.chooseConversation')}</p>}
                   {messagesLoading && <div className="h-20 animate-pulse rounded-xl" />}
                   {!messagesLoading && activeId && messages.length === 0 && (
-                    <p className="text-center text-sm text-[var(--sea-ink-soft)]">No messages yet.</p>
+                    <p className="text-center text-sm text-[var(--sea-ink-soft)]">{t('messages.noMessages')}</p>
                   )}
                   {messages.map((message) => (
                     <div key={message.id} className={`flex ${message.senderId === meData?.me.id ? 'justify-end' : 'justify-start'}`}>
@@ -169,8 +171,8 @@ export function Messages() {
                       onKeyDown={(event) => {
                         if (event.key === 'Enter') void send()
                       }}
-                      placeholder="Type a message..."
-                      aria-label="Type a message"
+                      placeholder={t('messages.typeMessagePlaceholder')}
+                      aria-label={t('messages.typeMessage')}
                       disabled={!activeId || busy}
                       className="flex-1 rounded-full border border-[var(--line)] bg-white py-2 pl-4 pr-10 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none focus:border-[var(--brand)] disabled:opacity-50"
                     />
@@ -178,7 +180,7 @@ export function Messages() {
                       type="button"
                       onClick={() => void send()}
                       disabled={!activeId || !draft.trim() || busy}
-                      aria-label="Send message"
+                      aria-label={t('messages.sendMessage')}
                       variant="default"
                       size="icon"
                       className="absolute right-1.5 h-7 w-7 rounded-full bg-[var(--brand)] text-white transition hover:bg-[var(--brand-dark)] disabled:opacity-50"

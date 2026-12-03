@@ -1,6 +1,7 @@
 package io.github.james5635.chafgram.media.service;
 
 import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.identity.Role;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
@@ -75,7 +76,7 @@ public class MediaAccessService {
 	public void assertCanView(User viewer, MediaAsset asset) {
 		// 0. Deleted by an admin (BR-5.3) → gone for everyone, staff included
 		if (asset.getStatus() == MediaStatus.DELETED) {
-			throw new ApiException(HttpStatus.NOT_FOUND, "Media not found");
+			throw new ApiException(HttpStatus.NOT_FOUND, "Media not found", ErrorCode.MEDIA_NOT_FOUND);
 		}
 
 		// 1. Another member's private post media → deny even for admins (BR-3.7:
@@ -84,7 +85,7 @@ public class MediaAccessService {
 		for (PostMedia pm : postMedia.findByMediaId(asset.getId())) {
 			Post linkedPost = posts.findVisibleById(pm.getPostId()).orElse(null);
 			if (linkedPost != null && !PostVisibilityPolicy.canView(linkedPost, viewer)) {
-				throw new ApiException(HttpStatus.NOT_FOUND, "Media not found");
+				throw new ApiException(HttpStatus.NOT_FOUND, "Media not found", ErrorCode.MEDIA_NOT_FOUND);
 			}
 		}
 
@@ -137,7 +138,7 @@ public class MediaAccessService {
 		}
 
 		// 7. Deny → identical 404
-		throw new ApiException(HttpStatus.NOT_FOUND, "Media not found");
+		throw new ApiException(HttpStatus.NOT_FOUND, "Media not found", ErrorCode.MEDIA_NOT_FOUND);
 	}
 
 	private boolean isAvatarOrLogo(User viewer, MediaAsset asset) {

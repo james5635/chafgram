@@ -28,6 +28,9 @@ members cannot authenticate; suspended members can read but not write.
 (registration, naming, individual revocation); no WebAuthn endpoints or UI ship.
 **FR-1.7 (S)** Optional email verification and password-reset flows via single-use,
 time-boxed tokens (`account_tokens`, only SHA-256 hashes stored).
+**FR-1.8 (M)** Each member has a UI language (`en` or `ja`, default `en`), stored on the
+user and changeable in Settings. The choice applies immediately, sets `<html lang>`, and
+persists across devices. API errors are localized by stable error codes.
 
 ## 2. Members, profiles & social graph
 

@@ -2,32 +2,34 @@ import { Link } from '@tanstack/react-router'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { TrendingUp, ChevronRight } from 'lucide-react'
+import { useI18n } from '../i18n'
 
+export default function RightRail() {
+  const { t } = useI18n()
 const FOLLOW_SUGGESTIONS = [
-  { name: 'Mey Sokka', handle: 'mey', followers: '12.5K followers', avatar: undefined, initials: 'MS' },
-  { name: 'Dara Chan', handle: 'dara', followers: '8.7K followers', avatar: undefined, initials: 'DR' },
-  { name: 'Vichea', handle: 'vichea', followers: '6.3K followers', avatar: undefined, initials: 'VC' },
+  { name: 'Mey Sokka', handle: 'mey', followers: t('rightRail.followers1'), avatar: undefined, initials: 'MS' },
+  { name: 'Dara Chan', handle: 'dara', followers: t('rightRail.followers2'), avatar: undefined, initials: 'DR' },
+  { name: 'Vichea', handle: 'vichea', followers: t('rightRail.followers3'), avatar: undefined, initials: 'VC' },
 ]
 
 const TRENDING = [
-  { rank: 1, topic: 'Tech & AI', posts: '24.8k posts' },
-  { rank: 2, topic: 'Life in Cambodia', posts: '18.3k posts' },
-  { rank: 3, topic: 'Developer Tips', posts: '16.7k posts' },
-  { rank: 4, topic: 'Study and Career', posts: '14.1k posts' },
-  { rank: 5, topic: 'Random Thoughts', posts: '12.9k posts' },
+  { rank: 1, topic: t('rightRail.topic1'), posts: t('rightRail.posts1') },
+  { rank: 2, topic: t('rightRail.topic2'), posts: t('rightRail.posts2') },
+  { rank: 3, topic: t('rightRail.topic3'), posts: t('rightRail.posts3') },
+  { rank: 4, topic: t('rightRail.topic4'), posts: t('rightRail.posts4') },
+  { rank: 5, topic: t('rightRail.topic5'), posts: t('rightRail.posts5') },
 ]
 
-export default function RightRail() {
   return (
     <aside className="hidden w-80 flex-col gap-6 lg:block">
       <section className="island-shell rounded-xl p-5">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="m-0 text-lg font-bold text-[var(--sea-ink)]">Who to follow</h3>
+          <h3 className="m-0 text-lg font-bold text-[var(--sea-ink)]">{t('rightRail.whoToFollow')}</h3>
           <Link
             to="/explore"
             className="text-[0.75rem] font-semibold text-[var(--brand-dark)] no-underline transition hover:underline"
           >
-            See all
+            {t('rightRail.seeAll')}
             <ChevronRight className="h-3.5 w-3.5 ml-0.5 inline" aria-hidden="true" />
           </Link>
         </div>
@@ -47,7 +49,7 @@ export default function RightRail() {
                 </p>
               </div>
               <Button variant="outline" size="sm" className="rounded-full text-xs font-semibold">
-                Follow
+                {t('rightRail.follow')}
               </Button>
             </div>
           ))}
@@ -58,12 +60,12 @@ export default function RightRail() {
         <div className="flex items-center gap-2 mb-4">
           <h3 className="m-0 flex items-center gap-1.5 text-lg font-bold text-[var(--sea-ink)]">
             <TrendingUp className="h-5 w-5 text-amber-500" aria-hidden="true" />
-            Trending
+            {t('rightRail.trending')}
           </h3>
         </div>
         <ol className="list-none m-0 p-0 space-y-3">
           {TRENDING.map((item) => (
-            <li key={item.topic} className="flex items-center gap-3">
+            <li key={item.rank} className="flex items-center gap-3">
               <span className="w-5 text-center text-xs font-bold text-[var(--sea-ink-soft)]">
                 {item.rank}
               </span>
@@ -92,12 +94,12 @@ export default function RightRail() {
               <path d="M120 85 L135 60 L185 12" fill="none" stroke="#2563eb" strokeWidth="1.5" strokeLinejoin="round" />
             </svg>
           </div>
-          <h3 className="m-0 text-lg font-bold text-[var(--sea-ink)]">Join Chafgram Today</h3>
+          <h3 className="m-0 text-lg font-bold text-[var(--sea-ink)]">{t('rightRail.joinTitle')}</h3>
           <p className="m-0 text-sm text-[var(--sea-ink-soft)] leading-6 max-w-xs mx-auto">
-            Be part of our growing company community!
+            {t('rightRail.joinBody')}
           </p>
           <Link to="/welcome" className="rounded-full border border-[var(--brand)] bg-[var(--brand)] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--brand-dark)]">
-            Sign Up
+            {t('rightRail.signUp')}
           </Link>
         </div>
       </section>

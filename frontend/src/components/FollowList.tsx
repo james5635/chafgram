@@ -9,6 +9,7 @@ import {
   MeDocument,
 } from '@/generated/graphql'
 import type { FollowersQuery, FollowingQuery } from '@/generated/graphql'
+import { useI18n } from '../i18n'
 
 interface FollowListProps {
   kind: 'followers' | 'following'
@@ -16,6 +17,7 @@ interface FollowListProps {
 
 /** Shared member list for the followers/following routes. */
 export default function FollowList({ kind }: FollowListProps) {
+  const { t } = useI18n()
   // These routes are intentionally un-nested from /profile/$username, so read
   // params from whichever route is active rather than requiring that match.
   const params = useParams({ strict: false })
@@ -39,14 +41,14 @@ export default function FollowList({ kind }: FollowListProps) {
     <AppShell>
       <div className="page-wrap px-4 pb-8">
         <h1 className="m-0 mb-6 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">
-          {kind === 'followers' ? 'Followers' : 'Following'}
+          {t(kind === 'followers' ? 'follow.followers' : 'follow.following')}
         </h1>
 
         {failed && (
           <p role="alert" className="m-0 text-sm text-[var(--sea-ink-soft)]">
             {kind === 'followers'
-              ? 'Could not load followers. Try again.'
-              : 'Could not load following. Try again.'}
+              ? t('follow.followersError')
+              : t('follow.followingError')}
           </p>
         )}
 
@@ -60,7 +62,7 @@ export default function FollowList({ kind }: FollowListProps) {
 
         {!pending && !failed && members.length === 0 && (
           <p className="m-0 text-sm text-[var(--sea-ink-soft)]">
-            {kind === 'followers' ? 'No followers yet.' : 'No following yet.'}
+            {kind === 'followers' ? t('follow.noFollowers') : t('follow.noFollowing')}
           </p>
         )}
 

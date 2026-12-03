@@ -25,6 +25,10 @@ reach the instance (private network/proxy) — it never means internet-public si
 **BR-1.6** Workspace slug and name changes never rewrite member content.
 **BR-1.7** A purged (hard-deleted) member's content is removed (FK cascades) and their
 `email`/`username` become reusable; an export must be offered before purge. *(proposal)*
+**BR-1.8** UI language is `en` or `ja`, default `en`, stored per user. Before sign-in the
+browser value applies only as a local override. Backend messages stay authored in English
+and expose stable codes; the client maps codes to the selected language, falling back to a
+classification-based message and then the raw text.
 
 ## 2. Members, profiles & social graph
 

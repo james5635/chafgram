@@ -1,6 +1,7 @@
 package io.github.james5635.chafgram.social.service;
 
 import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.common.service.AuditService;
 import io.github.james5635.chafgram.identity.service.MemberAccess;
 import io.github.james5635.chafgram.identity.Role;
@@ -100,7 +101,7 @@ public class PostService {
 		boolean isAuthor = post.getAuthorId().equals(actor.getId());
 		boolean isAdmin = actor.getRole() == Role.ADMIN;
 		if (!isAuthor && !isAdmin) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "Only the author or an admin can delete this post");
+			throw new ApiException(HttpStatus.FORBIDDEN, "Only the author or an admin can delete this post", ErrorCode.NOT_AUTHOR);
 		}
 		if (post.getDeletedAt() == null) {
 			post.setDeletedAt(Instant.now()); // tombstone, not a row delete (BR-3.3 spirit)
@@ -159,7 +160,7 @@ public class PostService {
 
 	Post findVisible(Long postId) {
 		return posts.findVisibleById(postId)
-				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found or removed"));
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found or removed", ErrorCode.POST_NOT_FOUND));
 	}
 
 	private void attachMedia(Long postId, List<Long> mediaIds) {
@@ -186,7 +187,7 @@ public class PostService {
 		// create path: type-specific rules (BR-3.2)
 		List<Long> media = mediaIds == null ? List.of() : mediaIds;
 		if (media.size() != new HashSet<>(media).size()) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "Duplicate media items are not allowed");
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Duplicate media items are not allowed", ErrorCode.DUPLICATE_MEDIA_IDS);
 		}
 		if (requiredType == PostType.NOTE) {
 			if (media.isEmpty() && (body == null || body.isBlank())) {
@@ -205,12 +206,12 @@ public class PostService {
 		// media kind must match the post type, and every asset must be owned by the author (BR-5.3)
 		for (Long id : media) {
 			MediaAsset asset = mediaAssets.findById(id)
-					.orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Media not found: " + id));
+					.orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Media not found: " + id, ErrorCode.MEDIA_NOT_FOUND));
 			if (!asset.getOwnerUserId().equals(actor.getId())) {
 				throw new ApiException(HttpStatus.FORBIDDEN, "You can only attach media you uploaded");
 			}
 			if (asset.getStatus() != MediaStatus.READY) {
-				throw new ApiException(HttpStatus.BAD_REQUEST, "Media is not ready yet");
+				throw new ApiException(HttpStatus.BAD_REQUEST, "Media is not ready yet", ErrorCode.MEDIA_NOT_READY);
 			}
 			if (requiredType == PostType.PHOTO && asset.getKind() != MediaKind.IMAGE) {
 				throw new ApiException(HttpStatus.BAD_REQUEST, "Photo posts take images only");

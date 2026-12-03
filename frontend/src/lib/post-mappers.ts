@@ -1,4 +1,5 @@
 import type { FollowingFeedQuery } from '../generated/graphql'
+import { en, ja, translate, type Language, type TranslationKey } from '../i18n/dictionaries'
 import { gradientPlaceholder } from './placeholders'
 
 type FeedPost = FollowingFeedQuery['followingFeed']['posts'][number]
@@ -17,7 +18,7 @@ export interface PostCardData {
 }
 
 /** Map a backend Post to the presentational shape PostCard expects. */
-export function toPostCardData(post: FeedPost): PostCardData {
+export function toPostCardData(post: FeedPost, language: Language = 'en'): PostCardData {
   const type = post.type
   const initials = post.author.displayName
     .split(' ')
@@ -34,9 +35,9 @@ export function toPostCardData(post: FeedPost): PostCardData {
       username: post.author.username,
       initials: initials || post.author.username.slice(0, 2).toUpperCase(),
     },
-    createdAt: formatCreatedAt(post.createdAt),
+    createdAt: formatCreatedAt(post.createdAt, language),
     body: post.body ?? '',
-    media: mediaFor(type, post.mediaIds, post.mediaUrls, post.body),
+    media: mediaFor(type, post.mediaIds, post.mediaUrls, post.body, language),
     reactions: { count: post.reactionCount, myReaction: post.myReaction },
     comments: post.commentCount,
     shares: 0,
@@ -57,6 +58,7 @@ function mediaFor(
   mediaIds: string[],
   mediaUrls: string[],
   body: string | null,
+  language: Language,
 ): PostCardData['media'] {
   if (mediaIds.length > 0 && (type === 'PHOTO' || type === 'VIDEO')) {
     return mediaIds.flatMap((id, index) => {
@@ -65,7 +67,7 @@ function mediaFor(
       return [{
         id,
         url,
-        alt: body?.trim() ? `${type === 'VIDEO' ? 'Post video' : 'Post image'}: ${body}` : `Post ${type.toLowerCase()}`,
+        alt: localizedAlt(body, type, language),
         kind: type === 'VIDEO' ? 'VIDEO' : 'IMAGE',
       } as const]
     })
@@ -76,22 +78,32 @@ function mediaFor(
       url: gradientPlaceholder({
         colors: type === 'VIDEO' ? ['#4a6f8c', '#9db8c9'] : ['#6ba8e0', '#bcdcf5'],
       }),
-      alt: 'Post media',
+      alt: localizedAlt(null, type, language),
       kind: 'IMAGE',
     },
   ]
 }
 
 /** Coarse relative time — enough for a mock-free feed label. */
-export function formatCreatedAt(iso: string): string {
+export function formatCreatedAt(iso: string, language: Language = 'en'): string {
+  const dictionary = language === 'ja' ? ja : en
   const timestamp = Date.parse(iso)
   if (Number.isNaN(timestamp)) return iso
   const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000))
-  if (seconds < 60) return 'just now'
+  if (seconds < 60) return translate(dictionary, 'post.justNow')
   const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m ago`
+  if (minutes < 60) return translate(dictionary, 'post.minutesAgo', { n: minutes })
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
+  if (hours < 24) return translate(dictionary, 'post.hoursAgo', { n: hours })
   const days = Math.floor(hours / 24)
-  return `${days}d ago`
+  return translate(dictionary, 'post.daysAgo', { n: days })
+}
+
+function localizedAlt(body: string | null, type: FeedPost['type'], language: Language): string {
+  const dictionary = language === 'ja' ? ja : en
+  if (body?.trim()) {
+    return translate(dictionary, type === 'VIDEO' ? 'post.videoAlt' : 'post.imageAlt', { body })
+  }
+  const key = (type === 'VIDEO' ? 'post.video' : type === 'PHOTO' ? 'post.image' : 'post.note') as TranslationKey
+  return translate(dictionary, key)
 }

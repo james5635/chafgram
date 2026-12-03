@@ -389,6 +389,7 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 						.content("{\"query\":\"mutation { createPost(type: PHOTO, mediaIds: [\\\"" + mediaId + "\\\", \\\"" + mediaId + "\\\"]) { id } }\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.errors[0].extensions.classification", is("BAD_REQUEST")))
+				.andExpect(jsonPath("$.errors[0].extensions.code", is("DUPLICATE_MEDIA_IDS")))
 				.andExpect(jsonPath("$.errors[0].message", org.hamcrest.Matchers.containsString("Duplicate media")));
 	}
 
@@ -405,6 +406,7 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 						.content("{\"query\":\"mutation { createPost(type: PHOTO, mediaIds: [\\\"" + mediaId + "\\\"]) { id } }\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.errors[0].extensions.classification", is("BAD_REQUEST")))
+				.andExpect(jsonPath("$.errors[0].extensions.code", is("MEDIA_NOT_READY")))
 				.andExpect(jsonPath("$.errors[0].message", org.hamcrest.Matchers.containsString("not ready")));
 	}
 }

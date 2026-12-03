@@ -6,12 +6,14 @@ import AppShell from '@/components/AppShell'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import FollowButton from '@/components/FollowButton'
 import { SearchMembersDocument } from '@/generated/graphql'
+import { useI18n } from '../i18n'
 
 export const Route = createFileRoute('/search')({
   component: Search,
 })
 
 export function Search() {
+  const { t } = useI18n()
   const [input, setInput] = useState('')
   const [term, setTerm] = useState('')
 
@@ -29,7 +31,7 @@ export function Search() {
   return (
     <AppShell>
       <div className="page-wrap px-4 pb-8">
-        <h1 className="m-0 mb-6 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">Search people</h1>
+        <h1 className="m-0 mb-6 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">{t('search.heading')}</h1>
 
         <div className="relative mb-6">
           <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sea-ink-soft)]" aria-hidden="true" />
@@ -37,21 +39,21 @@ export function Search() {
             type="search"
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            placeholder="Search people by name or username…"
-            aria-label="Search people"
+            placeholder={t('search.placeholder')}
+            aria-label={t('search.label')}
             className="w-full rounded-full border border-[var(--line)] bg-[var(--surface-strong)] py-2 pl-9 pr-3 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none transition focus:border-[var(--brand)]"
           />
         </div>
 
         {!term && (
           <p className="m-0 text-sm text-[var(--sea-ink-soft)]">
-            Search for colleagues by name or username.
+            {t('search.hint')}
           </p>
         )}
 
         {error && (
           <p role="alert" className="m-0 text-sm text-[#9f3030]">
-            Could not search people. Try a different name or try again.
+            {t('search.error')}
           </p>
         )}
 
@@ -64,7 +66,7 @@ export function Search() {
         )}
 
         {!loading && !error && term && people.length === 0 && (
-          <p className="m-0 text-sm text-[var(--sea-ink-soft)]">No people found.</p>
+          <p className="m-0 text-sm text-[var(--sea-ink-soft)]">{t('search.nothing')}</p>
         )}
 
         {!loading && !error && people.length > 0 && (
