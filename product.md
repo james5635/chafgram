@@ -168,7 +168,7 @@ These change what gets built and must be answered by the owner:
    service; storage backend (local disk vs S3-compatible).
 3. **Messaging transport** — WebSocket/STOMP vs. WebFlux/SSE; whether messaging is
    real-time only or also offline-tolerant.
-4. **Moderation model** — admin-only roles, or trusted member roles; audit logging scope.
+4. **Audit logging scope** — moderation is admin-only; what to record and retain.
 5. **Content retention** — configurable retention policies, legal hold, export/e-discovery.
 6. **Data export** — member data export (GDPR-style) for the company's own obligations.
 7. **Release & support model** — release cadence, upgrade guarantees, security disclosure

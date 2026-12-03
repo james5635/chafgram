@@ -9,7 +9,7 @@
 > stated here as a rule.
 > Items marked **(proposal)** need owner sign-off.
 >
-> Roles: `member`, `moderator`, `admin` — one workspace per deployment.
+> Roles: `member`, `admin` — one workspace per deployment.
 
 ## 1. Identity, workspace & invites
 
@@ -19,7 +19,7 @@ identity, or discovery.
 case-insensitive (collation); emails/usernames are stored lowercased.
 **BR-1.3** Bootstrap: the first account created in a fresh deployment becomes `admin`.
 **(proposal)**
-**BR-1.4** Only an `admin` may grant/revoke `admin`; `moderator` may not change roles.
+**BR-1.4** Only an `admin` may grant/revoke `admin`.
 **BR-1.5** `invite_only` is the default signup mode; `open` remains bounded by whoever can
 reach the instance (private network/proxy) — it never means internet-public signup.
 **BR-1.6** Workspace slug and name changes never rewrite member content.
@@ -87,7 +87,7 @@ visible to both.
 **BR-6.3** Leaving or being removed from a group removes the member from the conversation;
 they can no longer read new messages; past messages remain on server per retention
 policy. *(proposal)*
-**BR-6.4** Messages may be edited by their sender; `edited_at` is stored; moderators can
+**BR-6.4** Messages may be edited by their sender; `edited_at` is stored; admins can
 tombstone messages. *(edit time-window: open decision)*
 **BR-6.5** `sender_id` is retained as nullable: if the sender is purged, their messages
 survive as "Deactivated member" (schema `ON DELETE SET NULL`).
@@ -111,7 +111,7 @@ purged members' identities.
 
 ## 9. Moderation & reports
 
-**BR-9.1** Only `moderator`/`admin` resolve reports; `member` has no visibility into the
+**BR-9.1** Only `admin` resolves reports; `member` has no visibility into the
 queue or audit log.
 **BR-9.2** Every moderation state transition emits an audit entry; audit rows are never
 edited or deleted through the application.

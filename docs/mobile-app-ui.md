@@ -50,7 +50,7 @@
 | Message thread | Yes | Read/send messages |
 | Compose | Yes | Text/photo/video post |
 | Settings | Yes | Theme, notification preferences, sign out |
-| Admin surfaces *(proposal)* | Admin/Mod | Members, reports, audit (scope open) |
+| Admin surfaces *(proposal)* | Admin | Members, reports, audit (scope open) |
 
 ## 5. Global shell
 
@@ -179,7 +179,7 @@ added to the FR/BR docs before implementation.
 1. Is a native app actually funded/scheduled, or does this remain a design proposal?
 2. Per-company builds vs a managed store app with server discovery.
 3. Watch presentation: vertical shorts, 16:9 player, or both.
-4. Admin/moderation screens in v1 or later.
+4. Admin screens in v1 or later.
 5. Does `/api/v1/auth/refresh` need a native-friendly (non-cookie) contract?
 6. Push provider and BR-7.1 amendment, if ever approved.
 

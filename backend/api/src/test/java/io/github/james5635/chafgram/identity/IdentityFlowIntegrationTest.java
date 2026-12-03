@@ -25,6 +25,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -450,5 +451,19 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 		asset.setMimeType("image/png");
 		asset.setSizeBytes(10L);
 		return mediaAssets.save(asset);
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void createInviteRejectsModeratorRole() throws Exception {
+		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password");
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"query\":\"mutation { createInvite(email: \\\"new@example.com\\\", role: \\\"moderator\\\") { token } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.errors[0].extensions.classification", is("BAD_REQUEST")))
+				.andExpect(jsonPath("$.errors[0].message", containsString("Role must be one of: member, admin")));
 	}
 }

@@ -10,7 +10,7 @@
 > Items marked **(proposal)** need owner sign-off.
 > Priority: **M**ust / S**h**ould / **C**ould (MoSCoW).
 >
-> Roles: `member`, `moderator`, `admin` — one workspace per deployment.
+> Roles: `member`, `admin` — one workspace per deployment.
 
 ## 1. Identity, workspace & invites
 
@@ -43,7 +43,7 @@ time-boxed tokens (`account_tokens`, only SHA-256 hashes stored).
 (1 video). Body optional for media-only posts. Each post has a visibility chosen at
 creation: public (every workspace member) or private (author only), default public.
 **FR-3.2 (M)** Posts can be edited; `updated_at` records the edit; `edited` marker shown.
-**FR-3.3 (M)** Authors delete own posts; `moderator`/`admin` delete any post; deletion is
+**FR-3.3 (M)** Authors delete own posts; `admin` deletes any post; deletion is
 a tombstone (`deleted_at`), not a row drop.
 **FR-3.4 (M)** Home feed = reverse-chronological following-feed of **public** posts from
 members you follow, with cursor pagination. The viewer's own posts and private posts are
@@ -62,7 +62,7 @@ excluding tombstones, blocked authors and other members' private posts.
 
 **FR-4.1 (M)** Members comment on posts; replies to comments allowed at 1 level of depth.
 **FR-4.2 (M)** Comment authors edit own comments (`edited_at` shown); authors and
-`moderator`/`admin` can delete (tombstone).
+`admin` can delete (tombstone).
 **FR-4.3 (M)** Comments list per post with cursor pagination, oldest-first.
 **FR-4.4 (S)** @mentions in comments/post bodies notify mentioned members. *(proposal:
 parse at write time; membership of mention scope = same workspace)*
@@ -115,12 +115,12 @@ V1).
 
 **FR-9.1 (M)** Members report a post, comment, message, or user
 (`reason: spam|harassment|nsfw|violence|impersonation|other`).
-**FR-9.2 (M)** Moderator queue: list reports, take ownership (`reviewing`),
+**FR-9.2 (M)** Admin report queue: list reports, take ownership (`reviewing`),
 action (`actioned`) or dismiss (`dismissed`).
-**FR-9.3 (M)** Actions taken by moderators/admins write `audit_log` entries (append-only).
-**FR-9.4 (M)** moderators/admins can delete any post/comment/message; admins can suspend
+**FR-9.3 (M)** Actions taken by admins write `audit_log` entries (append-only).
+**FR-9.4 (M)** admins can delete any post/comment/message and can suspend
 or deactivate any member and change roles.
-**FR-9.5 (S)** View the audit log (who did what, when) — moderator-visible.
+**FR-9.5 (S)** View the audit log (who did what, when) — admin-visible.
 **FR-9.6 (S)** Bulk actions (e.g., purge reported media). *(proposal)*
 
 ## 10. Workspace administration & ops

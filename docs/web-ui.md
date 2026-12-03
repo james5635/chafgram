@@ -82,11 +82,11 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/messages/:conversationId` | Redirect | Legacy thread URL | Redirects to `/messages` |
 | `/admin/members` | Admin | Admin: members | List/search/filter/role/suspend/deactivate |
 | `/admin/settings` | Admin | Admin: workspace settings | Name/slug/logo/color/signup mode |
-| `/admin/audit` | Admin/Mod | Admin: audit log | Filter by actor/action/target/date |
-| `/admin/reports` | Admin/Mod | Admin: reports queue | Review/action/dismiss reports |
+| `/admin/audit` | Admin | Admin: audit log | Filter by actor/action/target/date |
+| `/admin/reports` | Admin | Admin: reports queue | Review/action/dismiss reports |
 | `/settings` | Yes | Member settings | Theme, notification prefs |
 
-Roles: `member`, `moderator`, `admin`. One workspace per deployment (BR-1.1).
+Roles: `member`, `admin`. One workspace per deployment (BR-1.1).
 
 ---
 
@@ -467,13 +467,13 @@ Traceability: FR-2.2, BR-2.2.
 
 ### 5.8 Admin console
 
-Access: `admin` routes enforce `ROLE_ADMIN`; moderator routes `ROLE_MODERATOR|ROLE_ADMIN` (architecture.md §10). Auth failures return HTTP 200 + `errors[]` with `extensions.classification` — assert on `$.errors`, not status.
+Access: staff-only routes enforce `ROLE_ADMIN` (architecture.md §10). Auth failures return HTTP 200 + `errors[]` with `extensions.classification` — assert on `$.errors`, not status.
 
 | Sub-screen | Path | Components |
 |------------|------|------------|
 | Members | `/admin/members` | `.demo-table-shell` overflow-x table; header `chip-bg`; row hover `lagoon` 8%; columns: avatar, username, display name, role, status, last action; role change buttons; suspend/deactivate/reactivate |
 | Workspace settings | `/admin/settings` | Workspace name, slug, logo, primary color, signup mode (`invite_only` default \| `open`); note slug/name changes never rewrite content (BR-1.6); `open` never internet-public (BR-1.5) |
-| Audit log | `/admin/audit` | Filter: actor, action, target type, date range; append-only entries; moderator-visible only (BR-9.1) |
+| Audit log | `/admin/audit` | Filter: actor, action, target type, date range; append-only entries; admin-visible only (BR-9.1) |
 | Reports queue | `/admin/reports` | List reports (reason: spam\|harassment\|nsfw\|violence\|impersonation\|other); take ownership (`reviewing`), action (`actioned`) or dismiss (`dismissed`); rate limit 1 per member per target per 24h (BR-9.3, proposal) |
 
 Traceability: FR-1.4, FR-1.5, FR-9.1–FR-9.6, FR-10.1–FR-10.5, BR-1.4–BR-1.6, BR-2.4, BR-9.1–BR-9.5, BR-10.1–BR-10.5, BR-11.3.
@@ -636,7 +636,7 @@ Traceability: FR-6.2, FR-6.3, FR-6.4, FR-6.6, BR-6.3–BR-6.6.
 
 ### 5.8 Admin surfaces (mobile-dense)
 
-Access: `admin` routes enforce `ROLE_ADMIN`; moderator routes `ROLE_MODERATOR|ROLE_ADMIN`
+Access: staff-only routes enforce `ROLE_ADMIN`
 (architecture.md §10). Auth failures return HTTP 200 + `errors[]` with
 `extensions.classification` — assert on `$.errors`, not status.
 
@@ -645,9 +645,9 @@ from `design.md` §8, `.demo-table-shell`).
 
 | Sub-screen | Components |
 |------------|------------|
-| Members | `/admin/members`: list/search/filter · avatar · username · role · status · last activity. Role change (only `admin` grants/revokes `admin`, BR-1.4; `moderator` may not change roles). Suspend / deactivate / reactivate (FR-1.4, FR-1.5). |
+| Members | `/admin/members`: list/search/filter · avatar · username · role · status · last activity. Role change (only `admin` grants/revokes `admin`, BR-1.4). Suspend / deactivate / reactivate (FR-1.4, FR-1.5). |
 | Workspace settings | `/admin/settings`: name, slug, logo, primary color, signup mode (`invite_only` default \| `open`, FR-1.1). Slug/name changes never rewrite member content (BR-1.6). `open` never means internet-public (BR-1.5). |
-| Audit log | `/admin/audit`: filter actor/action/target/date; append-only; moderator-visible only (BR-9.1, BR-9.2, BR-11.3). |
+| Audit log | `/admin/audit`: filter actor/action/target/date; append-only; admin-visible only (BR-9.1, BR-9.2, BR-11.3). |
 | Reports queue | `/admin/reports`: list reports (reason: spam\|harassment\|nsfw\|violence\|impersonation\|other); take ownership (`reviewing`), action (`actioned`) or dismiss (`dismissed`); rate limit 1 per member per target per 24h (BR-9.3, proposal). |
 
 Traceability: FR-1.4, FR-1.5, FR-9.1–FR-9.6, FR-10.1–FR-10.5, BR-1.4–BR-1.6, BR-2.4, BR-9.1–BR-9.5, BR-10.1–BR-10.5, BR-11.3.
@@ -707,7 +707,6 @@ Part III. Tablet IA (icon rail or hidden menu) is still to be confirmed.
 4. Brand mark for Chafgram (the rail's white "C" disc is a placeholder; design.md §14 #2).
 5. Watch: vertical shorts vs 16:9 inline player vs both (design.md §14 #1).
 6. Dark-mode watch view: pure `--bg-base` theater or lifted surface (design.md §14 #5).
-7. Admin surface scope and which routes are `moderator`-visible vs `admin`-only.
 
 ---
 
