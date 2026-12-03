@@ -6,6 +6,7 @@ import io.github.james5635.chafgram.social.dto.CommentDto;
 import io.github.james5635.chafgram.social.dto.NotificationDto;
 import io.github.james5635.chafgram.social.dto.ReactionSummaryDto;
 import io.github.james5635.chafgram.social.dto.FeedPageDto;
+import io.github.james5635.chafgram.social.dto.MemberDirectoryPageDto;
 import io.github.james5635.chafgram.social.utils.CurrentMember;
 import io.github.james5635.chafgram.social.utils.PostVisibilityPolicy;
 
@@ -29,6 +30,7 @@ import org.springframework.stereotype.Controller;
 import io.github.james5635.chafgram.common.ApiException;
 import io.github.james5635.chafgram.common.utils.ErrorCode;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -98,6 +100,54 @@ public class SocialQueryResolver {
 				.limit(limit)
 				.map(user -> views.member(user, actor))
 				.toList();
+	}
+
+	/**
+	 * Default member directory for /search: an empty query lists all members,
+	 * a prefix narrows the same list. Self and both-way blocked members are
+	 * excluded; deactivated/suspended members are included with their status so
+	 * the client can badge them. Keyset-paginated by username — fetches past
+	 * blocked rows until the page fills, and the cursor points after the last
+	 * returned row so no member is skipped or repeated.
+	 */
+	@QueryMapping
+	public MemberDirectoryPageDto memberDirectory(@Argument String query, @Argument Integer first,
+			@Argument String cursor) {
+		User actor = current.require();
+		String prefix = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+		int limit = first == null ? 20 : Math.min(Math.max(first, 1), 100);
+		Set<Long> hidden = new HashSet<>(blocks.findBlockedIds(actor.getId()));
+		hidden.addAll(blocks.findBlockerIds(actor.getId()));
+
+		List<User> page = new ArrayList<>();
+		String after = views.decodeMemberCursor(cursor);
+		boolean hasMore = false;
+		// Each window fetches one sentinel row past the remaining need, so a full
+		// window proves more rows exist. The loop fetches past blocked rows until
+		// the page fills; the iteration cap bounds the scan when blocks are dense.
+		for (int window = 0; page.size() < limit && window < 20; window++) {
+			int windowSize = limit - page.size() + 1;
+			List<User> fetched = users.findDirectory(prefix, after, actor.getId(), PageRequest.of(0, windowSize));
+			if (fetched.isEmpty()) {
+				break;
+			}
+			hasMore = fetched.size() == windowSize;
+			for (User user : fetched) {
+				if (page.size() == limit) {
+					break;
+				}
+				after = user.getUsername();
+				if (!hidden.contains(user.getId())) {
+					page.add(user);
+				}
+			}
+			if (!hasMore) {
+				break;
+			}
+		}
+		String nextCursor = hasMore ? views.encodeMemberCursor(after) : null;
+		return new MemberDirectoryPageDto(
+				page.stream().map(user -> views.member(user, actor)).toList(), nextCursor);
 	}
 
 	@QueryMapping

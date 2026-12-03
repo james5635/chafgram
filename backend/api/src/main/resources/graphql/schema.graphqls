@@ -13,6 +13,7 @@ type Query {
   me: Member!
   member(username: String!): Member
   searchMembers(query: String!, first: Int = 20): [Member!]!
+  memberDirectory(query: String, first: Int = 20, cursor: String): MemberDirectoryPage!
   memberById(id: ID!): Member
   members(first: Int = 50, query: String): [MemberDetail!]!
   followers(username: String!, first: Int = 50): [Member!]!

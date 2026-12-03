@@ -8,6 +8,7 @@ interface FollowButtonProps {
   name: string
   isFollowing: boolean
   size?: 'sm' | 'md'
+  disabled?: boolean
   onOptimisticChange?: (following: boolean) => void
 }
 
@@ -17,6 +18,7 @@ export default function FollowButton({
   name,
   isFollowing,
   size = 'md',
+  disabled = false,
   onOptimisticChange,
 }: FollowButtonProps) {
   const { t } = useI18n()
@@ -29,7 +31,7 @@ export default function FollowButton({
   useEffect(() => setFollowing(isFollowing), [isFollowing])
 
   async function toggle() {
-    if (pending.current) return
+    if (pending.current || disabled) return
     pending.current = true
     setError(null)
 
@@ -58,7 +60,8 @@ export default function FollowButton({
         type="button"
         aria-label={`${following ? t('follow.unfollow') : t('follow.follow')} ${name}`}
         onClick={() => void toggle()}
-        className={`rounded-full border transition ${
+        disabled={disabled}
+        className={`rounded-full border transition disabled:cursor-not-allowed disabled:opacity-50 ${
           size === 'sm' ? 'min-h-11 px-3 py-1 text-xs' : 'min-h-11 px-4 py-2 text-sm'
         } ${
           following

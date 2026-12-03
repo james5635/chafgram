@@ -6,7 +6,7 @@ import { FollowDocument, UnfollowDocument } from '../generated/graphql'
 import FollowButton from './FollowButton'
 
 function renderButton(
-  props: { isFollowing?: boolean; fail?: boolean; onOptimisticChange?: (following: boolean) => void } = {},
+  props: { isFollowing?: boolean; fail?: boolean; disabled?: boolean; onOptimisticChange?: (following: boolean) => void } = {},
 ) {
   const calls: string[] = []
   const link = new ApolloLink((operation) => {
@@ -28,6 +28,7 @@ function renderButton(
         userId="7"
         name="Bob"
         isFollowing={props.isFollowing ?? false}
+        disabled={props.disabled ?? false}
         onOptimisticChange={props.onOptimisticChange}
       />
     </ApolloProvider>,
@@ -80,5 +81,15 @@ describe('FollowButton', () => {
     fireEvent.click(button)
 
     await waitFor(() => expect(calls).toHaveLength(1))
+  })
+
+  it('renders disabled and fires no mutation when disabled', () => {
+    const calls = renderButton({ disabled: true })
+    const button = screen.getByRole('button', { name: 'Follow Bob' })
+
+    expect(button).toBeDisabled()
+    fireEvent.click(button)
+
+    expect(calls).toHaveLength(0)
   })
 })
