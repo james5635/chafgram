@@ -218,7 +218,8 @@ use blue for static text or decoration.
 | Alert | `.demo-alert` tinted amber/red variants, 1rem radius |
 | Table | `.demo-table-shell` overflow-x; header `chip-bg`; row hover `lagoon` 8% |
 | Search nav item | labelled "Search", links to `/search`, active `--brand-light` |
-| Follow button | optimistic Follow / Following pill for a member id; rollback on failure; no overlay |
+| Search directory | `/search` shows the paginated member directory on mount (`memberDirectory`, keyset by username, "Load more" while `nextCursor`); the search input is sticky and filters the same list in place. Deactivated rows are plain "Deactivated member" text (no link, no follow); suspended rows keep identity with a small `--line`-bordered "Suspended" badge and a disabled follow button |
+| Follow button | optimistic Follow / Following pill for a member id; rollback on failure; no overlay; `disabled` (e.g. suspended members) renders at 50% opacity and fires nothing |
 | Empty state | kicker + one line of guidance + one action; never a dead end |
 | Toast *(proposal)* | bottom-center, `surface-strong`, `--line` border, auto-dismiss 4s |
 

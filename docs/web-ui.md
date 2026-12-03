@@ -447,11 +447,12 @@ Traceability: FR-6.2, FR-6.3, FR-6.4, FR-6.6, BR-6.3–BR-6.6.
 
 | Component | Where | How |
 |-----------|-------|-----|
-| Search input | Below page title | `type="search"` labelled "Search people", placeholder "Search people by name or username…", 250ms debounce into the query term |
-| Idle prompt | Before typing | "Search for colleagues by name or username." |
-| Result list | After a query | Single-column `<ul>` of `.island-shell` rows; each row has a profile `Link` with `Avatar` size 40, display name, `@username` and optional bio, plus a sibling `FollowButton` driven by `isFollowing` |
-| Empty / error | Query states | "No people found." or a `role="alert"` message with a path forward |
-| Data source | GraphQL | `searchMembers(query: String!, first: 20)` returning public `Member` fields including `isFollowing`; blocked, deactivated and self rows omitted |
+| Search input | Sticky below page title (`sticky top-0`, token surface) | `type="search"` labelled "Search people", placeholder "Search people by name or username…", 250ms debounce into the query term; `Esc` clears the filter |
+| Member directory | On mount, before any typing | Single-column `<ul>` of `.island-shell` rows; each row has a profile `Link` with `Avatar` size 40, display name, `@username` and optional bio, plus a sibling `FollowButton` driven by `isFollowing`. Typing filters the same directory in place; clearing restores it |
+| Status rows | Directory | Deactivated members render as a plain (non-link) row reading "Deactivated member" with no follow control; suspended members keep their identity with a "Suspended" badge and a disabled `FollowButton` (BR-2.4) |
+| Load more | Below the list | Shown while `nextCursor` is non-null; `fetchMore` appends the next cursor page, merging unique members by `id` |
+| Empty / error | Query states | Empty workspace: "You're the only member of this workspace — invite colleagues!"; filtered to nothing: "No people found."; failures: `role="alert"` with a path forward; loading: `island-shell h-16 animate-pulse` skeletons |
+| Data source | GraphQL | `memberDirectory(query: String, first: Int = 20, cursor: String): MemberDirectoryPage!` ordered by username; empty `query` lists the whole directory, a prefix narrows the same list; self and both-way blocked members are excluded, deactivated/suspended members are included with their `status` |
 
 ### Followers and Following (`/profile/$username/followers`, `/profile/$username/following`)
 

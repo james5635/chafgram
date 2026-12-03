@@ -32,7 +32,7 @@ time-boxed tokens (`account_tokens`, only SHA-256 hashes stored).
 ## 2. Members, profiles & social graph
 
 **FR-2.1 (M)** Members have profile: username, display name, bio (≤ 160), avatar.
-**FR-2.2 (M)** Follow/unfollow any member; view followers/following lists.
+**FR-2.2 (M)** Follow/unfollow any member; view followers/following lists; browse the paginated member directory on `/search` (empty query lists all members, a prefix filters the same list).
 **FR-2.3 (M)** Block/unblock a member.
 **FR-2.4 (S)** Avatar upload via the media pipeline (`avatar_media_id`).
 **FR-2.5 (S)** Last-seen presence (throttled client updates).
