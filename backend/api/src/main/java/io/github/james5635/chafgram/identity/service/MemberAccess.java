@@ -1,6 +1,7 @@
 package io.github.james5635.chafgram.identity.service;
 
 import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -67,7 +68,7 @@ public class MemberAccess {
 	public User requireAdmin(String username) {
 		User user = requireWriteable(username);
 		if (user.getRole() != Role.ADMIN) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "Requires admin");
+			throw new ApiException(HttpStatus.FORBIDDEN, "Requires admin", ErrorCode.ROLE_NOT_ALLOWED);
 		}
 		return user;
 	}

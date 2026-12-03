@@ -1,6 +1,7 @@
 package io.github.james5635.chafgram.social.service;
 
 import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.notifications.NotificationEntityType;
 import io.github.james5635.chafgram.notifications.service.NotificationService;
@@ -45,7 +46,7 @@ public class ReactionService {
 	@Transactional
 	public void reactToPost(User actor, Long postId, ReactionType type) {
 		Post post = posts.findVisibleById(postId)
-				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found or removed"));
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found or removed", ErrorCode.POST_NOT_FOUND));
 		PostVisibilityPolicy.requireCanView(post, actor);
 		ReactionId id = new ReactionId(postId, actor.getId());
 		boolean isNew = !postReactions.existsById(id);
@@ -70,7 +71,7 @@ public class ReactionService {
 	@Transactional
 	public void reactToComment(User actor, Long commentId, ReactionType type) {
 		Comment comment = comments.findVisibleById(commentId)
-				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Comment not found or removed"));
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Comment not found or removed", ErrorCode.COMMENT_NOT_FOUND));
 		CommentReactionId id = new CommentReactionId(commentId, actor.getId());
 		boolean isNew = !commentReactions.existsById(id);
 		CommentReaction reaction = commentReactions.findById(id).orElseGet(() -> {

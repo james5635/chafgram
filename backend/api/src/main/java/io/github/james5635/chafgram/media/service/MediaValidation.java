@@ -1,6 +1,7 @@
 package io.github.james5635.chafgram.media.service;
 
 import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.identity.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -40,7 +41,7 @@ public class MediaValidation {
 					"At most " + max + " media item(s) can be attached");
 		}
 		if (mediaIds.stream().distinct().count() != mediaIds.size()) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "Duplicate media items are not allowed");
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Duplicate media items are not allowed", ErrorCode.DUPLICATE_MEDIA_IDS);
 		}
 		return mediaIds.stream()
 				.map(id -> validateOne(actor, id, allowedKinds))
@@ -49,12 +50,12 @@ public class MediaValidation {
 
 	private MediaAsset validateOne(User actor, Long id, MediaKind... allowedKinds) {
 		MediaAsset asset = mediaAssets.findById(id)
-				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Media not found"));
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Media not found", ErrorCode.MEDIA_NOT_FOUND));
 		if (!asset.getOwnerUserId().equals(actor.getId())) {
 			throw new ApiException(HttpStatus.FORBIDDEN, "Media belongs to another member");
 		}
 		if (asset.getStatus() != MediaStatus.READY) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "Media is not ready yet");
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Media is not ready yet", ErrorCode.MEDIA_NOT_READY);
 		}
 		if (allowedKinds.length > 0) {
 			for (MediaKind kind : allowedKinds) {

@@ -1,6 +1,7 @@
 package io.github.james5635.chafgram.media.service;
 
 import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.common.service.AuditService;
 import io.github.james5635.chafgram.identity.User;
 import org.slf4j.Logger;
@@ -106,7 +107,7 @@ public class MediaService {
 	@Transactional(readOnly = true)
 	public MediaAsset get(Long id) {
 		return mediaAssets.findById(id)
-				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Media not found"));
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Media not found", ErrorCode.MEDIA_NOT_FOUND));
 	}
 
 	/**
@@ -121,7 +122,7 @@ public class MediaService {
 	@Transactional
 	public void deleteForModeration(User actor, Long mediaId) {
 		MediaAsset asset = mediaAssets.findById(mediaId)
-				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Media not found"));
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Media not found", ErrorCode.MEDIA_NOT_FOUND));
 		if (asset.getStatus() == MediaStatus.DELETED) {
 			return;
 		}

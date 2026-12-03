@@ -25,6 +25,7 @@ import io.github.james5635.chafgram.identity.utils.Validation;
 import io.github.james5635.chafgram.identity.Role;
 import io.github.james5635.chafgram.identity.Language;
 import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.UserStatus;
 
@@ -77,7 +78,7 @@ public class IdentityMutationResolver {
 			parsed = Language.valueOf(language.toUpperCase(Locale.ROOT));
 		}
 		catch (RuntimeException e) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "Language must be one of: en, ja");
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Language must be one of: en, ja", ErrorCode.VALIDATION_FAILED);
 		}
 		return memberService.setLanguage(username, parsed);
 	}

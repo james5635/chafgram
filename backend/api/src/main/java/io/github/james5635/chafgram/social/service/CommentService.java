@@ -1,6 +1,7 @@
 package io.github.james5635.chafgram.social.service;
 
 import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.common.service.AuditService;
 import java.util.Map;
 import io.github.james5635.chafgram.identity.service.MemberAccess;
@@ -114,11 +115,11 @@ public class CommentService {
 	public void delete(User actor, Long commentId) {
 		access.requireWriteable(actor);
 		Comment comment = comments.findById(commentId)
-				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Comment not found"));
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Comment not found", ErrorCode.COMMENT_NOT_FOUND));
 		boolean isAuthor = comment.getAuthorId().equals(actor.getId());
 		boolean isAdmin = actor.getRole() == Role.ADMIN;
 		if (!isAuthor && !isAdmin) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "Only the author or an admin can delete this comment");
+			throw new ApiException(HttpStatus.FORBIDDEN, "Only the author or an admin can delete this comment", ErrorCode.NOT_AUTHOR);
 		}
 		if (comment.getDeletedAt() == null) {
 			comment.setDeletedAt(Instant.now()); // tombstone keeps the thread readable (BR-4.2)
@@ -147,7 +148,7 @@ public class CommentService {
 
 	private Comment findVisible(Long commentId) {
 		return comments.findVisibleById(commentId)
-				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Comment not found or removed"));
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Comment not found or removed", ErrorCode.COMMENT_NOT_FOUND));
 	}
 
 	private List<String> mentions(String text) {

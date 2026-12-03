@@ -1,6 +1,7 @@
 package io.github.james5635.chafgram.social.dto;
 
 import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.media.service.MediaUrlService;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
@@ -54,7 +55,7 @@ public class Views {
 	public User requireUser(Long id) {
 		User user = findUser(id);
 		if (user == null) {
-			throw new ApiException(HttpStatus.NOT_FOUND, "Member not found");
+			throw new ApiException(HttpStatus.NOT_FOUND, "Member not found", ErrorCode.MEMBER_NOT_FOUND);
 		}
 		return user;
 	}

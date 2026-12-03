@@ -1,6 +1,7 @@
 package io.github.james5635.chafgram.identity.service;
 
 import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.identity.dto.MemberResponse;
 import io.github.james5635.chafgram.media.MediaKind;
 import io.github.james5635.chafgram.media.service.MediaValidation;
@@ -184,7 +185,7 @@ public class MemberService {
 
 	public User findOrThrow(Long id) {
 		return users.findById(id)
-				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found"));
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found", ErrorCode.MEMBER_NOT_FOUND));
 	}
 
 	private User requireActiveAdmin(String actorUsername) {

@@ -1,6 +1,7 @@
 package io.github.james5635.chafgram.media.controller;
 
 import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.media.dto.MediaAssetDto;
 import io.github.james5635.chafgram.social.utils.CurrentMember;
 import org.springframework.graphql.data.method.annotation.Argument;
@@ -31,7 +32,7 @@ public class MediaQueryResolver {
 		MediaAsset asset = media.get(id);
 		if (asset.getStatus() == MediaStatus.DELETED) {
 			// Admin-deleted media (BR-5.3) is not visible to anyone.
-			throw new ApiException(HttpStatus.NOT_FOUND, "Media not found");
+			throw new ApiException(HttpStatus.NOT_FOUND, "Media not found", ErrorCode.MEDIA_NOT_FOUND);
 		}
 		return new MediaAssetDto(
 				asset.getId(),
