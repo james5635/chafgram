@@ -35,7 +35,7 @@ interface PostCardProps {
 }
 
 export default function PostCard({ post }: PostCardProps) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const postRef = { __typename: 'Post' as const, id: post.id }
   const [reaction, setReaction] = useState(post.reactions)
   const isLiked = reaction.myReaction === 'LIKE'
@@ -239,7 +239,7 @@ export default function PostCard({ post }: PostCardProps) {
             </Avatar>
             <div className="flex flex-col leading-none">
               <span className="text-sm font-semibold text-[var(--sea-ink)] block">{post.author.name}</span>
-              <span className="text-[0.75rem] text-[var(--sea-ink-soft)] block">{post.createdAt} · {post.visibility?.toLowerCase() ?? 'public'}</span>
+              <span className="text-[0.75rem] text-[var(--sea-ink-soft)] block">{post.createdAt} · {t(post.visibility === 'PRIVATE' ? 'post.visibility.private' : 'post.visibility.public')}</span>
             </div>
           </Link>
         </div>
@@ -324,8 +324,8 @@ export default function PostCard({ post }: PostCardProps) {
             <span className="ml-1">{reaction.count}</span>
           </div>
           <div className="flex items-center gap-4 sm:gap-6">
-            <span className="text-[var(--sea-ink-soft)] text-sm">{post.comments} comments</span>
-            <span className="text-[var(--sea-ink-soft)] text-sm">{post.shares} shares</span>
+            <span className="text-[var(--sea-ink-soft)] text-sm">{t('post.commentsCount', { n: post.comments })}</span>
+            <span className="text-[var(--sea-ink-soft)] text-sm">{t('post.sharesCount', { n: post.shares })}</span>
           </div>
         </div>
   
@@ -378,7 +378,7 @@ export default function PostCard({ post }: PostCardProps) {
               </div>
             )}
             {!commentsLoading && comments.length === 0 && (
-              <p className="m-0 text-sm text-[var(--sea-ink-soft)]">No comments yet.</p>
+              <p className="m-0 text-sm text-[var(--sea-ink-soft)]">{t('post.noComments')}</p>
             )}
             <ul className="m-0 list-none space-y-3 p-0">
               {comments.map((comment) => (
@@ -390,7 +390,7 @@ export default function PostCard({ post }: PostCardProps) {
                     <p className="m-0 text-xs font-semibold text-[var(--sea-ink)]">
                       {comment.author.displayName}
                       <span className="ml-2 font-normal text-[var(--sea-ink-soft)]">
-                        {formatCreatedAt(comment.createdAt)}
+                        {formatCreatedAt(comment.createdAt, language)}
                       </span>
                     </p>
                     <p className="m-0 text-sm leading-6 text-[var(--sea-ink)]">{comment.body}</p>

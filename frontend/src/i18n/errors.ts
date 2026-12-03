@@ -40,13 +40,18 @@ export function translateError(error: unknown, language: Language): string {
   const detail = graphqlDetails(error)
   const code = detail?.extensions?.code
   const classification = detail?.extensions?.classification
-  const localCode = error instanceof Error ? (error as Error & { code?: string }).code : undefined
+  const localCode = typeof error === 'object' && error !== null
+    ? (error as { code?: string }).code
+    : undefined
 
   const key = (typeof code === 'string' && CODE_KEYS[code])
     || (typeof localCode === 'string' && CODE_KEYS[localCode])
     || (typeof classification === 'string' && CLASSIFICATION_KEYS[classification])
   if (key) return translate(dictionary, key)
 
-  if (error instanceof Error && error.message) return error.message
+  if (typeof error === 'object' && error !== null && 'message' in error
+    && typeof (error as { message?: unknown }).message === 'string') {
+    return (error as { message: string }).message
+  }
   return translate(dictionary, 'errors.generic')
 }

@@ -33,7 +33,7 @@ export default function LeftRail() {
   return (
     <aside
       className={`fixed left-0 top-0 bottom-0 z-20 flex flex-col border-r border-[var(--line)] bg-[var(--surface)] py-4 backdrop-blur-md ${collapsed ? 'w-16 px-2' : 'w-64 px-3'}`}
-      aria-label="Main navigation"
+      aria-label={t('rail.main')}
     >
       <div className="mb-4 flex items-center gap-2">
         {!collapsed && (

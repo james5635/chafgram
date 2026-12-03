@@ -13,7 +13,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const { busy, run } = useBusy()
-  const { t } = useI18n()
+  const { t, te } = useI18n()
   const busyLabel = t('auth.signingIn')
 
   async function signIn(event: React.FormEvent) {
@@ -30,7 +30,7 @@ export default function LoginScreen() {
           if (result.accessToken) setAccessToken(result.accessToken)
           await navigate({ to: '/' })
         } else {
-          setError(result.code === 'INVALID_CREDENTIALS' ? t('errors.invalidCredentials') : (result.message ?? t('auth.credentialsMismatch')))
+          setError(te(result))
         }
       } catch {
         setError(t('auth.serverUnreachable'))

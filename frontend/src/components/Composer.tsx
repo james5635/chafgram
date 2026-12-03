@@ -32,7 +32,7 @@ interface ComposerProps {
 }
 
 export default function Composer({ member, onSubmit, bare = false }: ComposerProps) {
-  const { t } = useI18n()
+  const { t, te } = useI18n()
   const [body, setBody] = useState('')
   const [visibility, setVisibility] = useState<PostVisibility>('PUBLIC')
   const [files, setFiles] = useState<File[]>([])
@@ -98,7 +98,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
         }
       } catch (cause) {
         if (!controller.signal.aborted) {
-          setError(cause instanceof Error ? cause.message : t('composer.uploadFailed'))
+          setError(te(cause))
         }
         return
       } finally {
@@ -116,7 +116,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
           setFiles([])
         }
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : t('composer.publishFailed'))
+        setError(te(cause))
       }
     })
   }

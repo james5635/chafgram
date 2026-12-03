@@ -14,7 +14,7 @@ export const Route = createFileRoute('/explore')({
 const TAB_KEYS = ['explore.tabs.forYou', 'explore.tabs.following', 'explore.tabs.trending', 'explore.tabs.nearby'] as const satisfies readonly TranslationKey[]
 
 export function Explore() {
-  const { t } = useI18n()
+  const { t, te } = useI18n()
   const { data, loading, error } = useQuery(ExploreFeedDocument, { variables: { first: 18 } })
   const posts = data?.exploreFeed?.posts ?? []
 
@@ -22,7 +22,7 @@ export function Explore() {
     <AppShell>
       <div className="page-wrap px-4 pb-8 pt-6">
         <div className="flex items-center gap-4 mb-5">
-          <h1 className="m-0 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">Explore</h1>
+          <h1 className="m-0 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">{t('explore.heading')}</h1>
           <div className="ml-auto">
             <Button variant="ghost" size="icon" aria-label={t('search.label')} className="rounded-full border border-[var(--line)] bg-white/80">
               <Search className="h-4 w-4" aria-hidden="true" />
@@ -47,7 +47,7 @@ export function Explore() {
         </div>
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy={loading}>
-          {error && <p className="col-span-full text-sm text-[#9f3030]">{t('explore.couldNotLoad')} {error.message}</p>}
+          {error && <p className="col-span-full text-sm text-[#9f3030]">{t('explore.couldNotLoad')} {te(error)}</p>}
           {loading && !data && [0, 1, 2].map((n) => <div key={n} className="h-48 animate-pulse rounded-xl" />)}
           {!loading && !error && posts.length === 0 && (
             <p className="col-span-full text-center text-sm text-[var(--sea-ink-soft)]">{t('explore.nothing')}</p>

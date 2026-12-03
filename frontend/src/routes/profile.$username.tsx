@@ -51,7 +51,7 @@ function ProfilePanels() {
 }
 
 export function Profile() {
-  const { t, language } = useI18n()
+  const { t, te, language } = useI18n()
   const params = useParams({ from: '/profile/$username' })
   const username = params.username
   const { data, loading, error } = useQuery(MemberDocument, {
@@ -144,7 +144,7 @@ export function Profile() {
               </div>
             </div>
 
-            {error && <p className="mt-4 text-sm text-[#9f3030]">{t('profile.couldNotLoad')} {error.message}</p>}
+            {error && <p className="mt-4 text-sm text-[#9f3030]">{t('profile.couldNotLoad')} {te(error)}</p>}
             {loading && <div className="mt-4 h-16 animate-pulse rounded-xl" />}
             {!loading && !error && username !== 'me' && !member && (
               <p className="mt-4 text-sm text-[var(--sea-ink-soft)]">{t('profile.memberNotFound')}</p>
@@ -174,7 +174,7 @@ export function Profile() {
           <div aria-busy={postsPending}>
             {postsError && (
               <p className="m-0 text-sm text-[#9f3030]" role="alert">
-                Could not load posts. Please try again.
+                {t('profile.postsError')}
               </p>
             )}
 
@@ -187,7 +187,7 @@ export function Profile() {
             )}
 
             {!postsPending && !postsError && posts.length === 0 && (
-              <p className="m-0 text-sm text-[var(--sea-ink-soft)]">No posts yet.</p>
+              <p className="m-0 text-sm text-[var(--sea-ink-soft)]">{t('profile.noPosts')}</p>
             )}
 
             {!postsPending && !postsError && posts.length > 0 && (

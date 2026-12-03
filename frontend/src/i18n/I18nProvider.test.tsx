@@ -1,5 +1,5 @@
 import { MockedProvider } from '@apollo/client/testing/react'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { MeDocument } from '../generated/graphql'
 import { I18nProvider, useI18n } from './I18nProvider'
@@ -30,8 +30,8 @@ function Probe() {
   )
 }
 
-function renderProvider(meLanguage: string | null = null) {
-  localStorage.setItem('language', 'ja')
+function renderProvider(meLanguage: string | null = null, stored = 'ja') {
+  localStorage.setItem('language', stored)
   return render(
     <MockedProvider mocks={meLanguage ? [{ request: { query: MeDocument }, result: { data: { me: { ...MEMBER, language: meLanguage } } } }] : []}>
       <I18nProvider><Probe /></I18nProvider>
@@ -56,15 +56,18 @@ describe('I18nProvider', () => {
     expect(localStorage.getItem('language')).toBe('en')
   })
 
-  it('lets the signed-in member override the stored language', async () => {
-    renderProvider('ja')
-    expect(await screen.findByTestId('language')).toHaveTextContent('ja')
-    expect(localStorage.getItem('language')).toBe('ja')
+  it('lets the signed-in member override the stored browser language', async () => {
+    renderProvider('ja', 'en')
+    await waitFor(() => expect(screen.getByTestId('language')).toHaveTextContent('ja'))
+    expect(localStorage.getItem('language:session')).toBe('ja')
+    expect(localStorage.getItem('language')).toBe('en')
   })
 
-  it('falls back to the stored language on sign-out', () => {
-    renderProvider()
+  it('falls back to the untouched browser language on sign-out', async () => {
+    renderProvider('ja', 'en')
+    await screen.findByTestId('language')
     act(() => window.dispatchEvent(new Event('signed-out')))
-    expect(screen.getByTestId('language')).toHaveTextContent('ja')
+    expect(screen.getByTestId('language')).toHaveTextContent('en')
+    expect(localStorage.getItem('language:session')).toBeNull()
   })
 })

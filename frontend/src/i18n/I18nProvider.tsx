@@ -1,5 +1,5 @@
 import { useQuery } from '@apollo/client/react'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { MeDocument } from '../generated/graphql'
 import { useHydrated } from '../hooks/useHydrated'
@@ -13,10 +13,15 @@ interface I18nValue {
   te: (error: unknown) => string
 }
 
+function browserLanguage(): Language {
+  if (typeof window === 'undefined') return 'en'
+  return window.localStorage.getItem('language') === 'ja' ? 'ja' : 'en'
+}
+
 function storedLanguage(): Language {
   if (typeof window === 'undefined') return 'en'
-  const value = window.localStorage.getItem('language')
-  return value === 'ja' ? 'ja' : 'en'
+  const session = window.localStorage.getItem('language:session')
+  return session === 'ja' ? 'ja' : session === 'en' ? 'en' : browserLanguage()
 }
 
 function valueFor(language: Language, setLanguage: (next: Language) => void): I18nValue {
@@ -38,6 +43,7 @@ export function useI18n(): I18nValue {
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(storedLanguage)
+  const appliedServerLanguage = useRef<string | null>(null)
   const hydrated = useHydrated()
   const { data } = useQuery(MeDocument, { skip: !hydrated })
 
@@ -47,14 +53,18 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const memberLanguage = data?.me?.language
-    if (memberLanguage === 'en' || memberLanguage === 'ja') {
+    if ((memberLanguage === 'en' || memberLanguage === 'ja') && memberLanguage !== appliedServerLanguage.current) {
+      appliedServerLanguage.current = memberLanguage
       setLanguageState(memberLanguage)
-      window.localStorage.setItem('language', memberLanguage)
+      window.localStorage.setItem('language:session', memberLanguage)
     }
   }, [data?.me?.language])
 
   useEffect(() => {
-    const onSignedOut = () => setLanguageState(storedLanguage())
+    const onSignedOut = () => {
+      window.localStorage.removeItem('language:session')
+      setLanguageState(browserLanguage())
+    }
     window.addEventListener('signed-out', onSignedOut)
     return () => window.removeEventListener('signed-out', onSignedOut)
   }, [])
@@ -62,6 +72,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const setLanguage = useCallback((next: Language) => {
     setLanguageState(next)
     window.localStorage.setItem('language', next)
+    window.localStorage.setItem('language:session', next)
     document.documentElement.lang = next
   }, [])
 

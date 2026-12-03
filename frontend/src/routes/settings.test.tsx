@@ -86,4 +86,39 @@ describe('Settings screen without passkeys', () => {
     await waitFor(() => expect(document.documentElement.lang).toBe('ja'))
     expect(await screen.findByText('言語')).toBeInTheDocument()
   })
+
+  it('switches language before the mutation resolves', async () => {
+    const meMock = { request: { query: MeDocument }, result: { data: { me: MEMBER } } }
+    render(
+      <MockedProvider mocks={[meMock, meMock, {
+        request: { query: SetLanguageDocument, variables: { language: 'ja' } },
+        result: { data: { setLanguage: { __typename: 'Member', language: 'ja' } } },
+        delay: 1000,
+      }]}>
+        <I18nProvider><Settings /></I18nProvider>
+      </MockedProvider>,
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: '日本語' }))
+    expect(document.documentElement.lang).toBe('ja')
+    expect(screen.getByText('言語')).toBeInTheDocument()
+    localStorage.clear()
+  })
+
+  it('rolls back and shows an error when saving fails', async () => {
+    const meMock = { request: { query: MeDocument }, result: { data: { me: MEMBER } } }
+    render(
+      <MockedProvider mocks={[meMock, meMock, {
+        request: { query: SetLanguageDocument, variables: { language: 'ja' } },
+        error: new Error('offline'),
+      }]}>
+        <I18nProvider><Settings /></I18nProvider>
+      </MockedProvider>,
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: '日本語' }))
+    await waitFor(() => expect(document.documentElement.lang).toBe('en'))
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not save your language. Please try again.')
+    localStorage.clear()
+  })
 })

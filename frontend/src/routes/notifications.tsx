@@ -12,7 +12,7 @@ import {
   UnreadNotificationsDocument,
   type MyNotificationsQuery,
 } from '../generated/graphql'
-import { useI18n } from '../i18n'
+import { useI18n, type TranslationKey } from '../i18n'
 
 export const Route = createFileRoute('/notifications')({
   component: Notifications,
@@ -25,24 +25,24 @@ const THUMBNAILS = [
   gradientPlaceholder({ colors: ['#dbeafe', '#3b82f6'], width: 96, height: 64 }),
 ]
 
-const ACTIONS: Record<string, string> = {
-  FOLLOW: 'started following you',
-  LIKE: 'liked your post',
-  COMMENT: 'commented on your post',
-  REPLY: 'replied to your comment',
-  MENTION: 'mentioned you in a comment',
-  MESSAGE: 'sent you a message',
-  SYSTEM: 'sent an update',
+const ACTION_KEYS: Record<string, TranslationKey> = {
+  FOLLOW: 'notifications.actions.followed',
+  LIKE: 'notifications.actions.liked',
+  COMMENT: 'notifications.actions.commented',
+  REPLY: 'notifications.actions.replied',
+  MENTION: 'notifications.actions.mentioned',
+  MESSAGE: 'notifications.actions.messaged',
+  SYSTEM: 'notifications.actions.updated',
 }
 
 type Notification = MyNotificationsQuery['myNotifications'][number]
 
-function actionText(notification: Notification): string {
-  return ACTIONS[notification.type] ?? notification.type.toLowerCase().replace(/_/g, ' ')
+function actionText(notification: Notification, t: (key: TranslationKey) => string): string {
+  return t(ACTION_KEYS[notification.type] ?? 'notifications.actions.default')
 }
 
 export function Notifications() {
-  const { t } = useI18n()
+  const { t, te } = useI18n()
   const { data, loading, error } = useQuery(MyNotificationsDocument, { variables: { first: 30 } })
   const { data: unreadData } = useQuery(UnreadNotificationsDocument)
   const [markAllReadMutation] = useMutation(MarkNotificationsReadDocument, {
@@ -103,7 +103,7 @@ export function Notifications() {
 
         <section className="island-shell overflow-hidden rounded-xl" aria-busy={loading}>
           {error && (
-            <p className="m-0 p-5 text-sm text-[#9f3030]">{t('notifications.couldNotLoad')} {error.message}</p>
+            <p className="m-0 p-5 text-sm text-[#9f3030]">{t('notifications.couldNotLoad')} {te(error)}</p>
           )}
           {loading && !data && <div className="h-40 animate-pulse" />}
           {!loading && !error && notifications.length === 0 && (
@@ -121,13 +121,13 @@ export function Notifications() {
               />
               <div className="flex-1 min-w-0">
                 <p className="m-0 text-sm leading-6 text-[var(--sea-ink)]">
-                  <span className="font-semibold">{notification.actor?.displayName ?? 'A member'}</span>{' '}
-                  {actionText(notification)}
+                  <span className="font-semibold">{notification.actor?.displayName ?? t('notifications.unknownActor')}</span>{' '}
+                  {actionText(notification, t)}
                 </p>
                 <span className="text-[0.7rem] text-[var(--sea-ink-soft)]">{notification.createdAt}</span>
               </div>
               {notification.type === 'FOLLOW' ? (
-                <Button variant="outline" size="sm" className="rounded-full border-[var(--brand)] px-4 text-xs text-[var(--brand-dark)]">Follow</Button>
+                <Button variant="outline" size="sm" className="rounded-full border-[var(--brand)] px-4 text-xs text-[var(--brand-dark)]">{t('follow.follow')}</Button>
               ) : (
                 <img src={THUMBNAILS[i % THUMBNAILS.length]} alt="" className="h-9 w-12 shrink-0 rounded-md object-cover" />
               )}

@@ -51,7 +51,7 @@ export default function ComposerPost({ member, onSubmit }: ComposerPostProps) {
           <Dialog.Popup className="island-shell fixed left-1/2 top-1/2 z-50 w-[min(92vw,36rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl">
             <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3">
               <Dialog.Title className="m-0 text-sm font-bold text-[var(--sea-ink)]">
-                Create post
+                {t('composerPost.createTitle')}
               </Dialog.Title>
               <Dialog.Close
                 aria-label={t('composer.close')}

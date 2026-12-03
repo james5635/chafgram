@@ -1,4 +1,5 @@
 import { useMutation } from '@apollo/client/react'
+import { useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import ThemeToggle from '../components/ThemeToggle'
@@ -14,14 +15,18 @@ export const Route = createFileRoute('/settings')({
 export function Settings() {
   const { t, language, setLanguage } = useI18n()
   const [saveLanguage] = useMutation(SetLanguageDocument)
+  const [error, setError] = useState(false)
 
   async function chooseLanguage(next: Language) {
     if (next === language) return
+    const previous = language
+    setError(false)
+    setLanguage(next)
     try {
       await saveLanguage({ variables: { language: next } })
-      setLanguage(next)
     } catch {
-      // Keep the previous language and let the page stay usable.
+      setLanguage(previous)
+      setError(true)
     }
   }
 
@@ -47,6 +52,7 @@ export function Settings() {
           <section className="island-shell rise-in rounded-xl p-6 sm:p-8">
             <p className="island-kicker mb-4">{t('settings.language')}</p>
             <p className="m-0 mb-4 text-sm text-[var(--sea-ink-soft)]">{t('settings.languageHint')}</p>
+            {error && <p role="alert" className="m-0 mb-3 text-sm text-[#9f3030]">{t('settings.languageError')}</p>}
             <div className="flex flex-wrap gap-2" role="group" aria-label={t('settings.language')}>
               {(['en', 'ja'] as const).map((choice) => (
                 <button
