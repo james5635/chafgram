@@ -93,7 +93,7 @@ export default function AccountMenu({ displayName, username, collapsed = false }
 
       {open && (
         <div
-          aria-label={t('nav.account')}
+          aria-label={t('nav.accountOptions')}
           className="absolute bottom-full left-0 z-30 mb-2 w-56 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] p-1 shadow-lg backdrop-blur-md"
         >
           <Link

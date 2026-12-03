@@ -3,6 +3,7 @@ import { Dialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import Composer, { type ComposerMedia } from './Composer'
+import { useI18n } from '../i18n'
 import type { PostVisibility } from '@/generated/types'
 
 interface ComposerPostProps {
@@ -17,6 +18,7 @@ interface ComposerPostProps {
  */
 export default function ComposerPost({ member, onSubmit }: ComposerPostProps) {
   const [open, setOpen] = useState(false)
+  const { t } = useI18n()
 
   async function handleSubmit(body: string, media?: ComposerMedia, visibility?: PostVisibility) {
     const published = onSubmit
@@ -39,7 +41,7 @@ export default function ComposerPost({ member, onSubmit }: ComposerPostProps) {
           <AvatarFallback name={member.name} />
         </Avatar>
         <span className="flex-1 truncate text-base text-[var(--sea-ink-soft)]">
-          What&apos;s on your mind?
+          {t('composer.prompt')}
         </span>
       </button>
 
@@ -52,7 +54,7 @@ export default function ComposerPost({ member, onSubmit }: ComposerPostProps) {
                 Create post
               </Dialog.Title>
               <Dialog.Close
-                aria-label="Close composer"
+                aria-label={t('composer.close')}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--sea-ink-soft)] transition hover:bg-[var(--brand-light)] hover:text-[var(--sea-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
