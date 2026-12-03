@@ -125,7 +125,8 @@ public GraphQL query: `{ workspace { name slug } }`.
 Requires JDK 21. The datasource defaults in `application.properties` match the
 `compose.yaml` dev credentials (`chafgram` / `chafgram`, database `chafgram`); override
 with `SPRING_DATASOURCE_*` environment variables or a git-ignored profile for anything
-beyond local dev — never commit credentials. Migrations are applied by Flyway from
+beyond local dev — never commit credentials. The single source of truth for the schema
+is `backend/api/src/main/resources/db`; migrations are applied by Flyway from
 `db/migration/`.
 Token auth is configured with `CHAFGRAM_JWT_SECRET` (≥32 bytes, throwaway dev default —
 set a unique secret in production), `CHAFGRAM_JWT_ISSUER` / `CHAFGRAM_JWT_AUDIENCE`,

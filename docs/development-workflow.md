@@ -78,8 +78,9 @@ regenerate the types automatically, so a fresh clone needs no extra step.
 
 ## 4. Database & migrations
 
-Flyway owns the schema; Hibernate only validates (`ddl-auto=validate`). The migration
-files under `backend/api/src/main/resources/db/migration/` are the **schema of record**.
+Flyway owns the schema; Hibernate only validates (`ddl-auto=validate`).
+`backend/api/src/main/resources/db` is the **single source of truth** for the schema —
+the migration files under `db/migration/` (`V<n>__snake_case.sql`) are the schema of record.
 
 Rules:
 

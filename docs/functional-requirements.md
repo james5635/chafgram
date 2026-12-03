@@ -4,9 +4,9 @@
 > rules it must obey (BR) — same section numbering, so `FR-3.4` and `BR-3.2` describe the
 > same feature area. Scope: the full product — Facebook/Instagram-inspired private social
 > platform, self-hosted per company.
-> Data-model enforcement lives in the Flyway migrations
-> (`backend/api/src/main/resources/db/migration/`); behavior without a schema anchor is
-> stated as a rule in `business-rules.md`.
+> Data-model enforcement lives in `backend/api/src/main/resources/db` — the single source
+> of truth for the schema (Flyway migrations in `db/migration/`); behavior without a
+> schema anchor is stated as a rule in `business-rules.md`.
 > Items marked **(proposal)** need owner sign-off.
 > Priority: **M**ust / S**h**ould / **C**ould (MoSCoW).
 >

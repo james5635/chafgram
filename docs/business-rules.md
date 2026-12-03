@@ -4,9 +4,9 @@
 > what it must do (FR) — same section numbering, so `BR-3.2` and `FR-3.4` describe the same
 > feature area. Scope: the full product — Facebook/Instagram-inspired private social
 > platform, self-hosted per company.
-> Data-model enforcement lives in the Flyway migrations
-> (`backend/api/src/main/resources/db/migration/`); behavior without a schema anchor is
-> stated here as a rule.
+> Data-model enforcement lives in `backend/api/src/main/resources/db` — the single source
+> of truth for the schema (Flyway migrations in `db/migration/`); behavior without a
+> schema anchor is stated here as a rule.
 > Items marked **(proposal)** need owner sign-off.
 >
 > Roles: `member`, `admin` — one workspace per deployment.
@@ -132,8 +132,9 @@ is all-or-nothing for the member.
 bundled, not CDN-linked, in release builds.
 **BR-10.2** Secrets live only in environment/git-ignored config; the app refuses to boot
 with default credentials outside the dev profile. *(proposal for dev-only exception)*
-**BR-10.3** All schema changes ship as Flyway migrations; the app must not use
-`ddl-auto=create/update` in any environment.
+**BR-10.3** All schema changes ship as Flyway migrations under
+`backend/api/src/main/resources/db` (the single source of truth for the schema); the app
+must not use `ddl-auto=create/update` in any environment.
 **BR-10.4** Instance upgrades are one-node and forward-only; no down-migrations are
 promised — rollback = restore from backup.
 

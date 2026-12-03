@@ -122,9 +122,10 @@ just db-reset              # drop all objects in the dev DB schema via Flyway cl
 - GraphQL client codegen (DGS) runs on `generate` against
   `src/main/resources/graphql-client/` → `build/generated/sources`, package
   `io.github.james5635.chafgram.codegen`. Generated code is not committed source you hand-edit.
-- Migrations go in `src/main/resources/db/migration/` as `V<n>__snake_case.sql` (Flyway).
-  The migration files are the schema of record. `spring.jpa.hibernate.ddl-auto`
-  is `validate` — Hibernate never creates or updates; Flyway owns the schema.
+- The single source of truth for the database schema is `backend/api/src/main/resources/db`
+  (Flyway migrations live in `db/migration/` as `V<n>__snake_case.sql` and are the schema
+  of record). `spring.jpa.hibernate.ddl-auto` is `validate` — Hibernate never creates or
+  updates; Flyway owns the schema.
   Baseline: `V1__init.sql`; `V2` aligns media position columns; `V3` adds
   `users.email_verified_at` (FR-1.7); `V4` adds `media_assets.thumbnail_key`;
   `V5` creates `refresh_tokens`; `V6` drops the WebAuthn tables.

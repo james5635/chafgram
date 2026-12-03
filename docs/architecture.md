@@ -361,7 +361,7 @@ upload (REST multipart)            in-app async pipeline
 | Concern | Approach |
 |---------|----------|
 | Artifact | OCI image for backend + static assets via frontend build; `compose.yaml` for the full self-hosted stack (app + MySQL + volume) — dev compose exists today and doubles as the reference |
-| Migrations | Flyway via `:api:flywayMigrate` (`just migrate`), not at app boot; additive only; `V1__init.sql` baseline, `V2` media column alignment, `V3` `users.email_verified_at`, `V4` `media_assets.thumbnail_key`, `V5` `refresh_tokens`, `V6` drop WebAuthn tables, `V7` `posts.visibility` + `idx_posts_visibility_type_id`, `V8` remove the `moderator` role, `V9` `users.language` (migrations in `backend/api/src/main/resources/db/migration/`) |
+| Migrations | Flyway via `:api:flywayMigrate` (`just migrate`), not at app boot; additive only; `V1__init.sql` baseline, `V2` media column alignment, `V3` `users.email_verified_at`, `V4` `media_assets.thumbnail_key`, `V5` `refresh_tokens`, `V6` drop WebAuthn tables, `V7` `posts.visibility` + `idx_posts_visibility_type_id`, `V8` remove the `moderator` role, `V9` `users.language` (migrations in `backend/api/src/main/resources/db/migration/`; `backend/api/src/main/resources/db` is the single source of truth for the schema) |
 | V7 restore | Forward-only by design. To roll back, drop `idx_posts_visibility_type_id` and the `visibility` column; all rows were default `public`, so no data is synthesized. |
 | V8 restore | Widen `users.role` and `invites.role` back to `ENUM('member','moderator','admin')`. Demoted rows cannot be identified, so their former `moderator` role is not recoverable; admins can re-grant deliberately. |
 | V9 restore | Drop `users.language`; every member returns to the default English UI. |
