@@ -141,6 +141,25 @@ public class Views {
 		return encodeCursor(page.get(page.size() - 1).getId());
 	}
 
+	/** Member-directory cursor: base64url of the last username of the previous page. */
+	public String encodeMemberCursor(String username) {
+		return Base64.getUrlEncoder().withoutPadding()
+				.encodeToString(username.getBytes(StandardCharsets.UTF_8));
+	}
+
+	/** Blank/absent cursor decodes to "" (start of the directory). */
+	public String decodeMemberCursor(String cursor) {
+		if (cursor == null || cursor.isBlank()) {
+			return "";
+		}
+		try {
+			return new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8);
+		}
+		catch (IllegalArgumentException e) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid cursor");
+		}
+	}
+
 	public ReactionSummaryDto summary(Long count, ReactionType myReaction) {
 		return new ReactionSummaryDto(count, myReaction);
 	}

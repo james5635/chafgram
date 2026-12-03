@@ -1,0 +1,4 @@
+type MemberDirectoryPage {
+  members: [Member!]!
+  nextCursor: String
+}

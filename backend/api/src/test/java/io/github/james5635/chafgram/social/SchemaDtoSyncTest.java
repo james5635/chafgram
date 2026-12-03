@@ -96,6 +96,7 @@ class SchemaDtoSyncTest {
 			Map.entry("Notification", "io.github.james5635.chafgram.social.dto"),
 			Map.entry("ReactionSummary", "io.github.james5635.chafgram.social.dto"),
 			Map.entry("FeedPage", "io.github.james5635.chafgram.social.dto"),
+			Map.entry("MemberDirectoryPage", "io.github.james5635.chafgram.social.dto"),
 			Map.entry("Workspace", "io.github.james5635.chafgram.identity.dto"),
 			Map.entry("Invite", "io.github.james5635.chafgram.identity.dto"),
 			Map.entry("CreateInvite", "io.github.james5635.chafgram.identity.dto"),

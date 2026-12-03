@@ -15,8 +15,12 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 
+import com.jayway.jsonpath.JsonPath;
+import org.springframework.test.web.servlet.MvcResult;
+
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -95,6 +99,122 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 						.content("{\"query\":\"{ searchMembers(query: \\\"a\\\") { username } }\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.searchMembers", hasSize(0)));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void memberDirectoryListsOthersWithoutAQuery() throws Exception {
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('bob', 'Bob', 'bob@example.com')");
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('aaron', 'Aaron', 'aaron@example.com')");
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('carol', 'Carol', 'carol@example.com')");
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ memberDirectory { members { username status } nextCursor } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.memberDirectory.members", hasSize(3)))
+				.andExpect(jsonPath("$.data.memberDirectory.members[0].username", is("aaron")))
+				.andExpect(jsonPath("$.data.memberDirectory.members[1].username", is("bob")))
+				.andExpect(jsonPath("$.data.memberDirectory.members[2].username", is("carol")))
+				.andExpect(jsonPath("$.data.memberDirectory.members[0].status", is("active")))
+				.andExpect(jsonPath("$.data.memberDirectory.nextCursor", is(nullValue())));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void memberDirectoryExcludesBlockedButIncludesSuspendedAndDeactivated() throws Exception {
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('bella', 'Bella', 'bella@example.com')");
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('ben', 'Ben', 'ben@example.com')");
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('dana', 'Dana', 'dana@example.com')");
+		User alice = users.findByUsername("alice").orElseThrow();
+		User bella = users.findByUsername("bella").orElseThrow();
+		User ben = users.findByUsername("ben").orElseThrow();
+		User dana = users.findByUsername("dana").orElseThrow();
+		blocks.block(alice, bella.getId());
+		memberService.setStatus("alice", ben.getId(), UserStatus.SUSPENDED);
+		memberService.setStatus("alice", dana.getId(), UserStatus.DEACTIVATED);
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ memberDirectory { members { username status } } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.memberDirectory.members", hasSize(2)))
+				.andExpect(jsonPath("$.data.memberDirectory.members[0].username", is("ben")))
+				.andExpect(jsonPath("$.data.memberDirectory.members[0].status", is("suspended")))
+				.andExpect(jsonPath("$.data.memberDirectory.members[1].username", is("dana")))
+				.andExpect(jsonPath("$.data.memberDirectory.members[1].status", is("deactivated")));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void memberDirectoryFiltersByUsernameAndDisplayNamePrefix() throws Exception {
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('bob', 'Bob', 'bob@example.com')");
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('bcarter', 'Bea Carter', 'bea@example.com')");
+		jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('aaron', 'Bella', 'aaron@example.com')");
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ memberDirectory(query: \\\"b\\\") { members { username } } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.memberDirectory.members", hasSize(3)))
+				.andExpect(jsonPath("$.data.memberDirectory.members[0].username", is("aaron")))
+				.andExpect(jsonPath("$.data.memberDirectory.members[1].username", is("bcarter")))
+				.andExpect(jsonPath("$.data.memberDirectory.members[2].username", is("bob")));
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ memberDirectory(query: \\\"bea\\\") { members { username } } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.memberDirectory.members", hasSize(1)))
+				.andExpect(jsonPath("$.data.memberDirectory.members[0].username", is("bcarter")));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void memberDirectoryCursorPagesWithoutDuplicates() throws Exception {
+		for (String name : List.of("m01", "m02", "m03", "m04", "m05")) {
+			jdbc.update("INSERT INTO users (username, display_name, email) VALUES ('" + name + "', '" + name
+					+ "', '" + name + "@example.com')");
+		}
+
+		MvcResult first = mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ memberDirectory(first: 2) { members { username } nextCursor } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.memberDirectory.members", hasSize(2)))
+				.andExpect(jsonPath("$.data.memberDirectory.members[0].username", is("m01")))
+				.andExpect(jsonPath("$.data.memberDirectory.members[1].username", is("m02")))
+				.andExpect(jsonPath("$.data.memberDirectory.nextCursor").isNotEmpty())
+				.andReturn();
+		String cursor = JsonPath.read(first.getResponse().getContentAsString(), "$.data.memberDirectory.nextCursor");
+
+		MvcResult second = mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ memberDirectory(first: 2, cursor: \\\"" + cursor
+								+ "\\\") { members { username } nextCursor } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.memberDirectory.members", hasSize(2)))
+				.andExpect(jsonPath("$.data.memberDirectory.members[0].username", is("m03")))
+				.andExpect(jsonPath("$.data.memberDirectory.members[1].username", is("m04")))
+				.andExpect(jsonPath("$.data.memberDirectory.nextCursor").isNotEmpty())
+				.andReturn();
+		String cursor2 = JsonPath.read(second.getResponse().getContentAsString(), "$.data.memberDirectory.nextCursor");
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ memberDirectory(first: 2, cursor: \\\"" + cursor2
+								+ "\\\") { members { username } nextCursor } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.memberDirectory.members", hasSize(1)))
+				.andExpect(jsonPath("$.data.memberDirectory.members[0].username", is("m05")))
+				.andExpect(jsonPath("$.data.memberDirectory.nextCursor", is(nullValue())));
 	}
 
 	@Test

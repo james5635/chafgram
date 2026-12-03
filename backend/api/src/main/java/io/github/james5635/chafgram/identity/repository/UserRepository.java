@@ -40,6 +40,22 @@ public interface UserRepository extends JpaRepository<User, Long> {
 	List<User> searchByPrefix(@Param("prefix") String prefix, @Param("selfId") Long selfId,
 			@Param("excludedStatus") UserStatus excludedStatus, Pageable pageable);
 
+	/**
+	 * Member directory (FR-2.2): keyset-paginated list of all members except the
+	 * actor, ordered by username. An empty {@code prefix} lists the whole
+	 * directory; otherwise username/display-name prefix match. {@code after} is
+	 * the last username of the previous page (empty = from the beginning). No
+	 * status filtering — deactivated/suspended members are returned so the UI can
+	 * badge them. Bounded by the caller's {@link Pageable}.
+	 */
+	@Query("select u from User u where u.id <> :selfId "
+			+ "and (:after = '' or lower(u.username) > lower(:after)) "
+			+ "and (:prefix = '' or lower(u.username) like lower(concat(:prefix, '%')) "
+			+ "or lower(u.displayName) like lower(concat(:prefix, '%'))) "
+			+ "order by lower(u.username), u.id")
+	List<User> findDirectory(@Param("prefix") String prefix, @Param("after") String after,
+			@Param("selfId") Long selfId, Pageable pageable);
+
 	@Query(nativeQuery = true, value = "SELECT COUNT(*) FROM users WHERE role = 'admin' AND status = 'active'")
 	long countActiveAdmins();
 
