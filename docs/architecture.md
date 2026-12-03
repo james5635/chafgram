@@ -211,7 +211,9 @@ rejected by the resource-server filter with 401.
 
 ### 4.2 Cross-cutting
 
-- **Security** — Spring Security, roles `member|admin`; password login issuing
+- **Security** — Spring Security, roles `member|admin`; `ApiException` exposes a stable
+  `code` in GraphQL `extensions` alongside `classification` for client-side localization;
+  password login issuing
   a 15-minute HS256 access JWT plus a 14-day opaque refresh token; stateless bearer
   authentication (no sessions, no CSRF); per-route authorization (admin console vs.
   member surface). Any presented revoked refresh row is rejected with 401; only rows
@@ -359,9 +361,10 @@ upload (REST multipart)            in-app async pipeline
 | Concern | Approach |
 |---------|----------|
 | Artifact | OCI image for backend + static assets via frontend build; `compose.yaml` for the full self-hosted stack (app + MySQL + volume) — dev compose exists today and doubles as the reference |
-| Migrations | Flyway via `:api:flywayMigrate` (`just migrate`), not at app boot; additive only; `V1__init.sql` baseline, `V2` media column alignment, `V3` `users.email_verified_at`, `V4` `media_assets.thumbnail_key`, `V5` `refresh_tokens`, `V6` drop WebAuthn tables, `V7` `posts.visibility` + `idx_posts_visibility_type_id`, `V8` remove the `moderator` role (migrations in `backend/api/src/main/resources/db/migration/`) |
+| Migrations | Flyway via `:api:flywayMigrate` (`just migrate`), not at app boot; additive only; `V1__init.sql` baseline, `V2` media column alignment, `V3` `users.email_verified_at`, `V4` `media_assets.thumbnail_key`, `V5` `refresh_tokens`, `V6` drop WebAuthn tables, `V7` `posts.visibility` + `idx_posts_visibility_type_id`, `V8` remove the `moderator` role, `V9` `users.language` (migrations in `backend/api/src/main/resources/db/migration/`) |
 | V7 restore | Forward-only by design. To roll back, drop `idx_posts_visibility_type_id` and the `visibility` column; all rows were default `public`, so no data is synthesized. |
 | V8 restore | Widen `users.role` and `invites.role` back to `ENUM('member','moderator','admin')`. Demoted rows cannot be identified, so their former `moderator` role is not recoverable; admins can re-grant deliberately. |
+| V9 restore | Drop `users.language`; every member returns to the default English UI. |
 | Backups | `mysqldump`/volume snapshot, admin-facing docs; restore tested per release |
 | TLS | Terminated at company reverse proxy; app serves plain HTTP internally |
 | Observability | Actuator health/metrics; logs to stdout; **no** mandatory external telemetry |

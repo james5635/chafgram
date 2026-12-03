@@ -48,6 +48,7 @@ were on the public internet — except it isn't, it's on the company's own hardw
 |------|----------------------------|
 | **Company / organization** | The customer. Decides to adopt Chafgram, provides infrastructure, and owns the data. |
 | **Admin** | Installs and operates the instance: creates the workspace, manages members and roles, configures branding, moderation, retention, and access. |
+| **Language** | Members choose English or Japanese UI in Settings; the choice is stored with their account. |
 | **Member (employee)** | The everyday user: watches, posts, comments, follows colleagues, messages people directly. |
 
 ## What Chafgram does

@@ -12,6 +12,12 @@
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Japanese UI uses a system CJK stack; a bundled offline font is still needed
+   for air-gapped installs (see product.md delivery model). */
+html[lang="ja"] {
+  --font-sans: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP", ui-sans-serif, sans-serif;
+}
+
 :root {
   --sea-ink: #14213d;
   --sea-ink-soft: #51617d;

@@ -84,7 +84,7 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/admin/settings` | Admin | Admin: workspace settings | Name/slug/logo/color/signup mode |
 | `/admin/audit` | Admin | Admin: audit log | Filter by actor/action/target/date |
 | `/admin/reports` | Admin | Admin: reports queue | Review/action/dismiss reports |
-| `/settings` | Yes | Member settings | Theme, notification prefs |
+| `/settings` | Yes | Member settings | Theme, Language (`English`/`日本語`), notification prefs |
 
 Roles: `member`, `admin`. One workspace per deployment (BR-1.1).
 
@@ -121,6 +121,7 @@ This section lists every reusable component type used across web screens. Each e
 | Nav link | Rail navigation item | LeftRail | `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition`; active `bg-[var(--brand-light)] text-[var(--brand-dark)] font-semibold`; inactive `text-[var(--sea-ink-soft)] hover:bg-[var(--brand-light)]/50`; no unread badge in the rail |
 | Search input | People search | `/search` | `w-full rounded-full border border-[var(--line)] bg-[var(--surface-strong)] py-2 pl-9 pr-3 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] focus:border-[var(--brand)]` with a leading search icon; 250ms debounce |
 | Theme toggle | Mode switcher | Settings | `rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)] shadow shadow-[0_8px_22px_rgba(57,91,158,0.08)] transition hover:-translate-y-0.5` |
+| Language selector | `en`/`ja` choice, labelled pills with `aria-pressed` | Settings | `role="group"` between Appearance and Notifications; calls `setLanguage`, updates `useI18n()` and `<html lang>` immediately |
 | Avatar | Circular profile image | Everywhere | `relative inline-flex shrink-0 items-center justify-center overflow-hidden border border-[var(--line)] rounded-full`; sizes 24/32/40/56; `img h-full w-full object-cover` or a single uppercase name initial on a deterministic `--avatar-tint-*` background (`text-[var(--sea-ink)] font-semibold`) |
 | Island shell | Card container | Every card | `.island-shell`: 1px `--line`, `165deg` `--surface-strong`→`--surface`, `--inset-glint`, soft blue shadow, `blur(4px)`, radius `0.75rem` |
 | Composer | Post creation | Home modal, Compose | `.island-shell rise-in relative overflow-hidden rounded-xl p-6 sm:p-8` (card mode) or bare inside the home dialog; textarea + chips + blue Post button; Public/Private selector (`role="group" aria-label="Post visibility"`, two `aria-pressed` pill buttons, default Public) |
@@ -176,7 +177,7 @@ This section lists every reusable component type used across web screens. Each e
 | Messages | FR-6.1–FR-6.6 | BR-6.1–BR-6.6 |
 | Compose | FR-3.1, FR-3.2, FR-5.1, FR-5.2 | BR-3.2, BR-3.3 |
 | Admin | FR-1.4, FR-1.5, FR-9.x, FR-10.x | BR-1.4–BR-1.6, BR-9.x, BR-10.x, BR-11.3 |
-| Settings | FR-1.7, FR-7.3 | design.md §6 |
+| Settings | FR-1.7, FR-1.8, FR-7.3 | design.md §6 |
 
 ---
 
