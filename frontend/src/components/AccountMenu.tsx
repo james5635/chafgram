@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronRight, LogOut, Settings } from 'lucide-react'
+import { useI18n } from '../i18n'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { useBusy } from '../hooks/useBusy'
 import { clearAccessToken } from '../lib/auth-client'
@@ -14,6 +15,7 @@ interface AccountMenuProps {
 
 /** The signed-in member's chip and its Settings / Sign out menu. */
 export default function AccountMenu({ displayName, username, collapsed = false }: AccountMenuProps) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const { busy, run } = useBusy()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -64,7 +66,7 @@ export default function AccountMenu({ displayName, username, collapsed = false }
       <button
         ref={triggerRef}
         type="button"
-        aria-label="Account menu"
+        aria-label={t('nav.account')}
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((value) => !value)}
@@ -91,7 +93,7 @@ export default function AccountMenu({ displayName, username, collapsed = false }
 
       {open && (
         <div
-          aria-label="Account menu options"
+          aria-label={t('nav.account')}
           className="absolute bottom-full left-0 z-30 mb-2 w-56 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] p-1 shadow-lg backdrop-blur-md"
         >
           <Link
@@ -108,7 +110,7 @@ export default function AccountMenu({ displayName, username, collapsed = false }
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--sea-ink)] no-underline transition hover:bg-[var(--brand-light)]/60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
           >
             <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
-            Settings
+            {t('account.settings')}
           </Link>
           <button
             type="button"
@@ -117,7 +119,7 @@ export default function AccountMenu({ displayName, username, collapsed = false }
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-[var(--sea-ink)] transition hover:bg-[var(--brand-light)]/60 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {busy ? 'Signing out…' : 'Sign out'}
+            {busy ? t('account.signingOut') : t('account.signOut')}
           </button>
         </div>
       )}

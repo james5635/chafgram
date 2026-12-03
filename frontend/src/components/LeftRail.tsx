@@ -5,18 +5,21 @@ import { MeDocument } from '@/generated/graphql'
 import AccountMenu from './AccountMenu'
 import { useHydrated } from '../hooks/useHydrated'
 import { useRail } from '../hooks/useRail'
+import { useI18n } from '../i18n'
+import type { TranslationKey } from '../i18n'
 
 const navLinks = [
-  { to: '/', label: 'Home', icon: Home },
-  { to: '/search', label: 'Search', icon: Search },
-  { to: '/explore', label: 'Explore', icon: Compass },
-  { to: '/messages', label: 'Messages', icon: MessageSquare },
-  { to: '/notifications', label: 'Notifications', icon: Bell },
-  { to: '/profile/$username', label: 'Profile', icon: User },
+  { to: '/', label: 'nav.home', icon: Home },
+  { to: '/search', label: 'nav.search', icon: Search },
+  { to: '/explore', label: 'nav.explore', icon: Compass },
+  { to: '/messages', label: 'nav.messages', icon: MessageSquare },
+  { to: '/notifications', label: 'nav.notifications', icon: Bell },
+  { to: '/profile/$username', label: 'nav.profile', icon: User },
 ]
 
 export default function LeftRail() {
   const location = useLocation()
+  const { t } = useI18n()
   const { collapsed, toggle } = useRail()
   const RailIcon = collapsed ? PanelLeftOpen : PanelLeft
   const hydrated = useHydrated()
@@ -24,7 +27,7 @@ export default function LeftRail() {
   // hardcoded name, or it disagrees with /profile/me. Wait for hydration so
   // SSR and the first client render agree on the placeholder.
   const { data } = useQuery(MeDocument, { skip: !hydrated })
-  const displayName = hydrated ? (data?.me.displayName ?? 'You') : 'You'
+  const displayName = hydrated ? (data?.me.displayName ?? t('rail.you')) : t('rail.you')
   const username = hydrated ? (data?.me.username ?? '') : ''
 
   return (
@@ -36,7 +39,7 @@ export default function LeftRail() {
         {!collapsed && (
           <Link
             to="/"
-            aria-label="Chafgram home"
+            aria-label={t('rail.brand')}
             className="flex min-w-0 items-center gap-2 no-underline"
           >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-base font-bold text-white shadow-sm">C</span>
@@ -45,7 +48,7 @@ export default function LeftRail() {
         )}
         <button
           type="button"
-          aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+          aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}
           onClick={toggle}
           className="ml-auto inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--sea-ink-soft)] transition hover:bg-[var(--brand-light)] hover:text-[var(--sea-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
         >
@@ -64,7 +67,7 @@ export default function LeftRail() {
               key={link.label}
               to={link.to}
               params={link.to === '/profile/$username' ? { username: 'me' } : undefined}
-              aria-label={collapsed ? link.label : undefined}
+              aria-label={collapsed ? t(link.label as TranslationKey) : undefined}
               className={`relative flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium transition no-underline ${
                 collapsed ? 'justify-center px-2' : 'px-3'
               } ${
@@ -74,7 +77,7 @@ export default function LeftRail() {
               }`}
             >
               <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
-              {!collapsed && link.label}
+              {!collapsed && t(link.label as TranslationKey)}
             </Link>
           )
         })}

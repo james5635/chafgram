@@ -1,5 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useI18n } from '../i18n'
 import { BusyOverlay } from './BusyOverlay'
 import { useBusy } from '../hooks/useBusy'
 import { setAccessToken } from '../lib/auth-client'
@@ -12,7 +13,8 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const { busy, run } = useBusy()
-  const busyLabel = 'Signing in…'
+  const { t } = useI18n()
+  const busyLabel = t('auth.signingIn')
 
   async function signIn(event: React.FormEvent) {
     event.preventDefault()
@@ -28,10 +30,10 @@ export default function LoginScreen() {
           if (result.accessToken) setAccessToken(result.accessToken)
           await navigate({ to: '/' })
         } else {
-          setError(result.message ?? 'Could not sign you in.')
+          setError(result.code === 'INVALID_CREDENTIALS' ? t('errors.invalidCredentials') : (result.message ?? t('auth.credentialsMismatch')))
         }
       } catch {
-        setError('Could not reach the server. Please try again.')
+        setError(t('auth.serverUnreachable'))
       }
     })
   }
@@ -50,33 +52,33 @@ export default function LoginScreen() {
                 <span className="h-2 w-2 rounded-full bg-[linear-gradient(90deg,#56c6be,#7ed3bf)]" />
                 Chafgram
               </span>
-              <p className="island-kicker mb-1">Sign in to your workspace</p>
+              <p className="island-kicker mb-1">{t('auth.signInToWorkspace')}</p>
               <h1 className="display-title mb-2 text-3xl font-bold text-[var(--sea-ink)] leading-[1.02] sm:text-4xl">
-                Welcome back
+                {t('auth.welcomeBack')}
               </h1>
             </div>
   
             <form className="mt-5 space-y-3" onSubmit={signIn}>
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="login-username" className="text-sm font-semibold text-[var(--sea-ink)]">Email or username</label>
+                <label htmlFor="login-username" className="text-sm font-semibold text-[var(--sea-ink)]">{t('auth.emailOrUsername')}</label>
                 <input
                   id="login-username"
                   type="text"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@company.com"
+                  placeholder={t('auth.emailPlaceholder')}
                   autoComplete="username"
                   className="demo-input"
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="login-password" className="text-sm font-semibold text-[var(--sea-ink)]">Password</label>
+                <label htmlFor="login-password" className="text-sm font-semibold text-[var(--sea-ink)]">{t('auth.password')}</label>
                 <input
                   id="login-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder={t('auth.passwordPlaceholder')}
                   autoComplete="current-password"
                   className="demo-input"
                 />
@@ -91,20 +93,20 @@ export default function LoginScreen() {
                 disabled={!email || !password || busy}
                 className="w-full rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--lagoon)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)] transition disabled:opacity-55 disabled:transform-none hover:!bg-[color-mix(in_oklab,var(--lagoon)30%,var(--surface-strong))]"
               >
-                {busy ? 'Signing in…' : 'Continue'}
+                {busy ? busyLabel : t('auth.continue')}
               </button>
             </form>
   
             <div className="mt-6 border-t border-[var(--line)] pt-6">
               <p className="mb-3 text-sm text-[var(--sea-ink-soft)]">
-                Don't have an account?{' '}
-                <span className="font-semibold">Contact your admin</span> to receive an invite.
+                {t('auth.noAccount')}{' '}
+                <span className="font-semibold">{t('auth.contactAdmin')}</span> {t('auth.toReceiveInvite')}
               </p>
               <Link
                 to="/welcome"
                 className="text-sm font-semibold text-[var(--lagoon-deep)] no-underline transition hover:text-[var(--lagoon)]"
               >
-                ← Back to welcome
+                {t('auth.backToWelcome')}
               </Link>
             </div>
           </div>
