@@ -76,6 +76,32 @@ regenerate the types automatically, so a fresh clone needs no extra step.
 4. Before you call it done: `just verify` (tests + build). Pushing runs the same check
    automatically via the pre-push hook installed by `just bootstrap`.
 
+## 3.1 Specification-driven development (SDD)
+
+Every non-trivial change — new feature, behavior change, refactor, schema change —
+follows SDD: **spec first, plan second, code last**. Nothing is built before the spec
+is approved.
+
+1. **Brainstorm** (`brainstorming` skill): lay out the approaches and the open questions;
+   the human picks one. A spike may be used to feel things out, but it is not the product.
+2. **Design spec**: write `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`
+   (intent, goals, non-goals, constraints, approaches considered, settled decisions).
+   The human approves the doc before any code is written.
+3. **Plan** (`writing-plans` skill): write
+   `docs/superpowers/plans/YYYY-MM-DD-<topic>-plan.md` as bite-sized tasks, each with a
+   failing test first, then implementation, then a pass, then a commit (TDD per task).
+4. **Execute** (`subagent-driven-development`, or `executing-plans` inline in one
+   session): work task by task; each step is proven by a test that was watched failing
+   and then passing.
+5. **Review & finish** (`requesting-code-review`, `finishing-a-development-branch`):
+   a fresh-context review of the whole branch, then merge or PR.
+
+`docs/superpowers/` is git-ignored — working specs and plans are never committed.
+Shippable behavior belongs in the tracked docs (`docs/functional-requirements.md`,
+`docs/business-rules.md`, `docs/web-ui.md`, `design.md`, …) and is updated in the same
+change as the code that implements it. Trivial changes (typos, one-line fixes) may skip
+steps 1–3 but still ship tests and pass `just verify`.
+
 ## 4. Database & migrations
 
 Flyway owns the schema; Hibernate only validates (`ddl-auto=validate`).

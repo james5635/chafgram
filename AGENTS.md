@@ -214,6 +214,13 @@ pnpm run preview           # serve the production build
   - Test utilities: `import org.springframework.mock.web.MockMultipartFile;` → `new MockMultipartFile(...)`
   - All other code: same rule — import, don't FQCN.
   - Avoid `org.springframework.mock.web.MockMultipartFile` inline anywhere.
+- **SDD (spec-driven development) is mandatory for non-trivial changes.** No feature,
+  behavior change, refactor, or schema change is built before its spec is written and
+  approved and its plan exists. The flow uses the bundled skills in `.agents/skills/`:
+  `brainstorming` (approaches + open questions; the human picks one) → design doc →
+  human approval → `writing-plans` (bite-sized TDD tasks) → `subagent-driven-development`
+  or `executing-plans` → `requesting-code-review` → `finishing-a-development-branch`.
+  Trivial changes (typos, one-line fixes) may skip the spec/plan but still ship tests.
 - **Superpower skill documents:** when a superpowers skill calls for a design doc or an
   implementation plan, write the design to `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`
   and the plan to `docs/superpowers/plans/YYYY-MM-DD-<topic>-plan.md`. This directory is
