@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MockedProvider } from '@apollo/client/testing/react'
 import type { ReactNode } from 'react'
 
@@ -23,7 +23,8 @@ vi.mock('../components/ThemeToggle', () => ({
 }))
 
 import { Settings } from './settings'
-import { MeDocument } from '../generated/graphql'
+import { MeDocument, SetLanguageDocument } from '../generated/graphql'
+import { I18nProvider } from '../i18n'
 
 const MEMBER = {
   __typename: 'Member' as const,
@@ -34,6 +35,7 @@ const MEMBER = {
   avatarMediaId: null,
   role: 'ADMIN',
   status: 'ACTIVE',
+  language: 'en',
   followerCount: 0,
   followingCount: 0,
   isFollowing: false,
@@ -65,5 +67,23 @@ describe('Settings screen without passkeys', () => {
 
     expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Chafgram home' })).toBeInTheDocument()
+  })
+
+  it('changes the language to Japanese immediately', async () => {
+    const meMock = { request: { query: MeDocument }, result: { data: { me: MEMBER } } }
+    const setLanguageMock = {
+      request: { query: SetLanguageDocument, variables: { language: 'ja' } },
+      result: { data: { setLanguage: { __typename: 'Member', language: 'ja' } } },
+    }
+    render(
+      <MockedProvider mocks={[meMock, meMock, setLanguageMock]}>
+        <I18nProvider><Settings /></I18nProvider>
+      </MockedProvider>,
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: '日本語' }))
+
+    await waitFor(() => expect(document.documentElement.lang).toBe('ja'))
+    expect(await screen.findByText('言語')).toBeInTheDocument()
   })
 })
