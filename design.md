@@ -227,7 +227,7 @@ records their compositions.
 | Button | `ui/button` — themed `cva` variants: `default` = brand pill (`--brand`, white text, brand shadow), `lagoon` = tinted login CTA, `outline`/`ghost`/`secondary` for quieter actions; sizes `sm`/`default`/`icon` preserve touch targets. Links use `buttonVariants()` directly |
 | Card / post | `ui/card` — its themed base carries `.island-shell` (1px `--line`, 165deg `--surface-strong`→`--surface`, inset glint, two-layer shadow, blur(4px), radius `0.75rem`); full `CardHeader`/`CardTitle`/`CardContent`/`CardFooter` composition |
 | Composer | `Card` + `FieldGroup`/`Field`, `Textarea`, `InputGroup` file controls, `ToggleGroup` visibility (default Public), `Button` Post; `Dialog` when embedded in ComposerPost |
-| Dialog / menus / tabs | `Dialog`/`DialogContent`/`DialogTitle` for the composer and lightbox; `DropdownMenu` for AccountMenu; `Tabs`/`TabsList`/`TabsTrigger` for notification filters; `Separator` for dividers |
+| Dialog / menus / tabs | `Dialog`/`DialogContent`/`DialogTitle` for the composer, lightbox and `EditProfileDialog` (profile editing, FR-2.1: full-screen below `sm`, `island-shell` on desktop); `DropdownMenu` for AccountMenu; `Tabs`/`TabsList`/`TabsTrigger` for notification filters; `Separator` for dividers |
 | BusyOverlay *(thin wrapper)* | shadcn `Spinner` on the themed `surface-strong` surface; `aria-hidden`, `absolute inset-0 z-10` over a `relative aria-busy` root, content subtree `inert`, `sr-only role="status" aria-live="polite"` sibling outside that root; driven by `useBusy` |
 | Boot skeleton *(thin wrapper)* | Route-aware `Skeleton` blocks from `location.pathname` — feed, explore grid, messages two-pane, list, profile, form, search, generic; no fake content, no spinner; shown by `BootGate` while `booted === false` |
 | Avatar | `ui/avatar` — `Avatar`/`AvatarImage`/`AvatarFallback`; one initial on a deterministic `--avatar-tint-*`, sizes via `size-*` classes |
@@ -235,7 +235,7 @@ records their compositions.
 | Search directory | `/search` shows the paginated member directory on mount (`memberDirectory`, keyset by username, "Load more" while `nextCursor`); the sticky `InputGroup` search filters the same list in place; deactivated rows are plain "Deactivated member" text, suspended rows keep identity with a `Badge` and disabled follow `Button` |
 | Follow button | `Button` variants, optimistic follow/unfollow with rollback; no overlay; `disabled` for suspended members fires nothing |
 | Progress / chat | `ui/progress` for real upload percentages only; `MessageScroller` + `Message`/`Bubble` for the messages thread |
-| Toast *(proposal)* | bottom-center, `surface-strong`, `--line` border, auto-dismiss 4s using the project's Base UI toast primitive |
+| Toast | `ui/toast` (Base UI) with the `Toaster` provider mounted in `__root.tsx`; bottom-center, `surface-strong`, `--line` border, auto-dismiss 4s — used for "Profile updated" on save (FR-2.1) |
 
 Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) Part I §5 for web and
 [`docs/mobile-app-ui.md`](docs/mobile-app-ui.md) §7 for the native equivalent.
