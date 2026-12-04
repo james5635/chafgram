@@ -3,6 +3,9 @@ type Member {
   username: String!
   displayName: String!
   bio: String
+  location: String
+  link: String
+  skills: [String!]!
   avatarMediaId: ID
   role: String!
   status: String!

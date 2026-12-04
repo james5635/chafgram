@@ -65,9 +65,10 @@ public class IdentityMutationResolver {
 
 	@MutationMapping
 	public MemberDto updateProfile(@Argument String displayName, @Argument String bio,
-			@Argument Long avatarMediaId) {
+			@Argument Long avatarMediaId, @Argument String location, @Argument String link,
+			@Argument List<String> skills) {
 		String username = current.require().getUsername();
-		return memberService.updateProfile(username, displayName, bio, avatarMediaId);
+		return memberService.updateProfile(username, displayName, bio, avatarMediaId, location, link, skills);
 	}
 
 	@MutationMapping

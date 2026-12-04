@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -513,6 +514,96 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 						.content("{\"query\":\"{ me { bio } }\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.me.bio", is("bio!")));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void updateProfileSetsLocationLinkAndSkills() throws Exception {
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"mutation { updateProfile(location: \\\"Tokyo, Japan\\\", link: \\\"https://example.com\\\", skills: [\\\"React\\\", \\\"Java\\\"]) { location link skills } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.updateProfile.location", is("Tokyo, Japan")))
+				.andExpect(jsonPath("$.data.updateProfile.link", is("https://example.com")))
+				.andExpect(jsonPath("$.data.updateProfile.skills", containsInAnyOrder("React", "Java")));
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ me { location link skills } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.me.location", is("Tokyo, Japan")))
+				.andExpect(jsonPath("$.data.me.link", is("https://example.com")))
+				.andExpect(jsonPath("$.data.me.skills", containsInAnyOrder("React", "Java")));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void updateProfileClearsLocationLinkAndSkillsWithEmptyInput() throws Exception {
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"mutation { updateProfile(location: \\\"Berlin\\\", link: \\\"https://example.com\\\", skills: [\\\"React\\\"]) { location } }\"}"))
+				.andExpect(status().isOk());
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"mutation { updateProfile(location: \\\"\\\", link: \\\"\\\", skills: []) { location link skills } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.updateProfile.location").doesNotExist())
+				.andExpect(jsonPath("$.data.updateProfile.link").doesNotExist())
+				.andExpect(jsonPath("$.data.updateProfile.skills", hasSize(0)));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void updateProfileRejectsInvalidInput() throws Exception {
+		String[][] invalid = {
+			{"bio", "x".repeat(161), "bio too long"},
+			{"location", "x".repeat(101), "location too long"},
+			{"link", "notaurl", "link without scheme"},
+			{"skills", "[\\\"" + "a".repeat(31) + "\\\"]", "skill over 30 chars"},
+		};
+		for (String[] invalidCase : invalid) {
+				String arg = switch (invalidCase[0]) {
+				case "skills" -> "skills: " + invalidCase[1];
+				default -> invalidCase[0] + ": \\\"" + invalidCase[1] + "\\\"";
+			};
+			mockMvc.perform(post("/graphql")
+							.with(csrf())
+							.contentType("application/json")
+							.content("{\"query\":\"mutation { updateProfile(" + arg
+									+ ") { username } }\"}"))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.errors").exists());
+		}
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void updateProfileRejectsMoreThanTwentySkills() throws Exception {
+		String skills = String.join(",", java.util.stream.IntStream.rangeClosed(1, 21).mapToObj(i -> "\\\"skill" + i + "\\\"").toList());
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"mutation { updateProfile(skills: [" + skills
+								+ "]) { username } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.errors").exists());
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void updateProfileNormalizesSkillsDeduplicatedAndTrimmed() throws Exception {
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"mutation { updateProfile(skills: [\\\"React\\\", \\\" react \\\", \\\"REACT\\\"]) { skills } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.updateProfile.skills", hasSize(1)))
+				.andExpect(jsonPath("$.data.updateProfile.skills[0]", is("React")));
 	}
 
 	@Test

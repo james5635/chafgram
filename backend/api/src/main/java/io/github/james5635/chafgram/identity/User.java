@@ -39,6 +39,12 @@ public class User {
 	@Column(length = 160)
 	private String bio;
 
+	@Column(length = 100)
+	private String location;
+
+	@Column(length = 2048)
+	private String link;
+
 	@Column(name = "avatar_media_id")
 	private Long avatarMediaId;
 
@@ -111,6 +117,22 @@ public class User {
 
 	public void setBio(String bio) {
 		this.bio = bio;
+	}
+
+	public String getLocation() {
+		return location;
+	}
+
+	public void setLocation(String location) {
+		this.location = location;
+	}
+
+	public String getLink() {
+		return link;
+	}
+
+	public void setLink(String link) {
+		this.link = link;
 	}
 
 	public Long getAvatarMediaId() {
