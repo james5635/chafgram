@@ -101,7 +101,7 @@ beforeEach(() => {
         <I18nProvider><Notifications /></I18nProvider>
       </MockedProvider>,
     )
-    expect(screen.getByRole('button', { name: 'すべて' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'すべて' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'すべて既読にする' })).toBeInTheDocument()
     localStorage.clear()
   })
@@ -114,9 +114,11 @@ describe('Notifications screen', () => {
 
     expect(screen.getByRole('heading', { name: 'Notifications' })).toBeInTheDocument()
     for (const tab of ['All', 'Likes', 'Comments', 'Follows', 'Mentions']) {
-      expect(screen.getByRole('button', { name: tab })).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: tab })).toBeInTheDocument()
     }
-    expect(await screen.findByText(/liked your post/)).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'All' })).toHaveClass('data-active:border-[var(--brand)]')
+    const item = await screen.findByText(/liked your post/)
+    expect(item.closest('article')?.querySelector('[data-slot="avatar"]')).not.toBeNull()
   })
 
   it('shows the unread count from the backend', async () => {

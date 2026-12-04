@@ -161,6 +161,16 @@ pnpm run preview           # serve the production build
 - Styling is Tailwind v4 (CSS-first, via `@tailwindcss/vite`) plus design tokens in
   `src/styles.css`. Use the tokens (`--lagoon`, `--sea-ink`, …), not raw hex; see
   `design.md`.
+- **shadcn-first UI (mandatory):** every UI element must come from shadcn/ui primitives in
+  `frontend/src/components/ui/` or be added with the shadcn CLI (`pnpm dlx shadcn@latest
+  add`). Before writing UI, load the `shadcn` AI skill
+  (`.agents/skills/shadcn/SKILL.md`) and search the registries (`pnpm dlx shadcn@latest
+  search`) before inventing anything; use `pnpm dlx shadcn@latest docs <component>` for the
+  canonical API. Compose shadcn primitives for screens; hand-roll a component only when
+  mandatory (no shadcn or registry component fits) and record why in the spec. The only
+  app-level wrappers are `BusyOverlay`, `BootSkeleton` and `AppShell` (see `docs/web-ui.md`
+  §5); everything else composes shadcn primitives. Theme shadcn through the existing design
+  tokens so the UI stays consistent with shadcn/ui.
 - **Loading and action states:** assign one primary UI pattern to each loading state; don't
   specify multiple competing patterns for the same component or action. Use skeleton screens
   for feed, search results, profile content, notification lists, conversation/message lists,

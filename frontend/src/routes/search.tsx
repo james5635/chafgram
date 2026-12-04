@@ -7,6 +7,13 @@ import AppShell from '@/components/AppShell'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import FollowButton from '@/components/FollowButton'
 import { MemberDirectoryDocument } from '@/generated/graphql'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
 import { useI18n } from '../i18n'
 
 export const Route = createFileRoute('/search')({
@@ -66,9 +73,9 @@ export function Search() {
         <h1 className="m-0 mb-6 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">{t('search.heading')}</h1>
 
         <div className="sticky top-0 z-10 -mx-4 mb-6 bg-[var(--surface)] px-4 py-3">
-          <div className="relative">
-            <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sea-ink-soft)]" aria-hidden="true" />
-            <input
+          <InputGroup className="rounded-full border-[var(--line)] bg-[var(--surface-strong)]">
+            <InputGroupAddon><SearchIcon aria-hidden="true" /></InputGroupAddon>
+            <InputGroupInput
               type="search"
               value={input}
               onChange={(event) => setInput(event.target.value)}
@@ -77,29 +84,30 @@ export function Search() {
               }}
               placeholder={t('search.placeholder')}
               aria-label={t('search.label')}
-              className="w-full rounded-full border border-[var(--line)] bg-[var(--surface-strong)] py-2 pl-9 pr-3 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none transition focus:border-[var(--brand)]"
             />
-          </div>
+          </InputGroup>
         </div>
 
         {error && (
-          <p role="alert" className="m-0 text-sm text-[#9f3030]">
-            {t('search.loadError')}
-          </p>
+          <Alert variant="destructive" className="m-0">
+            <AlertDescription>{t('search.loadError')}</AlertDescription>
+          </Alert>
         )}
 
         {initialLoading && (
           <div className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((n) => (
-              <div key={n} className="island-shell h-16 animate-pulse rounded-xl" />
+              <Skeleton key={n} className="island-shell h-16 rounded-xl" />
             ))}
           </div>
         )}
 
         {!initialLoading && !error && people.length === 0 && (
-          <p className="m-0 text-sm text-[var(--sea-ink-soft)]">
-            {term ? t('search.nothing') : t('search.onlyMember')}
-          </p>
+          <Empty className="m-0 p-0">
+            <EmptyDescription className="m-0 text-sm text-[var(--sea-ink-soft)]">
+              {term ? t('search.nothing') : t('search.onlyMember')}
+            </EmptyDescription>
+          </Empty>
         )}
 
         {!error && people.length > 0 && (
@@ -108,18 +116,21 @@ export function Search() {
               const status = person.status.toLowerCase()
               if (status === 'deactivated') {
                 return (
-                  <li key={person.id} className="island-shell flex items-center gap-3 rounded-xl p-4">
+                  <li key={person.id}>
+                    <Card className="flex items-center gap-3 rounded-xl p-4">
                     <Avatar className="h-10 w-10" aria-label={t('search.deactivated')}>
                       <AvatarFallback name={t('search.deactivated')} />
                     </Avatar>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold text-[var(--sea-ink-soft)]">{t('search.deactivated')}</span>
                     </span>
+                    </Card>
                   </li>
                 )
               }
               return (
-                <li key={person.id} className="island-shell flex items-center gap-3 rounded-xl p-4">
+                <li key={person.id}>
+                  <Card className="flex items-center gap-3 rounded-xl p-4">
                   <Link
                     to="/profile/$username"
                     params={{ username: person.username }}
@@ -137,9 +148,7 @@ export function Search() {
                     </span>
                   </Link>
                   {status === 'suspended' && (
-                    <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-[0.7rem] font-medium text-[var(--sea-ink-soft)]">
-                      {t('search.suspended')}
-                    </span>
+                    <Badge variant="outline">{t('search.suspended')}</Badge>
                   )}
                   <FollowButton
                     userId={person.id}
@@ -148,6 +157,7 @@ export function Search() {
                     size="sm"
                     disabled={status === 'suspended'}
                   />
+                  </Card>
                 </li>
               )
             })}
@@ -156,14 +166,14 @@ export function Search() {
 
         {!error && nextCursor && (
           <div className="mt-6 text-center">
-            <button
+            <Button
               type="button"
               onClick={() => void loadMore()}
               disabled={loadingMore}
-              className="min-h-11 rounded-full border border-[var(--brand)] bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--brand-dark)] disabled:opacity-50"
+              className="px-4"
             >
               {loadingMore ? t('search.loadingMore') : t('search.loadMore')}
-            </button>
+            </Button>
           </div>
         )}
       </div>

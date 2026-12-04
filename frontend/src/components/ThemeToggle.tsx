@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useI18n } from '../i18n'
+import { Button } from '@/components/ui/button'
 
 type ThemeMode = 'light' | 'dark' | 'auto'
 
@@ -69,14 +70,16 @@ export default function ThemeToggle() {
     : t('theme.modeLabel', { mode: mode === 'dark' ? t('theme.dark') : t('theme.light') })
 
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="sm"
       onClick={toggleMode}
       aria-label={label}
       title={label}
-      className="rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)] shadow-[0_8px_22px_rgba(30,90,72,0.08)] transition hover:-translate-y-0.5"
+      className="border-[var(--chip-line)] bg-[var(--chip-bg)] font-semibold text-[var(--sea-ink)]"
     >
       {mode === 'auto' ? t('theme.auto') : mode === 'dark' ? t('theme.dark') : t('theme.light')}
-    </button>
+    </Button>
   )
 }

@@ -136,8 +136,8 @@ describe('LeftRail', () => {
     expect(screen.getByRole('link', { name: 'Profile' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
-    expect(screen.getByRole('link', { name: /Settings/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Sign out/ })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /Settings/ })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /Sign out/ })).toBeInTheDocument()
   })
 
   it('shows the signed-in member instead of a hardcoded name', async () => {

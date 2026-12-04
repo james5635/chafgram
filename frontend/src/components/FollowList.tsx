@@ -2,6 +2,8 @@ import { useQuery } from '@apollo/client/react'
 import { Link, useParams } from '@tanstack/react-router'
 import AppShell from './AppShell'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Card } from '@/components/ui/card'
 import FollowButton from './FollowButton'
 import {
   FollowersDocument,
@@ -55,7 +57,7 @@ export default function FollowList({ kind }: FollowListProps) {
         {pending && (
           <div className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((n) => (
-              <div key={n} className="island-shell h-16 animate-pulse rounded-xl" />
+              <Skeleton key={n} className="island-shell h-16 rounded-xl" />
             ))}
           </div>
         )}
@@ -69,7 +71,8 @@ export default function FollowList({ kind }: FollowListProps) {
         {!pending && !failed && members.length > 0 && (
           <ul className="m-0 space-y-3 p-0 list-none">
             {members.map((member) => (
-              <li key={member.id} className="island-shell flex items-center gap-3 rounded-xl p-4">
+              <li key={member.id}>
+                <Card className="flex items-center gap-3 rounded-xl p-4">
                 <Link
                   to="/profile/$username"
                   params={{ username: member.username }}
@@ -89,6 +92,7 @@ export default function FollowList({ kind }: FollowListProps) {
                   isFollowing={member.isFollowing}
                   size="sm"
                 />
+                </Card>
               </li>
             ))}
           </ul>

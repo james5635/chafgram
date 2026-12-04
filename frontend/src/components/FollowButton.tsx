@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@apollo/client/react'
 import { FollowDocument, UnfollowDocument } from '../generated/graphql'
 import { useI18n } from '../i18n'
+import { Button } from './ui/button'
 
 interface FollowButtonProps {
   userId: string
@@ -56,21 +57,17 @@ export default function FollowButton({
 
   return (
     <span className="inline-flex flex-col items-end gap-1">
-      <button
+      <Button
         type="button"
+        variant={following ? 'outline' : 'default'}
+        size={size === 'sm' ? 'sm' : 'default'}
+        className="font-bold"
         aria-label={`${following ? t('follow.unfollow') : t('follow.follow')} ${name}`}
         onClick={() => void toggle()}
         disabled={disabled}
-        className={`rounded-full border transition disabled:cursor-not-allowed disabled:opacity-50 ${
-          size === 'sm' ? 'min-h-11 px-3 py-1 text-xs' : 'min-h-11 px-4 py-2 text-sm'
-        } ${
-          following
-            ? 'border-[var(--line)] bg-transparent font-semibold text-[var(--sea-ink)] hover:bg-[var(--brand-light)]'
-            : 'border-[var(--brand)] bg-[var(--brand)] font-semibold text-white hover:bg-[var(--brand-dark)]'
-        }`}
       >
         {following ? t('follow.following') : t('follow.follow')}
-      </button>
+      </Button>
       {error && (
         <span role="alert" className="text-[0.75rem] text-[var(--sea-ink-soft)]">
           {error}

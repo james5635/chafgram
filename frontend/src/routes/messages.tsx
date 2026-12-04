@@ -4,7 +4,18 @@ import { useEffect, useState } from 'react'
 import { Search, Send } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Message, MessageContent } from '@/components/ui/message'
+import { Bubble, BubbleContent } from '@/components/ui/bubble'
+import {
+  MessageScroller,
+  MessageScrollerContent,
+  MessageScrollerProvider,
+  MessageScrollerItem,
+  MessageScrollerViewport,
+} from '@/components/ui/message-scroller'
 import AppShell from '@/components/AppShell'
 import { BusyOverlay } from '@/components/BusyOverlay'
 import { useI18n } from '../i18n'
@@ -81,21 +92,21 @@ export function Messages() {
           <div className="flex min-h-0 w-full flex-col border-r border-[var(--line)] sm:w-72 lg:w-80">
             <div className="border-b border-[var(--line)] px-4 py-4">
               <h1 className="m-0 text-lg font-bold text-[var(--sea-ink)]">{t('messages.heading')}</h1>
-              <div className="relative mt-3">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--sea-ink-soft)]" aria-hidden="true" />
-                <Input
+              <InputGroup className="mt-3 rounded-full border-[var(--line)] bg-white/80">
+                <InputGroupAddon><Search className="size-3.5" aria-hidden="true" /></InputGroupAddon>
+                <InputGroupInput
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder={t('messages.searchPlaceholder')}
                   aria-label={t('messages.searchLabel')}
-                  className="w-full rounded-full border border-[var(--line)] bg-white/80 py-1.5 pl-8 pr-3 text-xs text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none focus:border-[var(--brand)]"
+                  className="text-xs"
                 />
-              </div>
+              </InputGroup>
             </div>
 
             <ul className="min-h-0 flex-1 overflow-y-auto" aria-label={t('messages.conversations')} aria-busy={conversationsLoading}>
-              {conversationsLoading && <li className="m-3 h-20 animate-pulse rounded-xl" />}
+              {conversationsLoading && <li><Skeleton className="m-3 h-20 rounded-xl" /></li>}
               {!conversationsLoading && conversations.length === 0 && (
                 <li className="px-4 py-6 text-center text-xs text-[var(--sea-ink-soft)]">{t('messages.noConversations')}</li>
               )}
@@ -104,11 +115,12 @@ export function Messages() {
               )}
               {visibleConversations.map((conversation) => (
                 <li key={conversation.id} className="border-b border-[var(--line)]">
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     onClick={() => setSelectedId(conversation.id)}
                     aria-current={conversation.id === activeId ? 'true' : undefined}
-                    className={`flex w-full items-center gap-3 px-3 py-3 text-left transition ${conversation.id === activeId ? 'bg-[var(--brand-light)]/70' : 'hover:bg-[var(--brand-light)]/40'}`}
+                    className={`flex w-full items-center gap-3 px-3 py-3 text-left font-normal ${conversation.id === activeId ? 'bg-[var(--brand-light)]/70' : 'hover:bg-[var(--brand-light)]/40'}`}
                   >
                     <Avatar className="h-8 w-8" aria-label={conversation.title ?? t('messages.conversation')}>
                       <AvatarFallback name={conversation.title ?? t('messages.conversation')} />
@@ -121,7 +133,7 @@ export function Messages() {
                         {conversation.updatedAt}
                       </span>
                     </span>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -140,31 +152,49 @@ export function Messages() {
                   </div>
                 </div>
   
-                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[var(--foam)]/40 p-4" aria-busy={messagesLoading}>
-                  {!activeId && <p className="text-center text-sm text-[var(--sea-ink-soft)]">{t('messages.chooseConversation')}</p>}
-                  {messagesLoading && <div className="h-20 animate-pulse rounded-xl" />}
-                  {!messagesLoading && activeId && messages.length === 0 && (
-                    <p className="text-center text-sm text-[var(--sea-ink-soft)]">{t('messages.noMessages')}</p>
-                  )}
-                  {messages.map((message) => (
-                    <div key={message.id} className={`flex ${message.senderId === meData?.me.id ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${message.senderId === meData?.me.id ? 'bg-[var(--brand)] text-white' : 'border border-[var(--line)] bg-white text-[var(--sea-ink)]'}`}>
-                        <p className="m-0 leading-6">{message.body}</p>
-                        <p className={`m-0 mt-0.5 text-right text-[0.65rem] ${message.senderId === meData?.me.id ? 'text-white/75' : 'text-[var(--sea-ink-soft)]'}`}>{message.createdAt}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <MessageScrollerProvider>
+                <MessageScroller
+                  className="min-h-0 flex-1 bg-[var(--foam)]/40 p-4"
+                  aria-busy={messagesLoading}
+                >
+                  <MessageScrollerViewport>
+                    <MessageScrollerContent className="gap-3">
+                      {!activeId && <p className="text-center text-sm text-[var(--sea-ink-soft)]">{t('messages.chooseConversation')}</p>}
+                      {messagesLoading && <Skeleton className="h-20 rounded-xl" />}
+                      {!messagesLoading && activeId && messages.length === 0 && (
+                        <p className="text-center text-sm text-[var(--sea-ink-soft)]">{t('messages.noMessages')}</p>
+                      )}
+                      {messages.map((message) => {
+                        const mine = message.senderId === meData?.me.id
+                        return (
+                          <MessageScrollerItem key={message.id}>
+                            <Message align={mine ? 'end' : 'start'}>
+                              <MessageContent>
+                                <Bubble variant={mine ? 'default' : 'outline'} align={mine ? 'end' : 'start'} className="max-w-[75%] rounded-xl">
+                                  <BubbleContent className={`rounded-xl px-3 py-2 text-sm ${mine ? '' : 'text-[var(--sea-ink)]'}`}>
+                                    <p className="m-0 leading-6">{message.body}</p>
+                                    <p className={`m-0 mt-0.5 text-right text-[0.65rem] ${mine ? 'text-white/75' : 'text-[var(--sea-ink-soft)]'}`}>{message.createdAt}</p>
+                                  </BubbleContent>
+                                </Bubble>
+                              </MessageContent>
+                            </Message>
+                          </MessageScrollerItem>
+                        )
+                      })}
+                    </MessageScrollerContent>
+                  </MessageScrollerViewport>
+                </MessageScroller>
+                </MessageScrollerProvider>
   
                 {error && (
-                  <p className="m-0 px-4 pb-2 text-sm text-[#9f3030]" role="alert">
-                    {error}
-                  </p>
+                  <Alert variant="destructive" className="m-0 px-4 pb-2">
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
                 )}
   
                 <div className="border-t border-[var(--line)] p-3">
-                  <div className="relative flex items-center gap-2">
-                    <Input
+                  <InputGroup className="rounded-full border-[var(--line)] bg-white">
+                    <InputGroupInput
                       type="text"
                       value={draft}
                       onChange={(event) => setDraft(event.target.value)}
@@ -174,20 +204,19 @@ export function Messages() {
                       placeholder={t('messages.typeMessagePlaceholder')}
                       aria-label={t('messages.typeMessage')}
                       disabled={!activeId || busy}
-                      className="flex-1 rounded-full border border-[var(--line)] bg-white py-2 pl-4 pr-10 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none focus:border-[var(--brand)] disabled:opacity-50"
                     />
-                    <Button
-                      type="button"
-                      onClick={() => void send()}
-                      disabled={!activeId || !draft.trim() || busy}
-                      aria-label={t('messages.sendMessage')}
-                      variant="default"
-                      size="icon"
-                      className="absolute right-1.5 h-7 w-7 rounded-full bg-[var(--brand)] text-white transition hover:bg-[var(--brand-dark)] disabled:opacity-50"
-                    >
-                      <Send className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  </div>
+                    <InputGroupAddon align="inline-end">
+                      <Button
+                        type="button"
+                        onClick={() => void send()}
+                        disabled={!activeId || !draft.trim() || busy}
+                        aria-label={t('messages.sendMessage')}
+                        size="icon-sm"
+                      >
+                        <Send className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </InputGroupAddon>
+                  </InputGroup>
                 </div>
               </div>
               {busy && <BusyOverlay label={busyLabel} />}

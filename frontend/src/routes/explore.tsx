@@ -1,7 +1,9 @@
 import { useQuery } from '@apollo/client/react'
+import { Skeleton } from '@/components/ui/skeleton'
 import { createFileRoute } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import AppShell from '@/components/AppShell'
 import { ExploreFeedDocument } from '@/generated/graphql'
 import { useI18n } from '../i18n'
@@ -48,14 +50,14 @@ export function Explore() {
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy={loading}>
           {error && <p className="col-span-full text-sm text-[#9f3030]">{t('explore.couldNotLoad')} {te(error)}</p>}
-          {loading && !data && [0, 1, 2].map((n) => <div key={n} className="h-48 animate-pulse rounded-xl" />)}
+          {loading && !data && [0, 1, 2].map((n) => <Skeleton key={n} className="h-48 rounded-xl" />)}
           {!loading && !error && posts.length === 0 && (
             <p className="col-span-full text-center text-sm text-[var(--sea-ink-soft)]">{t('explore.nothing')}</p>
           )}
           {posts.map((post, i) => {
             const imageUrl = post.mediaUrls[0]
             return (
-              <article key={post.id} className="island-shell feature-card rise-in overflow-hidden rounded-xl" style={{ animationDelay: `${i * 90}ms` }}>
+              <Card key={post.id} className="feature-card rise-in overflow-hidden rounded-xl" style={{ animationDelay: `${i * 90}ms` }}>
                 {imageUrl && (
                   <img
                     src={imageUrl}
@@ -65,7 +67,7 @@ export function Explore() {
                     decoding="async"
                   />
                 )}
-              </article>
+              </Card>
             )
           })}
         </section>

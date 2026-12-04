@@ -1,3 +1,5 @@
+import { Skeleton } from './ui/skeleton'
+
 interface BootSkeletonProps {
   pathname: string
 }
@@ -16,13 +18,13 @@ function shapeFor(pathname: string): Shape {
 }
 
 function Block({ className }: { className: string }) {
-  return <div className={`island-shell animate-pulse rounded-xl ${className}`} />
+  return <Skeleton className={`island-shell rounded-xl ${className}`} />
 }
 
 function HeaderBar() {
   return (
     <div className="flex h-12 items-center border-b border-[var(--line)] px-4">
-      <div className="h-4 w-32 animate-pulse rounded bg-[var(--sand)]" />
+      <Skeleton className="h-4 w-32 rounded" />
     </div>
   )
 }
@@ -47,7 +49,7 @@ export default function BootSkeleton({ pathname }: BootSkeletonProps) {
           <>
             <div className="flex gap-2">
               {[0, 1, 2, 3].map((n) => (
-                <div key={n} className="h-8 w-24 animate-pulse rounded-full bg-[var(--sand)]" />
+                <Skeleton key={n} className="h-8 w-24 rounded-full" />
               ))}
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -85,7 +87,7 @@ export default function BootSkeleton({ pathname }: BootSkeletonProps) {
         {shape === 'form' && <Block className="h-64" />}
         {shape === 'search' && (
           <>
-            <div className="h-10 animate-pulse rounded-full bg-[var(--sand)]" />
+            <Skeleton className="h-10 rounded-full" />
             <div className="space-y-3">
               {[0, 1, 2, 3].map((n) => (
                 <Block key={n} className="h-14" />

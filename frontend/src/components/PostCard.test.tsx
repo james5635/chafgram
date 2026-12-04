@@ -87,6 +87,7 @@ describe('PostCard', () => {
   it('renders a public post with a public label', () => {
     renderPostCard(<PostCard post={{ ...post, visibility: 'PUBLIC' }} />)
     expect(screen.getByText('2h ago · public')).toBeInTheDocument()
+    expect(document.querySelector('[data-slot="card"]')).not.toBeNull()
   })
 
   it('renders a private post with a private label', () => {

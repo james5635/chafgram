@@ -3,8 +3,10 @@ import { useMutation, useQuery } from '@apollo/client/react'
 import { useEffect, useRef, useState } from 'react'
 import { Heart, MessageSquare, Share2, Bookmark, MoreHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   CreateCommentDocument,
   PostCommentsDocument,
@@ -229,7 +231,7 @@ export default function PostCard({ post }: PostCardProps) {
   }
 
   return (
-    <article className="island-shell rise-in rounded-xl overflow-hidden border border-[var(--line)] bg-white shadow-sm" style={{ animationDelay: '80ms' }}>
+    <Card className="rise-in overflow-hidden border border-[var(--line)] bg-white shadow-sm" style={{ animationDelay: '80ms' }}>
       <div className="flex gap-3 p-4 sm:p-5">
         <div className="flex-shrink-0">
           <Link to="/profile/$username" params={{ username: post.author.username }} className="flex items-center gap-3">
@@ -271,11 +273,12 @@ export default function PostCard({ post }: PostCardProps) {
             </div>
           ) : post.media.length === 1 ? (
             <div className="aspect-video rounded-lg overflow-hidden border border-[var(--line)] bg-[color-mix(in_oklab,var(--surface-strong)70%,white_30%)]">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 aria-label={`Preview ${post.media[0].alt}`}
                 onClick={() => setLightboxIndex(0)}
-                className="block h-full w-full"
+                className="block h-full w-full rounded-none p-0"
               >
                 <img
                   src={refreshedUrls[0] ?? post.media[0].url}
@@ -285,21 +288,22 @@ export default function PostCard({ post }: PostCardProps) {
                   decoding="async"
                   onError={() => void handleMediaError(0)}
                 />
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-1 overflow-hidden rounded-lg border border-[var(--line)] bg-[color-mix(in_oklab,var(--surface-strong)70%,white_30%)]">
               {post.media.map((media, index) => (
                 <div key={media.id ?? index} className="aspect-square overflow-hidden">
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     aria-label={t('post.preview', { name: media.alt })}
                     onClick={() =>
                       setLightboxIndex(
                         lightboxEntries.findIndex(({ index: source }) => source === index),
                       )
                     }
-                    className="block h-full w-full"
+                    className="block h-full w-full rounded-none p-0"
                   >
                     <img
                       src={refreshedUrls[index] ?? media.url}
@@ -309,7 +313,7 @@ export default function PostCard({ post }: PostCardProps) {
                       decoding="async"
                       onError={() => void handleMediaError(index)}
                     />
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -373,8 +377,8 @@ export default function PostCard({ post }: PostCardProps) {
           <div className="mt-4 border-t border-[var(--line)] pt-4" aria-label={t('post.comments')}>
             {commentsLoading && comments.length === 0 && (
               <div role="status" aria-label={t('post.loadingComments')} aria-busy="true" className="space-y-3">
-                <div aria-hidden="true" className="h-4 w-2/3 animate-pulse rounded bg-[var(--foam)]" />
-                <div aria-hidden="true" className="h-4 w-1/2 animate-pulse rounded bg-[var(--foam)]" />
+                <Skeleton aria-hidden="true" className="h-4 w-2/3 rounded" />
+                <Skeleton aria-hidden="true" className="h-4 w-1/2 rounded" />
               </div>
             )}
             {!commentsLoading && comments.length === 0 && (
@@ -431,6 +435,6 @@ export default function PostCard({ post }: PostCardProps) {
           if (originalIndex !== undefined) void handleMediaError(originalIndex)
         }}
       />
-    </article>
+    </Card>
   )
 }

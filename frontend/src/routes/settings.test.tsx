@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MockedProvider } from '@apollo/client/testing/react'
 import type { ReactNode } from 'react'
 
@@ -52,6 +53,22 @@ function renderSettings() {
 }
 
 describe('Settings screen without passkeys', () => {
+  it('keeps three labelled checkbox controls', () => {
+    renderSettings()
+
+    const checkboxes = screen.getAllByRole('checkbox')
+    expect(checkboxes).toHaveLength(3)
+    for (const checkbox of checkboxes) {
+      expect(checkbox).toHaveAttribute('data-slot', 'checkbox')
+    }
+    for (const checkbox of checkboxes) {
+      expect(checkbox).toHaveAttribute('data-slot', 'checkbox')
+    }
+    expect(screen.getByRole('button', { name: 'English' })).toHaveClass(
+      'aria-pressed:bg-[var(--brand-light)]',
+    )
+  })
+
   it('does not show a passkeys section', () => {
     renderSettings()
 
@@ -81,7 +98,7 @@ describe('Settings screen without passkeys', () => {
       </MockedProvider>,
     )
 
-    fireEvent.click(await screen.findByRole('button', { name: '日本語' }))
+    await userEvent.click(await screen.findByRole('button', { name: '日本語' }))
 
     await waitFor(() => expect(document.documentElement.lang).toBe('ja'))
     expect(await screen.findByText('言語')).toBeInTheDocument()
@@ -99,7 +116,7 @@ describe('Settings screen without passkeys', () => {
       </MockedProvider>,
     )
 
-    fireEvent.click(await screen.findByRole('button', { name: '日本語' }))
+    await userEvent.click(await screen.findByRole('button', { name: '日本語' }))
     expect(document.documentElement.lang).toBe('ja')
     expect(screen.getByText('言語')).toBeInTheDocument()
     localStorage.clear()
@@ -116,7 +133,7 @@ describe('Settings screen without passkeys', () => {
       </MockedProvider>,
     )
 
-    fireEvent.click(await screen.findByRole('button', { name: '日本語' }))
+    await userEvent.click(await screen.findByRole('button', { name: '日本語' }))
     await waitFor(() => expect(document.documentElement.lang).toBe('en'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not save your language. Please try again.')
     localStorage.clear()

@@ -64,8 +64,8 @@ describe('AccountMenu', () => {
 
     const trigger = screen.getByRole('button', { name: 'Account menu' })
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('link', { name: /Settings/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Sign out/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /Settings/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /Sign out/ })).not.toBeInTheDocument()
   })
 
   it('opens the menu with only Settings and Sign out', () => {
@@ -74,20 +74,21 @@ describe('AccountMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
 
     expect(screen.getByRole('button', { name: 'Account menu' })).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('link', { name: /Settings/ })).toHaveAttribute('href', '/settings')
-    expect(screen.getByRole('button', { name: /Sign out/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Account menu options')).toHaveAttribute('data-slot', 'dropdown-menu-content')
+    expect(screen.getByRole('menuitem', { name: /Settings/ })).toHaveAttribute('href', '/settings')
+    expect(screen.getByRole('menuitem', { name: /Sign out/ })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /profile/i })).not.toBeInTheDocument()
   })
 
-  it('closes on Escape and returns focus to the trigger', () => {
+  it('closes on Escape and returns focus to the trigger', async () => {
     renderMenu()
     const trigger = screen.getByRole('button', { name: 'Account menu' })
 
     fireEvent.click(trigger)
     fireEvent.keyDown(document, { key: 'Escape' })
 
-    expect(screen.queryByRole('link', { name: /Settings/ })).not.toBeInTheDocument()
-    expect(trigger).toHaveFocus()
+    expect(screen.queryByRole('menuitem', { name: /Settings/ })).not.toBeInTheDocument()
+    await waitFor(() => expect(trigger).toHaveFocus())
   })
 
   it('closes on a pointerdown outside the menu', () => {
@@ -96,25 +97,25 @@ describe('AccountMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
     fireEvent.pointerDown(document.body)
 
-    expect(screen.queryByRole('link', { name: /Settings/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /Settings/ })).not.toBeInTheDocument()
   })
 
   it('keeps the menu open for a pointerdown inside it', () => {
     renderMenu()
 
     fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
-    fireEvent.pointerDown(screen.getByRole('link', { name: /Settings/ }))
+    fireEvent.pointerDown(screen.getByRole('menuitem', { name: /Settings/ }))
 
-    expect(screen.getByRole('link', { name: /Settings/ })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /Settings/ })).toBeInTheDocument()
   })
 
   it('closes when the Settings link is activated', () => {
     renderMenu()
 
     fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
-    fireEvent.click(screen.getByRole('link', { name: /Settings/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Settings/ }))
 
-    expect(screen.queryByRole('link', { name: /Settings/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /Settings/ })).not.toBeInTheDocument()
   })
 
   it('shows only the avatar when collapsed', () => {
@@ -127,8 +128,8 @@ describe('AccountMenu', () => {
 
     fireEvent.click(trigger)
     expect(screen.getByLabelText('Account menu options')).toHaveClass('w-56')
-    expect(screen.getByRole('link', { name: /Settings/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Sign out/ })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /Settings/ })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /Sign out/ })).toBeInTheDocument()
   })
 
   it('closes when the route changes while open', () => {
@@ -138,7 +139,7 @@ describe('AccountMenu', () => {
     mocks.location.pathname = '/settings'
     view.rerender(<AccountMenu displayName="Rojame" username="rojame" />)
 
-    expect(screen.queryByRole('link', { name: /Settings/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /Settings/ })).not.toBeInTheDocument()
   })
 
   it('fires one logout for rapid clicks and clears the token after success', async () => {
@@ -147,7 +148,7 @@ describe('AccountMenu', () => {
     renderMenu()
 
     fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
-    const signOut = screen.getByRole('button', { name: /Sign out/ })
+    const signOut = screen.getByRole('menuitem', { name: /Sign out/ })
     fireEvent.click(signOut)
     fireEvent.click(signOut)
 
@@ -155,13 +156,14 @@ describe('AccountMenu', () => {
     expect(mocks.logoutRequest).toHaveBeenCalledWith({})
     expect(signOut).toBeDisabled()
     expect(signOut).toHaveTextContent('Signing out…')
-    expect(screen.getByRole('link', { name: /Settings/ })).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+    expect(screen.getByRole('menuitem', { name: /Settings/ })).toHaveAttribute('aria-disabled', 'true')
     expect(mocks.clearAccessToken).not.toHaveBeenCalled()
 
     gate.resolve({ ok: true })
     await waitFor(() => expect(mocks.clearAccessToken).toHaveBeenCalledTimes(1))
-    expect(screen.getByRole('button', { name: /Sign out/ })).toBeEnabled()
-    expect(screen.getByRole('button', { name: /Sign out/ })).toHaveTextContent('Sign out')
+    expect(screen.getByRole('menuitem', { name: /Sign out/ })).not.toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('menuitem', { name: /Sign out/ })).toHaveTextContent('Sign out')
   })
 
   it('clears the token and re-enables the menu when logout fails', async () => {
@@ -169,10 +171,11 @@ describe('AccountMenu', () => {
     renderMenu()
 
     fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
-    fireEvent.click(screen.getByRole('button', { name: /Sign out/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Sign out/ }))
 
     await waitFor(() => expect(mocks.clearAccessToken).toHaveBeenCalledTimes(1))
-    expect(screen.getByRole('button', { name: /Sign out/ })).toBeEnabled()
-    expect(screen.getByRole('link', { name: /Settings/ })).not.toHaveAttribute('aria-disabled')
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+    expect(screen.getByRole('menuitem', { name: /Sign out/ })).not.toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('menuitem', { name: /Settings/ })).not.toHaveAttribute('aria-disabled')
   })
 })

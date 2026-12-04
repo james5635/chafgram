@@ -211,25 +211,31 @@ use blue for static text or decoration.
 
 ## 8. Components
 
-| Component | Spec |
-|-----------|------|
-| Brand chip | `rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)]`; in the app rail the mark is a `h-8 w-8 rounded-full bg-[var(--brand)]` disc with a white "C" and a soft brand shadow |
-| Nav link (rail) | `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium`; active `bg-[var(--brand-light)] text-[var(--brand-dark)] font-semibold`; inactive `--sea-ink-soft`; badge is a brand-filled circle |
-| Button (primary) | `rounded-full border border-[var(--brand)] bg-[var(--brand)] px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-[var(--brand)]/30`; hover `--brand-dark`. `.demo-button` (tonal lagoon) remains for legacy form contexts |
-| Button (secondary) | transparent/ghost, `--sea-ink`, hover `--link-bg-hover` |
-| Card / post | `.island-shell rounded-xl overflow-hidden border border-[var(--line)] bg-white shadow-sm`; header (meta shows real `public`/`private` label), body, media, interaction bar, action row |
-| Composer | `.island-shell rounded-xl`; prompt row → `--line` divider → icon chips [Photo][Video][Feeling][Poll] + solid brand Post button; Public/Private pill selector (default Public) in a labelled `role="group"` with `aria-pressed` |
-| Busy overlay (indeterminate action) | `aria-hidden`, `absolute inset-0 z-10` over a `relative`, `aria-busy` region: `--surface-strong` surface + `backdrop-blur-[2px]`, `--lagoon`/`--brand` spin ring (§9), action-specific label; content subtree `inert` (§10). The `sr-only` live status is a permanently mounted sibling of the busy root (§10) |
-| Boot skeleton (initial load) | Route-aware `BootSkeleton` while auth bootstrap settles on protected routes: header bar + `island-shell animate-pulse` blocks in `sand`/`foam`/`--line`, shaped per screen family; no fake content, no spinner; public routes skip it |
-| Pill / tag | `.demo-pill` — rounded-full, chip tokens, 0.75rem 700 |
-| Input | `.demo-input` — 0.75rem radius, `--line` border, focus `--lagoon-deep` border + 3px `--lagoon` 24% ring *(legacy; new inputs use `--brand` focus — migrate on touch)* |
-| Alert | `.demo-alert` tinted amber/red variants, 1rem radius |
-| Table | `.demo-table-shell` overflow-x; header `chip-bg`; row hover `lagoon` 8% |
-| Search nav item | labelled "Search", links to `/search`, active `--brand-light` |
-| Search directory | `/search` shows the paginated member directory on mount (`memberDirectory`, keyset by username, "Load more" while `nextCursor`); the search input is sticky and filters the same list in place. Deactivated rows are plain "Deactivated member" text (no link, no follow); suspended rows keep identity with a small `--line`-bordered "Suspended" badge and a disabled follow button |
-| Follow button | optimistic Follow / Following pill for a member id; rollback on failure; no overlay; `disabled` (e.g. suspended members) renders at 50% opacity and fires nothing |
-| Empty state | kicker + one line of guidance + one action; never a dead end |
-| Toast *(proposal)* | bottom-center, `surface-strong`, `--line` border, auto-dismiss 4s |
+All UI is **shadcn/ui**: primitives live in `frontend/src/components/ui/` (added with the
+shadcn CLI and the `shadcn` AI skill) and are composed into screens. No custom primitive
+may be written when a shadcn or registry component fits; a bespoke component is allowed
+only when mandatory, with the reason recorded in the spec.
+Shadcn is themed through Chafgram's tokens in `src/styles.css` (shadcn CSS variables map to
+`--brand`, `--lagoon`, `--surface`, `--line`, …), so the look below is unchanged. The only
+app-level wrappers are `BusyOverlay`, `BootSkeleton` and `AppShell`; `docs/web-ui.md` §5
+records their compositions.
+
+| Component | shadcn composition / spec |
+|-----------|---------------------------|
+| Brand chip | TanStack `Link` + `--chip-line`/`--chip-bg` pill; rail mark is a `h-8 w-8 rounded-full bg-[var(--brand)]` disc with a white "C" |
+| Nav link (rail) | `Link` in the `LeftRail` wrapper; active `bg-[var(--brand-light)] text-[var(--brand-dark)]`, inactive `--sea-ink-soft`; no unread badge in the rail |
+| Button | `ui/button` — themed `cva` variants: `default` = brand pill (`--brand`, white text, brand shadow), `lagoon` = tinted login CTA, `outline`/`ghost`/`secondary` for quieter actions; sizes `sm`/`default`/`icon` preserve touch targets. Links use `buttonVariants()` directly |
+| Card / post | `ui/card` — its themed base carries `.island-shell` (1px `--line`, 165deg `--surface-strong`→`--surface`, inset glint, two-layer shadow, blur(4px), radius `0.75rem`); full `CardHeader`/`CardTitle`/`CardContent`/`CardFooter` composition |
+| Composer | `Card` + `FieldGroup`/`Field`, `Textarea`, `InputGroup` file controls, `ToggleGroup` visibility (default Public), `Button` Post; `Dialog` when embedded in ComposerPost |
+| Dialog / menus / tabs | `Dialog`/`DialogContent`/`DialogTitle` for the composer and lightbox; `DropdownMenu` for AccountMenu; `Tabs`/`TabsList`/`TabsTrigger` for notification filters; `Separator` for dividers |
+| BusyOverlay *(thin wrapper)* | shadcn `Spinner` on the themed `surface-strong` surface; `aria-hidden`, `absolute inset-0 z-10` over a `relative aria-busy` root, content subtree `inert`, `sr-only role="status" aria-live="polite"` sibling outside that root; driven by `useBusy` |
+| Boot skeleton *(thin wrapper)* | Route-aware `Skeleton` blocks from `location.pathname` — feed, explore grid, messages two-pane, list, profile, form, search, generic; no fake content, no spinner; shown by `BootGate` while `booted === false` |
+| Avatar | `ui/avatar` — `Avatar`/`AvatarImage`/`AvatarFallback`; one initial on a deterministic `--avatar-tint-*`, sizes via `size-*` classes |
+| Input / Badge / Alert / Empty | `ui/input`, `ui/input-group`, `ui/badge`, `ui/alert`, `ui/empty` with tokens (no raw hex in primitives) |
+| Search directory | `/search` shows the paginated member directory on mount (`memberDirectory`, keyset by username, "Load more" while `nextCursor`); the sticky `InputGroup` search filters the same list in place; deactivated rows are plain "Deactivated member" text, suspended rows keep identity with a `Badge` and disabled follow `Button` |
+| Follow button | `Button` variants, optimistic follow/unfollow with rollback; no overlay; `disabled` for suspended members fires nothing |
+| Progress / chat | `ui/progress` for real upload percentages only; `MessageScroller` + `Message`/`Bubble` for the messages thread |
+| Toast *(proposal)* | bottom-center, `surface-strong`, `--line` border, auto-dismiss 4s using the project's Base UI toast primitive |
 
 Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) Part I §5 for web and
 [`docs/mobile-app-ui.md`](docs/mobile-app-ui.md) §7 for the native equivalent.

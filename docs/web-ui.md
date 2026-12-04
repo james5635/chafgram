@@ -10,6 +10,13 @@
 >
 > Grounded in [`design.md`](design.md), FR/BR docs, and [`architecture.md`](architecture.md).
 > Implemented in `frontend/src/` (TanStack Start + Tailwind v4).
+>
+> **shadcn-first:** all UI uses shadcn/ui primitives from `frontend/src/components/ui/` or
+> added with the shadcn CLI. Load the `shadcn` AI skill (`.agents/skills/shadcn/SKILL.md`)
+> before UI work, search registries with `pnpm dlx shadcn@latest search`, and compose
+> primitives — never invent a component when a shadcn or registry component exists.
+> Bespoke components are allowed only when mandatory, with the reason recorded in the spec.
+> The component index below records the shadcn compositions used across screens.
 
 ---
 
@@ -115,31 +122,32 @@ Roles: `member`, `admin`. One workspace per deployment (BR-1.1).
 
 This section lists every reusable component type used across web screens. Each entry gives **what** it is, **where** it appears, and **how** it is constructed (classes, tokens, variants).
 
-| Component | What | Where | How (key classes/tokens) |
-|-----------|------|-------|--------------------------|
-| Brand chip | Circular brand mark + wordmark | LeftRail, Welcome, Login | `inline-flex items-center gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)]`; dot `h-2 w-2 rounded-full bg-[linear-gradient(90deg,#56c6be,#7ed3bf)]` |
-| Nav link | Rail navigation item | LeftRail | `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition`; active `bg-[var(--brand-light)] text-[var(--brand-dark)] font-semibold`; inactive `text-[var(--sea-ink-soft)] hover:bg-[var(--brand-light)]/50`; no unread badge in the rail |
-| Search input | People search | `/search` | `w-full rounded-full border border-[var(--line)] bg-[var(--surface-strong)] py-2 pl-9 pr-3 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] focus:border-[var(--brand)]` with a leading search icon; 250ms debounce |
-| Theme toggle | Mode switcher | Settings | `rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)] shadow shadow-[0_8px_22px_rgba(57,91,158,0.08)] transition hover:-translate-y-0.5` |
-| Language selector | `en`/`ja` choice, labelled pills with `aria-pressed` | Settings | `role="group"` between Appearance and Notifications; calls `setLanguage`, updates `useI18n()` and `<html lang>` immediately |
-| Avatar | Circular profile image | Everywhere | `relative inline-flex shrink-0 items-center justify-center overflow-hidden border border-[var(--line)] rounded-full`; sizes 24/32/40/56; `img h-full w-full object-cover` or a single uppercase name initial on a deterministic `--avatar-tint-*` background (`text-[var(--sea-ink)] font-semibold`) |
-| Island shell | Card container | Every card | `.island-shell`: 1px `--line`, `165deg` `--surface-strong`→`--surface`, `--inset-glint`, soft blue shadow, `blur(4px)`, radius `0.75rem` |
-| Composer | Post creation | Home modal, Compose | `.island-shell rise-in relative overflow-hidden rounded-xl p-6 sm:p-8` (card mode) or bare inside the home dialog; textarea + chips + blue Post button; Public/Private selector (`role="group" aria-label="Post visibility"`, two `aria-pressed` pill buttons, default Public) |
-| ComposerPost | Post prompt card + composer modal | Home | Card is a `<button aria-haspopup="dialog">` (avatar + "What's on your mind?", no Post button); Base UI `Dialog` portal with the ImageLightbox backdrop, centered `island-shell` popup, "Create post" title + close button; `Composer` renders `bare` inside; dialog closes on successful publish |
-| Post card | Feed item | Home, Explore, Profile | `.island-shell rounded-xl overflow-hidden border border-[var(--line)] bg-white shadow-sm`; header, body, media, interaction bar, action row, optional comment thread |
-| BusyOverlay | Regional loading overlay | Login, home Composer submission, message send | `aria-hidden="true"`; `absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--surface-strong)] backdrop-blur-[2px]`; spinner `h-6 w-6 animate-spin rounded-full border-2 border-[var(--lagoon)] border-t-[var(--brand)] motion-reduce:animate-none`; label `text-sm font-semibold text-[var(--sea-ink)]`; sibling of an `inert` content subtree inside a `relative aria-busy` root; live status is a permanently mounted `sr-only` `role="status" aria-live="polite"` sibling of that root; driven by `useBusy` |
-| BootSkeleton | Route-aware boot placeholder | Protected routes while silent auth refresh is pending | `src/components/BootSkeleton.tsx`; selects a shape from `location.pathname` — feed, explore grid, messages two-pane, notification/list, profile/follow lists, compose/settings form, search, generic fallback; header bar + `island-shell animate-pulse` blocks using `sand`/`foam`/`--line` tokens, no fake post text; rendered by `BootGate` in `__root.tsx` while `booted === false`; never shown on public routes |
-| UploadProgress | Media transfer progress bar | home Composer while transferring a file | Accessible `role="progressbar"` with a determinate `aria-valuenow` and visible percentage when XHR reports a total; otherwise no numeric value or percentage; tracks browser-to-BFF transfer only |
-| ImageLightbox | Full-size image preview with navigation | PostCard | Base UI `Dialog` portal; backdrop `fixed inset-0 z-50 bg-[color-mix(in_oklab,var(--sea-ink)70%,transparent)]`; centered `z-50` popup with `bg-[var(--surface-strong)]`, image `object-contain`, labelled Previous/Next buttons (disabled at bounds), `n / N` live counter, close button; ←/→ and Escape supported |
-| FollowButton | Optimistic follow / unfollow action | Profile, list routes, search results | Labelled "Follow <name>" / "Unfollow <name>", re-entry guarded, rolls back on failure; no overlay |
-| AccountMenu | Signed-in member chip and account popup | LeftRail bottom | `relative` wrapper; trigger is a `<button aria-label="Account menu" aria-expanded>` holding Avatar + name + `@username` + chevron; popup `absolute bottom-full mb-2 z-30 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] p-1`; Settings link + Sign out button only, closes on Escape / outside pointerdown / item activation / route change; Sign out uses `logoutRequest` + `useBusy` |
-| Pill / tag | Small label | RightRail, chips | `.demo-pill`: `inline-flex items-center gap-0.35 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-0.35 py-0.65 text-[0.75rem] font-weight-700 text-[var(--sea-ink-soft)]` |
-| Button primary | Main action | Login, Welcome, Composer | `rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)]` active; disabled variants |
-| Button secondary | Ghost action | Login, Welcome | `rounded-full border border-[var(--line)] bg-transparent px-6 py-3 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)]` |
-| Input | Text entry | Login, Settings | `.demo-input` per the Login screens in Parts II/III |
-| Alert | Error/info message | Login | `.demo-alert`: `rounded-lg border ... bg-[rgba(...)] p-3 text-sm` tinted |
-| Empty state | No content | Feed, Explore | kicker + one line + one action; never dead end |
-| Badge | Unread/muted indicator | LeftRail, Messages, Notifications | `inline-flex h-5 w-5 items-center justify-center rounded-full ... text-[0.625rem] font-bold text-white shadow-sm` |
+| Component | What | Where | shadcn composition (themed with Chafgram tokens) |
+|-----------|------|-------|--------------------------------------------------|
+| Brand chip | Circular brand mark + wordmark | LeftRail, Welcome, Login | TanStack `Link` + token classes; brand disc `bg-[var(--brand)]` |
+| Nav link | Rail navigation item | LeftRail | TanStack `Link` inside the thin `LeftRail` layout wrapper; active state via `--brand-light` |
+| Search input | People search | `/search`, `/messages` | `InputGroup` + `InputGroupAddon` + `InputGroupInput`; 250ms debounce on `/search`; Escape clears |
+| Theme / language controls | Mode and locale switchers | Settings | `Button` / `ToggleGroup` + `ToggleGroupItem` with `aria-pressed` |
+| Avatar | Circular profile image | Everywhere | `ui/avatar`: `Avatar`, `AvatarImage`, `AvatarFallback` (name-based initial + deterministic `--avatar-tint-*`) |
+| Cards | Shells for all content | Every screen | `ui/card` (`Card`); its themed base carries `.island-shell` (gradient, `--line`, inset glint, soft shadow, blur, radius `0.75rem`) |
+| Composer | Post creation | Home modal | `Card` + `Field`/`FieldGroup`, `Textarea`, `InputGroup` file controls, `ToggleGroup` visibility, `Button`; `Dialog` when embedded in ComposerPost |
+| ComposerPost | Post prompt + composer modal | Home | `Button` prompt card + shadcn `Dialog`/`DialogContent` with `DialogTitle` |
+| Post card | Feed item | Home, Explore, Profile | `Card` + `Avatar`, `Button`, `Badge`, `Separator`, `DropdownMenu`; media previews are `Button`s |
+| BusyOverlay *(thin wrapper)* | Regional loading overlay | Login, Composer, message send | shadcn `Spinner` on a themed surface; keeps `aria-busy`, `inert` subtree and the `sr-only` live status sibling; driven by `useBusy` |
+| BootSkeleton *(thin wrapper)* | Route-aware boot placeholder | Protected routes | shadcn `Skeleton` blocks in route-specific shapes; no fake text; rendered by `BootGate` |
+| AppShell *(thin wrapper)* | Shared authenticated layout | All protected screens | `LeftRail` + offset content region; no visual primitives of its own |
+| UploadProgress | Media transfer progress | Composer | `ui/progress` (`Progress`); determinate `aria-valuenow` + percentage only when XHR reports a total |
+| ImageLightbox | Full-size image preview | PostCard | shadcn `Dialog`/`DialogContent`/`DialogTitle` + `Button` navigation; ←/→ and Escape supported |
+| FollowButton | Optimistic follow / unfollow | Profile, lists, search | `Button` variants (`outline` / `default`, `sm`), `disabled` for suspended members; re-entry guarded, rolls back on failure |
+| AccountMenu | Member chip + account popup | LeftRail bottom | shadcn `DropdownMenu` (`Trigger`/`Content`/`Item`) + `Avatar` + `Button`; items keep `aria-expanded`, menuitem roles and focus return |
+| Left rail nav | Navigation | All protected screens | Thin `LeftRail` wrapper composing TanStack `Link` + `Button` + `AccountMenu`; collapse state persists in `localStorage['rail-collapsed']` |
+| Messages thread | Conversation list + bubbles | `/messages` | `MessageScroller`/`Viewport`/`Content`/`Item` + `Message`/`Bubble` chat primitives; `Empty`, `InputGroup` and `Button` composer |
+| Pills, badges, alerts, empty states | Small labels and feedback | Everywhere | `Badge`, `Alert`/`AlertDescription`, `Empty`/`EmptyHeader`/`EmptyTitle`/`EmptyDescription`; no hand-built equivalents |
+| Tabs, toggles, separators | Notification tabs, selectors, dividers | Notifications, Settings | `Tabs`/`TabsList`/`TabsTrigger`, `ToggleGroup`, `Separator` |
+
+All other markup is layout (`flex`, `gap-*`, page gutters) or app-specific composition;
+a new custom primitive is only allowed when no shadcn or registry component fits, with the
+reason recorded in the spec. The three thin wrappers above are the documented exceptions.
 
 ---
 

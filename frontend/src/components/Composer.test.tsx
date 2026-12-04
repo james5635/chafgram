@@ -36,7 +36,7 @@ describe('Composer', () => {
 
     expect(screen.getByPlaceholderText("What's on your mind?")).toBeInTheDocument()
     const postButton = screen.getByRole('button', { name: 'Post' })
-    expect(postButton).toHaveClass('bg-[var(--brand)]')
+    expect(postButton).toHaveAttribute('data-slot', 'button')
   })
 
   it('drops the island card chrome in bare mode for embedding in a dialog', () => {

@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Card } from '@/components/ui/card'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useQuery } from '@apollo/client/react'
 import { createFileRoute, Link, useParams } from '@tanstack/react-router'
 import { MapPin, Calendar, Settings, Link as LinkIcon, Code2 } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import AppShell from '@/components/AppShell'
@@ -22,7 +26,7 @@ function ProfilePanels() {
   const { t } = useI18n()
   return (
     <aside className="hidden w-72 flex-shrink-0 space-y-4 py-6 pr-4 xl:block" aria-label={t('profile.details')}>
-      <section className="island-shell rounded-xl p-5">
+      <Card className="rounded-xl p-5">
         <h3 className="m-0 mb-4 text-base font-bold text-[var(--sea-ink)]">{t('profile.about')}</h3>
         <ul className="m-0 space-y-3 p-0 list-none">
           <li className="flex items-center gap-2.5 text-sm text-[var(--sea-ink-soft)]">
@@ -35,17 +39,17 @@ function ProfilePanels() {
             <Calendar className="h-4 w-4" aria-hidden="true" /> {t('profile.joined')}
           </li>
         </ul>
-      </section>
-      <section className="island-shell rounded-xl p-5">
+      </Card>
+      <Card className="rounded-xl p-5">
         <h3 className="m-0 mb-4 flex items-center gap-2 text-base font-bold text-[var(--sea-ink)]">
           <Code2 className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" /> {t('profile.skills')}
         </h3>
         <div className="flex flex-wrap gap-2">
           {['Python', 'TypeScript', 'Java', 'React'].map((skill) => (
-            <span key={skill} className="rounded-full bg-[var(--brand-light)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-dark)]">{skill}</span>
+            <Badge key={skill} variant="secondary">{skill}</Badge>
           ))}
         </div>
-      </section>
+      </Card>
     </aside>
   )
 }
@@ -80,7 +84,7 @@ export function Profile() {
   return (
     <AppShell rightRail={<ProfilePanels />}>
       <div className="page-wrap px-4 pb-8 pt-6">
-        <section className="island-shell rise-in overflow-hidden rounded-xl">
+        <Card className="rise-in overflow-hidden rounded-xl">
           <div className="relative h-28 sm:h-32">
             <img src={COVER} alt={t('profile.cover')} className="h-full w-full object-cover" />
           </div>
@@ -145,7 +149,7 @@ export function Profile() {
             </div>
 
             {error && <p className="mt-4 text-sm text-[#9f3030]">{t('profile.couldNotLoad')} {te(error)}</p>}
-            {loading && <div className="mt-4 h-16 animate-pulse rounded-xl" />}
+            {loading && <Skeleton className="mt-4 h-16 rounded-xl" />}
             {!loading && !error && username !== 'me' && !member && (
               <p className="mt-4 text-sm text-[var(--sea-ink-soft)]">{t('profile.memberNotFound')}</p>
             )}
@@ -168,20 +172,20 @@ export function Profile() {
             </div>
 
           </div>
-        </section>
+        </Card>
 
         <section className="mt-8 space-y-6">
           <div aria-busy={postsPending}>
             {postsError && (
-              <p className="m-0 text-sm text-[#9f3030]" role="alert">
+              <Alert variant="destructive"><AlertDescription>
                 {t('profile.postsError')}
-              </p>
+              </AlertDescription></Alert>
             )}
 
             {postsPending && (
               <div className="space-y-6">
                 {[0, 1, 2].map((n) => (
-                  <div key={n} className="island-shell h-48 animate-pulse rounded-xl" />
+                  <Skeleton key={n} className="island-shell h-48 rounded-xl" />
                 ))}
               </div>
             )}

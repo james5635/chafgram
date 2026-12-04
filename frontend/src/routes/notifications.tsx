@@ -1,9 +1,14 @@
 import { useMutation, useQuery } from '@apollo/client/react'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { createFileRoute } from '@tanstack/react-router'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { gradientPlaceholder } from '@/lib/placeholders'
-import Avatar from '../components/Avatar'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import AppShell from '../components/AppShell'
 import { useBusy } from '../hooks/useBusy'
 import {
@@ -66,13 +71,15 @@ export function Notifications() {
             <h1 className="m-0 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">{t('notifications.heading')}</h1>
             {unread > 0 && <p className="m-0 mt-1 text-xs text-[var(--sea-ink-soft)]">{unread} unread</p>}
           </div>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => void markAllRead()}
             disabled={unread === 0 || busy}
             aria-busy={busy}
             aria-label={busy ? t('notifications.updateLabel') : undefined}
-            className="flex items-center gap-2 rounded-full border border-[var(--line)] bg-white/80 px-3 py-1.5 text-xs font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--brand-light)] disabled:opacity-50"
+            className="gap-2"
           >
             {busy ? (
               <>
@@ -82,32 +89,30 @@ export function Notifications() {
             ) : (
               t('notifications.markAllRead')
             )}
-          </button>
+          </Button>
         </div>
 
-        <div className="flex gap-5 mb-5 border-b border-[var(--line)] overflow-x-auto no-scrollbar">
-          {TABS.map((tabKey, i) => (
-            <button
-              key={tabKey}
-              type="button"
-              className={`whitespace-nowrap border-b-2 pb-2 text-sm font-semibold transition ${
-                i === 0
-                  ? 'border-[var(--brand)] text-[var(--brand-dark)]'
-                  : 'border-transparent text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)]'
-              }`}
-            >
-              {t(tabKey)}
-            </button>
-          ))}
-        </div>
+        <Tabs defaultValue={TABS[0]} className="mb-5 border-b border-[var(--line)]">
+          <TabsList className="flex gap-5 overflow-x-auto no-scrollbar rounded-none bg-transparent p-0">
+            {TABS.map((tabKey) => (
+              <TabsTrigger key={tabKey} value={tabKey} className="whitespace-nowrap rounded-none border-b-2 border-transparent pb-2 text-sm font-semibold data-active:border-[var(--brand)] data-active:text-[var(--brand-dark)]">
+                {t(tabKey)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
-        <section className="island-shell overflow-hidden rounded-xl" aria-busy={loading}>
+        <Card className="overflow-hidden rounded-xl" aria-busy={loading}>
           {error && (
-            <p className="m-0 p-5 text-sm text-[#9f3030]">{t('notifications.couldNotLoad')} {te(error)}</p>
+            <Alert variant="destructive" className="m-0 p-5">
+              <AlertDescription>{t('notifications.couldNotLoad')} {te(error)}</AlertDescription>
+            </Alert>
           )}
-          {loading && !data && <div className="h-40 animate-pulse" />}
+          {loading && !data && <Skeleton className="h-40" />}
           {!loading && !error && notifications.length === 0 && (
-            <p className="m-0 p-6 text-center text-sm text-[var(--sea-ink-soft)]">{t('notifications.nothing')}</p>
+            <Empty className="m-0 p-6">
+              <EmptyDescription className="m-0 text-sm text-[var(--sea-ink-soft)]">{t('notifications.nothing')}</EmptyDescription>
+            </Empty>
           )}
           {notifications.map((notification, i) => (
             <article
@@ -115,10 +120,11 @@ export function Notifications() {
               className={`flex items-center gap-3 px-4 py-3.5 sm:px-5 ${i < notifications.length - 1 ? 'border-b border-[var(--line)]' : ''} ${notification.readAt ? '' : 'bg-[var(--brand-light)]/30'}`}
             >
               <Avatar
-                initials={notification.actor?.displayName?.slice(0, 2).toUpperCase() ?? '??'}
-                label={notification.actor?.displayName ?? t('notifications.unknownMember')}
-                size={32}
-              />
+                className="size-8"
+                aria-label={notification.actor?.displayName ?? t('notifications.unknownMember')}
+              >
+                <AvatarFallback name={notification.actor?.displayName ?? t('notifications.unknownMember')} />
+              </Avatar>
               <div className="flex-1 min-w-0">
                 <p className="m-0 text-sm leading-6 text-[var(--sea-ink)]">
                   <span className="font-semibold">{notification.actor?.displayName ?? t('notifications.unknownActor')}</span>{' '}
@@ -134,7 +140,7 @@ export function Notifications() {
               {!notification.readAt && <span className="h-2 w-2 flex-shrink-0 rounded-full bg-[var(--brand)]" aria-hidden="true" />}
             </article>
           ))}
-        </section>
+        </Card>
       </div>
     </AppShell>
   )

@@ -140,6 +140,7 @@ describe('Search screen', () => {
     expect(screen.getByText('@bob')).toBeInTheDocument()
     expect(screen.getByText('Bella Design')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Bob Builder/ })).toHaveAttribute('href', '/profile/bob')
+    expect(screen.getByText('Bob Builder').closest('[data-slot="card"]')).not.toBeNull()
   })
 
   it('typing filters the directory and clearing restores it', async () => {
@@ -178,7 +179,7 @@ describe('Search screen', () => {
   it('shows status badges: suspended keeps identity with a disabled follow, deactivated is a plain row', async () => {
     renderScreen([...meMocks, directoryMock([DANA, EVE])])
 
-    expect(await screen.findByText('Suspended')).toBeInTheDocument()
+    expect(await screen.findByText('Suspended')).toHaveAttribute('data-slot', 'badge')
     expect(screen.getByRole('link', { name: /Dana Suspended/ })).toHaveAttribute('href', '/profile/dana')
     expect(screen.getByRole('button', { name: 'Follow Dana Suspended' })).toBeDisabled()
 

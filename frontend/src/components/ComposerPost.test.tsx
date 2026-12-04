@@ -40,6 +40,8 @@ describe('ComposerPost', () => {
 
     const dialog = openComposer()
 
+    expect(dialog).toHaveAttribute('data-slot', 'dialog-content')
+    expect(screen.getByRole('dialog', { name: 'Create post' })).toBeInTheDocument()
     expect(screen.getByPlaceholderText("What's on your mind?")).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Post' })).toBeDisabled()
     // The card itself still has no Post button — only the modal does.

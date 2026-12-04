@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { buttonVariants } from '@/components/ui/button'
 import { useI18n } from '../i18n'
 
 export const Route = createFileRoute('/welcome')({
@@ -32,16 +33,10 @@ export function Welcome() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              to="/login"
-              className="rounded-full border border-[var(--line)] bg-white px-4 py-1.5 text-xs font-semibold text-[var(--brand-dark)] no-underline transition hover:bg-[var(--brand-light)] sm:px-5 sm:py-2 sm:text-sm"
-            >
+            <Link to="/login" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'bg-white text-[var(--brand-dark)] sm:text-sm' })}>
               {t('welcome.signIn')}
             </Link>
-            <Link
-              to="/login"
-              className="rounded-full border border-[var(--brand)] bg-[var(--brand)] px-4 py-1.5 text-xs font-bold text-white no-underline shadow-lg shadow-[var(--brand)]/30 transition hover:bg-[var(--brand-dark)] sm:px-5 sm:py-2 sm:text-sm"
-            >
+            <Link to="/login" className={buttonVariants({ size: 'sm', className: 'sm:text-sm' })}>
               {t('welcome.getStarted')}
             </Link>
           </div>
@@ -56,10 +51,7 @@ export function Welcome() {
               {t('welcome.subtitle')}
             </p>
             <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
-              <Link
-                to="/login"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[var(--brand)] bg-[var(--brand)] px-7 py-3 text-sm font-bold text-white no-underline shadow-lg shadow-[var(--brand)]/30 transition hover:bg-[var(--brand-dark)]"
-              >
+              <Link to="/login" className={buttonVariants({ className: 'px-7 py-3' })}>
                 {t('welcome.getStarted')} <span aria-hidden="true">→</span>
               </Link>
               <a href="#about" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--sea-ink-soft)] no-underline transition hover:text-[var(--brand-dark)]">

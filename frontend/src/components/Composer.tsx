@@ -3,6 +3,8 @@ import { Image, Video, Heart, BarChart2, X } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { uploadMedia } from '@/lib/media-upload-client'
 import { postTypeFor } from '@/lib/media'
 import { BusyOverlay } from './BusyOverlay'
@@ -176,24 +178,26 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
               {previews.map((preview, index) => (
                 <li key={`${preview.name}-${index}`} className="relative h-16 w-16 overflow-hidden rounded-lg border border-[var(--line)]">
                   <img src={preview.url} alt={preview.name} className="h-full w-full object-cover" />
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => removeFile(index)}
                     disabled={busy || uploading}
                     aria-label={t('composer.removeFile', { name: preview.name })}
                     className="absolute right-0 top-0 rounded-bl bg-[var(--sea-ink)] p-0.5 text-white"
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
   
           {error && (
-            <p className="m-0 px-5 pb-3 text-sm text-[#9f3030] sm:px-6" role="alert">
-              {error}
-            </p>
+            <Alert variant="destructive" className="m-0 px-5 pb-3 sm:px-6">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
 
           {uploadProgress && <UploadProgress label={uploadProgress.label} percentage={uploadProgress.percentage} />}
@@ -216,7 +220,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
                           ? () => videoInput.current?.click()
                           : undefined
                     }
-                    className="gap-1.5 rounded-full text-xs font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[#f3f4f6] disabled:opacity-60"
+                    className="gap-1.5 rounded-full text-xs font-semibold text-[var(--sea-ink-soft)] transition hover:bg-muted disabled:opacity-60"
                     style={{ color: chip.color }}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -226,25 +230,19 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
               })}
             </div>
 
-            <div className="flex items-center gap-2 px-5 pb-3 sm:px-6" role="group" aria-label={t('composer.visibility')}>
-            {(['PUBLIC', 'PRIVATE'] as const).map((choice) => (
-              <Button
-                key={choice}
-                type="button"
-                size="sm"
-                aria-pressed={visibility === choice}
-                disabled={busy || uploading}
-                onClick={() => setVisibility(choice)}
-                className={`rounded-full px-3 text-xs font-semibold transition ${
-                  visibility === choice
-                    ? 'border-[var(--brand)] bg-[var(--brand-light)] text-[var(--brand-dark)]'
-                    : 'border-[var(--line)] text-[var(--sea-ink-soft)]'
-                }`}
-              >
-                {choice === 'PUBLIC' ? t('composer.public') : t('composer.private')}
-              </Button>
-            ))}
-          </div>
+          <ToggleGroup
+            value={[visibility]}
+            onValueChange={(value) => {
+              const next = Array.isArray(value) ? value[0] : value
+              if (next === 'PUBLIC' || next === 'PRIVATE') setVisibility(next)
+            }}
+            disabled={busy || uploading}
+            aria-label={t('composer.visibility')}
+            className="flex items-center gap-2 px-5 pb-3 sm:px-6"
+          >
+            <ToggleGroupItem value="PUBLIC" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">{t('composer.public')}</ToggleGroupItem>
+            <ToggleGroupItem value="PRIVATE" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">{t('composer.private')}</ToggleGroupItem>
+          </ToggleGroup>
   
             <Button
               type="button"
