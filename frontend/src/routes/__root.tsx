@@ -3,6 +3,7 @@ import { HeadContent, Scripts, createRootRoute, useLocation } from '@tanstack/re
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import BootSkeleton from '../components/BootSkeleton'
+import { Toaster } from '../components/ui/toast'
 import { I18nProvider } from '../i18n'
 
 import appCss from '../styles.css?url'
@@ -79,6 +80,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <body className="font-sans antialiased [overflow-wrap:anywhere] selection:bg-[rgba(79,184,178,0.24)]">
         <AppProviders>
           <I18nProvider>
+            <Toaster />
             <BootGate isPublic={isPublic} booted={booted} pathname={location.pathname}>
               {children}
             </BootGate>

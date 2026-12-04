@@ -15,9 +15,32 @@ query Member($username: String!) {
     displayName
     bio
     avatarMediaId
+    location
+    link
+    skills
     followerCount
     followingCount
     isFollowing
     createdAt
+  }
+}
+
+mutation UpdateProfile($displayName: String, $bio: String, $avatarMediaId: ID, $location: String, $link: String, $skills: [String!]) {
+  updateProfile(displayName: $displayName, bio: $bio, avatarMediaId: $avatarMediaId, location: $location, link: $link, skills: $skills) {
+    id
+    username
+    displayName
+    bio
+    location
+    link
+    skills
+    avatarMediaId
+    role
+    status
+    language
+    createdAt
+    followerCount
+    followingCount
+    isFollowing
   }
 }
