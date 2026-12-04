@@ -172,7 +172,7 @@ describe('Profile screen', () => {
     ])
 
     expect(await screen.findByRole('heading', { name: 'Rojame' })).toBeInTheDocument()
-    expect(refreshMediaUrlMock).toHaveBeenCalledWith({ data: { mediaId: '42' } })
+    await vi.waitFor(() => expect(refreshMediaUrlMock).toHaveBeenCalledWith({ data: { mediaId: '42' } }))
   })
 
   it('renders initials when the signed avatar url fails to resolve', async () => {
@@ -184,7 +184,7 @@ describe('Profile screen', () => {
     ])
 
     expect(await screen.findByText('Rojame')).toBeInTheDocument()
-    expect(refreshMediaUrlMock).toHaveBeenCalledWith({ data: { mediaId: '42' } })
+    await vi.waitFor(() => expect(refreshMediaUrlMock).toHaveBeenCalledWith({ data: { mediaId: '42' } }))
   })
 
   it('opens Edit Profile with the current member values', async () => {
