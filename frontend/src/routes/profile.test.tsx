@@ -1,9 +1,9 @@
 import { MockedProvider } from '@apollo/client/testing/react'
 import type { MockedResponse } from '@apollo/client/testing'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { MemberDocument, MeDocument, MemberPostsDocument, FollowDocument, UnfollowDocument } from '../generated/graphql'
+import { MemberDocument, MeDocument, MemberPostsDocument, FollowDocument, UnfollowDocument, UpdateProfileDocument } from '../generated/graphql'
 
 const { refreshMediaUrlMock } = vi.hoisted(() => ({
   refreshMediaUrlMock: vi.fn(),
@@ -95,6 +95,23 @@ const memberMock = {
   result: { data: { member: { ...MEMBER } } },
 }
 const meMock = { request: { query: MeDocument }, result: { data: { me: { ...MEMBER } } } }
+
+function updateProfileMock(displayName: string) {
+  return {
+    request: {
+      query: UpdateProfileDocument,
+      variables: {
+        displayName,
+        bio: 'Software Engineer',
+        location: 'Phnom Penh',
+        link: 'https://example.com',
+        skills: ['Python', 'TypeScript'],
+        avatarMediaId: null,
+      },
+    },
+    result: { data: { updateProfile: { ...MEMBER, displayName } } },
+  }
+}
 
 function postsMock(result: unknown) {
   return {
@@ -198,6 +215,26 @@ describe('Profile screen', () => {
     expect(screen.getByLabelText('Bio')).toHaveValue('Software Engineer')
     expect(screen.getByLabelText('Location')).toHaveValue('Phnom Penh')
     expect(screen.getByLabelText('Link')).toHaveValue('https://example.com')
+  })
+
+  it('saves a second edit after a first save closed the dialog', async () => {
+    params.username = 'me'
+    renderScreen(<Profile />, [
+      meMock,
+      postsMock([MEMBER_POST]),
+      updateProfileMock('Rojame II'),
+      updateProfileMock('Rojame III'),
+    ])
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Profile' }))
+    fireEvent.change(await screen.findByLabelText('Display name'), { target: { value: 'Rojame II' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Profile' }))
+    fireEvent.change(await screen.findByLabelText('Display name'), { target: { value: 'Rojame III' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('shows the members posts on the Posts tab', async () => {

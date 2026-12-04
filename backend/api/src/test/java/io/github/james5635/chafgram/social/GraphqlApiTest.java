@@ -615,6 +615,21 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 
 	@Test
 	@WithMockUser(username = "alice", roles = "ADMIN")
+	void updateProfileCanSaveTheSameSkillsTwice() throws Exception {
+		String mutation = "{\"query\":\"mutation { updateProfile(skills: [\\\"React\\\", \\\"Java\\\"]) { skills } }\"}";
+		for (int attempt = 0; attempt < 2; attempt++) {
+			mockMvc.perform(post("/graphql")
+							.with(csrf())
+							.contentType("application/json")
+							.content(mutation))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.errors").doesNotExist())
+					.andExpect(jsonPath("$.data.updateProfile.skills", containsInAnyOrder("React", "Java")));
+		}
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
 	void updateProfileNormalizesSkillsDeduplicatedAndTrimmed() throws Exception {
 		mockMvc.perform(post("/graphql")
 						.with(csrf())

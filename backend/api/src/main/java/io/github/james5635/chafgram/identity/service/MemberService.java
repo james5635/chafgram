@@ -138,7 +138,7 @@ public class MemberService {
 		}
 		List<String> normalizedSkills = Validation.normalizeSkills(skills);
 		if (normalizedSkills != null) {
-			userSkills.deleteByUserId(actor.getId());
+			userSkills.deleteAllForUser(actor.getId());
 			List<UserSkill> rows = new ArrayList<>();
 			for (int i = 0; i < normalizedSkills.size(); i++) {
 				UserSkill row = new UserSkill();

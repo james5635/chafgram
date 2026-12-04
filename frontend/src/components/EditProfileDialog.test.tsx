@@ -149,4 +149,37 @@ describe('EditProfileDialog', () => {
 
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
+
+  it('keeps the edits when the page re-renders with a new initial object', () => {
+    const onOpenChange = vi.fn()
+    const onSaved = vi.fn()
+    const { rerender } = render(
+      <MockedProvider mocks={[] as never}>
+        <I18nProvider>
+          <Toaster />
+          <EditProfileDialog open onOpenChange={onOpenChange} initial={member} onSaved={onSaved} />
+        </I18nProvider>
+      </MockedProvider>,
+    )
+
+    fireEvent.change(screen.getByLabelText('Display name'), { target: { value: 'Edited name' } })
+
+    // The page rebuilds `initial` on every render (e.g. when the avatar URL
+    // resolves); that must not discard what the member is typing.
+    rerender(
+      <MockedProvider mocks={[] as never}>
+        <I18nProvider>
+          <Toaster />
+          <EditProfileDialog
+            open
+            onOpenChange={onOpenChange}
+            initial={{ ...member, displayName: 'Server Value' }}
+            onSaved={onSaved}
+          />
+        </I18nProvider>
+      </MockedProvider>,
+    )
+
+    expect(screen.getByLabelText('Display name')).toHaveValue('Edited name')
+  })
 })

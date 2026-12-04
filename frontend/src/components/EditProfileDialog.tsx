@@ -59,18 +59,26 @@ export default function EditProfileDialog({
   const fileInput = useRef<HTMLInputElement>(null)
   const [updateProfile] = useMutation(UpdateProfileDocument)
 
+  const wasOpen = useRef(open)
+
   useEffect(() => {
-    if (!open) return
-    setDisplayName(initial.displayName)
-    setBio(initial.bio)
-    setLocation(initial.location)
-    setLink(initial.link)
-    setSkills(initial.skills)
-    setSkillInput('')
-    setSkillError(null)
-    setFormError(null)
-    setPendingAvatar(null)
-    setAvatarPreview(null)
+    // Reset the form when the dialog opens — not whenever the page re-renders.
+    // The page rebuilds `initial` on every render (and the avatar URL resolves
+    // asynchronously), so resetting on identity would wipe the member's edits
+    // while they are still typing.
+    if (open && !wasOpen.current) {
+      setDisplayName(initial.displayName)
+      setBio(initial.bio)
+      setLocation(initial.location)
+      setLink(initial.link)
+      setSkills(initial.skills)
+      setSkillInput('')
+      setSkillError(null)
+      setFormError(null)
+      setPendingAvatar(null)
+      setAvatarPreview(null)
+    }
+    wasOpen.current = open
   }, [open, initial])
 
   function addSkill(raw: string) {
