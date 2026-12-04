@@ -53,7 +53,7 @@ describe('BusyOverlay', () => {
     renderRegion()
 
     const overlay = document.querySelector('[aria-hidden="true"].absolute')
-    expect(overlay?.querySelector('.animate-spin')).not.toBeNull()
+    expect(overlay?.querySelector('[data-slot="spinner"]')).not.toBeNull()
   })
 
   it('sits outside the inert content subtree containing the controls', () => {

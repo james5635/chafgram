@@ -1,4 +1,6 @@
 import { useMutation, useQuery } from '@apollo/client/react'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
 import { createFileRoute } from '@tanstack/react-router'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -107,9 +109,11 @@ export function Notifications() {
           {error && (
             <p className="m-0 p-5 text-sm text-[#9f3030]">{t('notifications.couldNotLoad')} {te(error)}</p>
           )}
-          {loading && !data && <div className="h-40 animate-pulse" />}
+          {loading && !data && <Skeleton className="h-40" />}
           {!loading && !error && notifications.length === 0 && (
-            <p className="m-0 p-6 text-center text-sm text-[var(--sea-ink-soft)]">{t('notifications.nothing')}</p>
+            <Empty className="m-0 p-6">
+              <EmptyDescription className="m-0 text-sm text-[var(--sea-ink-soft)]">{t('notifications.nothing')}</EmptyDescription>
+            </Empty>
           )}
           {notifications.map((notification, i) => (
             <article

@@ -5,6 +5,7 @@ import { Heart, MessageSquare, Share2, Bookmark, MoreHorizontal } from 'lucide-r
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   CreateCommentDocument,
   PostCommentsDocument,
@@ -375,8 +376,8 @@ export default function PostCard({ post }: PostCardProps) {
           <div className="mt-4 border-t border-[var(--line)] pt-4" aria-label={t('post.comments')}>
             {commentsLoading && comments.length === 0 && (
               <div role="status" aria-label={t('post.loadingComments')} aria-busy="true" className="space-y-3">
-                <div aria-hidden="true" className="h-4 w-2/3 animate-pulse rounded bg-[var(--foam)]" />
-                <div aria-hidden="true" className="h-4 w-1/2 animate-pulse rounded bg-[var(--foam)]" />
+                <Skeleton aria-hidden="true" className="h-4 w-2/3 rounded" />
+                <Skeleton aria-hidden="true" className="h-4 w-1/2 rounded" />
               </div>
             )}
             {!commentsLoading && comments.length === 0 && (

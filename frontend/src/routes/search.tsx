@@ -9,6 +9,10 @@ import FollowButton from '@/components/FollowButton'
 import { MemberDirectoryDocument } from '@/generated/graphql'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
 import { useI18n } from '../i18n'
 
 export const Route = createFileRoute('/search')({
@@ -68,9 +72,9 @@ export function Search() {
         <h1 className="m-0 mb-6 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">{t('search.heading')}</h1>
 
         <div className="sticky top-0 z-10 -mx-4 mb-6 bg-[var(--surface)] px-4 py-3">
-          <div className="relative">
-            <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sea-ink-soft)]" aria-hidden="true" />
-            <input
+          <InputGroup className="rounded-full border-[var(--line)] bg-[var(--surface-strong)]">
+            <InputGroupAddon><SearchIcon aria-hidden="true" /></InputGroupAddon>
+            <InputGroupInput
               type="search"
               value={input}
               onChange={(event) => setInput(event.target.value)}
@@ -79,29 +83,30 @@ export function Search() {
               }}
               placeholder={t('search.placeholder')}
               aria-label={t('search.label')}
-              className="w-full rounded-full border border-[var(--line)] bg-[var(--surface-strong)] py-2 pl-9 pr-3 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none transition focus:border-[var(--brand)]"
             />
-          </div>
+          </InputGroup>
         </div>
 
         {error && (
-          <p role="alert" className="m-0 text-sm text-[#9f3030]">
-            {t('search.loadError')}
-          </p>
+          <Alert variant="destructive" className="m-0">
+            <AlertDescription>{t('search.loadError')}</AlertDescription>
+          </Alert>
         )}
 
         {initialLoading && (
           <div className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((n) => (
-              <div key={n} className="island-shell h-16 animate-pulse rounded-xl" />
+              <Skeleton key={n} className="island-shell h-16 rounded-xl" />
             ))}
           </div>
         )}
 
         {!initialLoading && !error && people.length === 0 && (
-          <p className="m-0 text-sm text-[var(--sea-ink-soft)]">
-            {term ? t('search.nothing') : t('search.onlyMember')}
-          </p>
+          <Empty className="m-0 p-0">
+            <EmptyDescription className="m-0 text-sm text-[var(--sea-ink-soft)]">
+              {term ? t('search.nothing') : t('search.onlyMember')}
+            </EmptyDescription>
+          </Empty>
         )}
 
         {!error && people.length > 0 && (

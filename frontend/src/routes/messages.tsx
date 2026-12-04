@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { Search, Send } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Input } from '@/components/ui/input'
 import AppShell from '@/components/AppShell'
 import { BusyOverlay } from '@/components/BusyOverlay'
@@ -95,7 +97,7 @@ export function Messages() {
             </div>
 
             <ul className="min-h-0 flex-1 overflow-y-auto" aria-label={t('messages.conversations')} aria-busy={conversationsLoading}>
-              {conversationsLoading && <li className="m-3 h-20 animate-pulse rounded-xl" />}
+              {conversationsLoading && <li><Skeleton className="m-3 h-20 rounded-xl" /></li>}
               {!conversationsLoading && conversations.length === 0 && (
                 <li className="px-4 py-6 text-center text-xs text-[var(--sea-ink-soft)]">{t('messages.noConversations')}</li>
               )}
@@ -143,7 +145,7 @@ export function Messages() {
   
                 <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[var(--foam)]/40 p-4" aria-busy={messagesLoading}>
                   {!activeId && <p className="text-center text-sm text-[var(--sea-ink-soft)]">{t('messages.chooseConversation')}</p>}
-                  {messagesLoading && <div className="h-20 animate-pulse rounded-xl" />}
+                  {messagesLoading && <Skeleton className="h-20 rounded-xl" />}
                   {!messagesLoading && activeId && messages.length === 0 && (
                     <p className="text-center text-sm text-[var(--sea-ink-soft)]">{t('messages.noMessages')}</p>
                   )}
@@ -158,9 +160,9 @@ export function Messages() {
                 </div>
   
                 {error && (
-                  <p className="m-0 px-4 pb-2 text-sm text-[#9f3030]" role="alert">
-                    {error}
-                  </p>
+                  <Alert variant="destructive" className="m-0 px-4 pb-2">
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
                 )}
   
                 <div className="border-t border-[var(--line)] p-3">

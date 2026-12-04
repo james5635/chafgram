@@ -2,6 +2,7 @@ import { useQuery } from '@apollo/client/react'
 import { Link, useParams } from '@tanstack/react-router'
 import AppShell from './AppShell'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Skeleton } from '@/components/ui/skeleton'
 import FollowButton from './FollowButton'
 import {
   FollowersDocument,
@@ -55,7 +56,7 @@ export default function FollowList({ kind }: FollowListProps) {
         {pending && (
           <div className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((n) => (
-              <div key={n} className="island-shell h-16 animate-pulse rounded-xl" />
+              <Skeleton key={n} className="island-shell h-16 rounded-xl" />
             ))}
           </div>
         )}

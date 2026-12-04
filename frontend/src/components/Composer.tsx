@@ -3,6 +3,8 @@ import { Image, Video, Heart, BarChart2, X } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { uploadMedia } from '@/lib/media-upload-client'
 import { postTypeFor } from '@/lib/media'
 import { BusyOverlay } from './BusyOverlay'
@@ -193,9 +195,9 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
           )}
   
           {error && (
-            <p className="m-0 px-5 pb-3 text-sm text-[#9f3030] sm:px-6" role="alert">
-              {error}
-            </p>
+            <Alert variant="destructive" className="m-0 px-5 pb-3 sm:px-6">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
 
           {uploadProgress && <UploadProgress label={uploadProgress.label} percentage={uploadProgress.percentage} />}
@@ -228,25 +230,19 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
               })}
             </div>
 
-            <div className="flex items-center gap-2 px-5 pb-3 sm:px-6" role="group" aria-label={t('composer.visibility')}>
-            {(['PUBLIC', 'PRIVATE'] as const).map((choice) => (
-              <Button
-                key={choice}
-                type="button"
-                size="sm"
-                aria-pressed={visibility === choice}
-                disabled={busy || uploading}
-                onClick={() => setVisibility(choice)}
-                className={`rounded-full px-3 text-xs font-semibold transition ${
-                  visibility === choice
-                    ? 'border-[var(--brand)] bg-[var(--brand-light)] text-[var(--brand-dark)]'
-                    : 'border-[var(--line)] text-[var(--sea-ink-soft)]'
-                }`}
-              >
-                {choice === 'PUBLIC' ? t('composer.public') : t('composer.private')}
-              </Button>
-            ))}
-          </div>
+          <ToggleGroup
+            value={[visibility]}
+            onValueChange={(value) => {
+              const next = Array.isArray(value) ? value[0] : value
+              if (next === 'PUBLIC' || next === 'PRIVATE') setVisibility(next)
+            }}
+            disabled={busy || uploading}
+            aria-label={t('composer.visibility')}
+            className="flex items-center gap-2 px-5 pb-3 sm:px-6"
+          >
+            <ToggleGroupItem value="PUBLIC">{t('composer.public')}</ToggleGroupItem>
+            <ToggleGroupItem value="PRIVATE">{t('composer.private')}</ToggleGroupItem>
+          </ToggleGroup>
   
             <Button
               type="button"

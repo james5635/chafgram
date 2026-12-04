@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useQuery } from '@apollo/client/react'
 import { createFileRoute, Link, useParams } from '@tanstack/react-router'
 import { MapPin, Calendar, Settings, Link as LinkIcon, Code2 } from 'lucide-react'
@@ -146,7 +147,7 @@ export function Profile() {
             </div>
 
             {error && <p className="mt-4 text-sm text-[#9f3030]">{t('profile.couldNotLoad')} {te(error)}</p>}
-            {loading && <div className="mt-4 h-16 animate-pulse rounded-xl" />}
+            {loading && <Skeleton className="mt-4 h-16 rounded-xl" />}
             {!loading && !error && username !== 'me' && !member && (
               <p className="mt-4 text-sm text-[var(--sea-ink-soft)]">{t('profile.memberNotFound')}</p>
             )}
@@ -182,7 +183,7 @@ export function Profile() {
             {postsPending && (
               <div className="space-y-6">
                 {[0, 1, 2].map((n) => (
-                  <div key={n} className="island-shell h-48 animate-pulse rounded-xl" />
+                  <Skeleton key={n} className="island-shell h-48 rounded-xl" />
                 ))}
               </div>
             )}

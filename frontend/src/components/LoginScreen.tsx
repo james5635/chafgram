@@ -3,6 +3,9 @@ import { useState } from 'react'
 import { useI18n } from '../i18n'
 import { BusyOverlay } from './BusyOverlay'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { useBusy } from '../hooks/useBusy'
 import { setAccessToken } from '../lib/auth-client'
 import { loginRequest } from '../lib/session-server'
@@ -60,34 +63,36 @@ export default function LoginScreen() {
             </div>
   
             <form className="mt-5 space-y-3" onSubmit={signIn}>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="login-username" className="text-sm font-semibold text-[var(--sea-ink)]">{t('auth.emailOrUsername')}</label>
-                <input
-                  id="login-username"
-                  type="text"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t('auth.emailPlaceholder')}
-                  autoComplete="username"
-                  className="demo-input"
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="login-password" className="text-sm font-semibold text-[var(--sea-ink)]">{t('auth.password')}</label>
-                <input
-                  id="login-password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={t('auth.passwordPlaceholder')}
-                  autoComplete="current-password"
-                  className="demo-input"
-                />
-              </div>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="login-username" className="text-sm font-semibold text-[var(--sea-ink)]">{t('auth.emailOrUsername')}</FieldLabel>
+                  <Input
+                    id="login-username"
+                    type="text"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={t('auth.emailPlaceholder')}
+                    autoComplete="username"
+                    className="demo-input"
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="login-password" className="text-sm font-semibold text-[var(--sea-ink)]">{t('auth.password')}</FieldLabel>
+                  <Input
+                    id="login-password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t('auth.passwordPlaceholder')}
+                    autoComplete="current-password"
+                    className="demo-input"
+                  />
+                </Field>
+              </FieldGroup>
               {error && (
-                <p className="m-0 text-sm text-[#9f3030]" role="alert">
-                  {error}
-                </p>
+                <Alert variant="destructive" className="m-0 p-2 text-sm">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
               )}
               <Button
                 type="submit"
