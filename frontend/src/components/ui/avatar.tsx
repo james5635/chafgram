@@ -29,6 +29,10 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
+      // Keep the <img> mounted: Base UI otherwise unmounts it until the bytes
+      // load, so a failed or slow avatar never reaches the browser's loader.
+      // The fallback stays visible until the image reports "loaded".
+      keepMounted
       className={cn(
         "aspect-square size-full rounded-full object-cover",
         className

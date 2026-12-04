@@ -52,7 +52,7 @@ export function Home() {
               name: me?.displayName ?? 'You',
               username: me?.username ?? 'me',
               initials: me ? me.displayName.slice(0, 2).toUpperCase() : 'YD',
-              avatar: undefined,
+              avatar: me?.avatarUrl ?? undefined,
             }}
             onSubmit={publish}
           />

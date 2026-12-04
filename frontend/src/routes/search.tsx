@@ -4,7 +4,7 @@ import { useQuery } from '@apollo/client/react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Search as SearchIcon } from 'lucide-react'
 import AppShell from '@/components/AppShell'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import FollowButton from '@/components/FollowButton'
 import { MemberDirectoryDocument } from '@/generated/graphql'
 import { Button } from '@/components/ui/button'
@@ -137,6 +137,7 @@ export function Search() {
                     className="flex min-w-0 flex-1 items-center gap-3 no-underline"
                   >
                     <Avatar className="h-10 w-10" aria-label={person.displayName}>
+                      {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt={person.displayName} />}
                       <AvatarFallback name={person.displayName} />
                     </Avatar>
                     <span className="min-w-0 flex-1">

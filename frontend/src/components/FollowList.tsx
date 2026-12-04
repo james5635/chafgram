@@ -1,7 +1,7 @@
 import { useQuery } from '@apollo/client/react'
 import { Link, useParams } from '@tanstack/react-router'
 import AppShell from './AppShell'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card } from '@/components/ui/card'
 import FollowButton from './FollowButton'
@@ -79,6 +79,7 @@ export default function FollowList({ kind }: FollowListProps) {
                   className="flex min-w-0 flex-1 items-center gap-3 no-underline"
                 >
                   <Avatar className="h-10 w-10" aria-label={member.displayName}>
+                    {member.avatarUrl && <AvatarImage src={member.avatarUrl} alt={member.displayName} />}
                     <AvatarFallback name={member.displayName} />
                   </Avatar>
                   <span className="min-w-0">

@@ -52,6 +52,7 @@ const MEMBER = {
   displayName: 'Rojame',
   bio: 'Software Engineer',
   avatarMediaId: null,
+  avatarUrl: null,
   role: 'MEMBER',
   status: 'ACTIVE',
   followerCount: 128,

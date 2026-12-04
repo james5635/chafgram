@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { gradientPlaceholder } from '@/lib/placeholders'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import AppShell from '../components/AppShell'
 import { useBusy } from '../hooks/useBusy'
 import {
@@ -123,6 +123,9 @@ export function Notifications() {
                 className="size-8"
                 aria-label={notification.actor?.displayName ?? t('notifications.unknownMember')}
               >
+                {notification.actor?.avatarUrl && (
+                  <AvatarImage src={notification.actor.avatarUrl} alt={notification.actor.displayName} />
+                )}
                 <AvatarFallback name={notification.actor?.displayName ?? t('notifications.unknownMember')} />
               </Avatar>
               <div className="flex-1 min-w-0">

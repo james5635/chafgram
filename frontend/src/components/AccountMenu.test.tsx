@@ -52,6 +52,16 @@ function renderMenu() {
   return render(<AccountMenu displayName="Rojame" username="rojame" />)
 }
 
+function renderMenuWithAvatar() {
+  return render(
+    <AccountMenu
+      displayName="Rojame"
+      username="rojame"
+      avatarUrl="/api/media/42?exp=1&uid=1&sig=abc"
+    />,
+  )
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.location.pathname = '/'
@@ -66,6 +76,21 @@ describe('AccountMenu', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('menuitem', { name: /Settings/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: /Sign out/ })).not.toBeInTheDocument()
+  })
+
+  it('renders the member avatar image when a signed url is available', () => {
+    const { container } = renderMenuWithAvatar()
+
+    const image = container.querySelector('img[src="/api/media/42?exp=1&uid=1&sig=abc"]')
+    expect(image).not.toBeNull()
+    expect(image).toHaveAttribute('alt', 'Rojame')
+  })
+
+  it('falls back to the initials without an avatar url', () => {
+    const { container } = renderMenu()
+
+    expect(container.querySelector('img[alt="Rojame"]')).toBeNull()
+    expect(container.querySelector('[data-slot="avatar-fallback"]')).toHaveTextContent('R')
   })
 
   it('opens the menu with only Settings and Sign out', () => {

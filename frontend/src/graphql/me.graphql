@@ -8,6 +8,7 @@ query Me {
     link
     skills
     avatarMediaId
+    avatarUrl
     role
     status
   language

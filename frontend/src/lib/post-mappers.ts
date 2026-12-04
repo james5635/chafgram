@@ -34,6 +34,7 @@ export function toPostCardData(post: FeedPost, language: Language = 'en'): PostC
       name: post.author.displayName,
       username: post.author.username,
       initials: initials || post.author.username.slice(0, 2).toUpperCase(),
+      avatar: post.author.avatarUrl ?? undefined,
     },
     createdAt: formatCreatedAt(post.createdAt, language),
     body: post.body ?? '',

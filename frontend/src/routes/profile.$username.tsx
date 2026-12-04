@@ -17,7 +17,6 @@ import { profileCoverPlaceholder } from '@/lib/placeholders'
 import { toPostCardData } from '@/lib/post-mappers'
 import { MemberDocument, MeDocument, MemberPostsDocument } from '@/generated/graphql'
 import type { MemberQuery } from '../generated/graphql'
-import { refreshMediaUrl } from '../lib/media-server'
 import { useI18n } from '../i18n'
 
 export const Route = createFileRoute('/profile/$username')({
@@ -94,19 +93,6 @@ export function Profile() {
   const member = data?.member ?? meData?.me
   const isSelf = username === 'me' || (!!member && member.username === meData?.me?.username)
   const [followerCount, setFollowerCount] = useState(member?.followerCount ?? 0)
-  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined)
-
-  useEffect(() => {
-    let cancelled = false
-    if (!member?.avatarMediaId) {
-      setAvatarUrl(undefined)
-      return
-    }
-    refreshMediaUrl({ data: { mediaId: member.avatarMediaId } })
-      .then((result) => { if (!cancelled) setAvatarUrl(result.url) })
-      .catch(() => { if (!cancelled) setAvatarUrl(undefined) })
-    return () => { cancelled = true }
-  }, [member?.avatarMediaId])
 
   useEffect(() => {
     if (member?.followerCount !== undefined) setFollowerCount(member.followerCount)
@@ -138,7 +124,7 @@ export function Profile() {
                 className="h-14 w-14"
                 aria-label={memberName}
               >
-                {avatarUrl && <AvatarImage src={avatarUrl} alt={memberName} />}
+                {member?.avatarUrl && <AvatarImage src={member.avatarUrl} alt={memberName} />}
                 <AvatarFallback name={memberName} />
               </Avatar>
             </div>
@@ -261,7 +247,7 @@ export function Profile() {
               link: member.link ?? '',
               skills: member.skills ?? [],
               avatarMediaId: member.avatarMediaId ?? null,
-              avatarUrl: avatarUrl ?? null,
+              avatarUrl: member.avatarUrl ?? null,
               createdAt: member.createdAt,
             }}
             onSaved={(saved) => {

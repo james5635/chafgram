@@ -5,13 +5,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemberDocument, MeDocument, MemberPostsDocument, FollowDocument, UnfollowDocument, UpdateProfileDocument } from '../generated/graphql'
 
-const { refreshMediaUrlMock } = vi.hoisted(() => ({
-  refreshMediaUrlMock: vi.fn(),
-}))
-vi.mock('../lib/media-server', () => ({
-  refreshMediaUrl: (...args: unknown[]) => refreshMediaUrlMock(...args),
-}))
-
 const { navigate, params } = vi.hoisted(() => ({
   navigate: vi.fn(),
   params: { username: 'rojame' },
@@ -138,7 +131,6 @@ function renderScreen(ui: ReactNode, screenMocks: ReadonlyArray<MockedResponse> 
 beforeEach(() => {
   navigate.mockClear()
   params.username = 'rojame'
-  refreshMediaUrlMock.mockReset()
 })
 
 describe('Profile screen', () => {
@@ -180,28 +172,36 @@ describe('Profile screen', () => {
     expect(screen.queryByRole('link', { name: /example.com/ })).not.toBeInTheDocument()
   })
 
-  it('resolves the stored avatar to a signed url', async () => {
-    refreshMediaUrlMock.mockResolvedValue({ url: 'https://media.example.com/avatar.png' })
-    renderScreen(<Profile />, [
-      { ...memberMock, result: { data: { member: { ...MEMBER, avatarMediaId: '42' } } } },
+  it('renders the member avatar from the signed url the backend provides', async () => {
+    const { container } = renderScreen(<Profile />, [
+      {
+        ...memberMock,
+        result: {
+          data: {
+            member: { ...MEMBER, avatarMediaId: '42', avatarUrl: '/api/media/42?exp=1&uid=1&sig=abc' },
+          },
+        },
+      },
       meMock,
       postsMock([MEMBER_POST]),
     ])
 
     expect(await screen.findByRole('heading', { name: 'Rojame' })).toBeInTheDocument()
-    await vi.waitFor(() => expect(refreshMediaUrlMock).toHaveBeenCalledWith({ data: { mediaId: '42' } }))
+    const image = container.querySelector('img[src="/api/media/42?exp=1&uid=1&sig=abc"]')
+    expect(image).not.toBeNull()
+    expect(image).toHaveAttribute('alt', 'Rojame')
   })
 
-  it('renders initials when the signed avatar url fails to resolve', async () => {
-    refreshMediaUrlMock.mockRejectedValue(new Error('offline'))
-    renderScreen(<Profile />, [
-      { ...memberMock, result: { data: { member: { ...MEMBER, avatarMediaId: '42' } } } },
+  it('falls back to the initials when the member has no avatar url', async () => {
+    const { container } = renderScreen(<Profile />, [
+      { ...memberMock, result: { data: { member: { ...MEMBER, avatarUrl: null } } } },
       meMock,
       postsMock([MEMBER_POST]),
     ])
 
-    expect(await screen.findByText('Rojame')).toBeInTheDocument()
-    await vi.waitFor(() => expect(refreshMediaUrlMock).toHaveBeenCalledWith({ data: { mediaId: '42' } }))
+    expect(await screen.findByRole('heading', { name: 'Rojame' })).toBeInTheDocument()
+    expect(container.querySelector('img[alt="Rojame"]')).toBeNull()
+    expect(container.querySelector('[data-slot="avatar-fallback"]')).toHaveTextContent('R')
   })
 
   it('opens Edit Profile with the current member values', async () => {

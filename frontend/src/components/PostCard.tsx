@@ -194,7 +194,7 @@ export default function PostCard({ post }: PostCardProps) {
         id: optimisticId,
         body,
         createdAt: new Date().toISOString(),
-        author: { id: 'me', username: 'me', displayName: 'You' },
+        author: { id: 'me', username: 'me', displayName: 'You', avatarUrl: null },
       },
     ])
     try {
@@ -213,6 +213,7 @@ export default function PostCard({ post }: PostCardProps) {
                   id: created.author.id,
                   username: created.author.username,
                   displayName: created.author.displayName,
+                  avatarUrl: created.author.avatarUrl ?? null,
                 },
               }
             : comment,
@@ -388,6 +389,9 @@ export default function PostCard({ post }: PostCardProps) {
               {comments.map((comment) => (
                 <li key={comment.id} className="flex gap-2">
                   <Avatar size="sm" aria-label={comment.author.displayName}>
+                    {comment.author.avatarUrl && (
+                      <AvatarImage src={comment.author.avatarUrl} alt={comment.author.displayName} />
+                    )}
                     <AvatarFallback name={comment.author.displayName} />
                   </Avatar>
                   <div className="min-w-0">

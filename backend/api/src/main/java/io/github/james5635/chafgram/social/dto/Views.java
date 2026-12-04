@@ -68,10 +68,15 @@ public class Views {
 		List<String> skills = userSkills.findByUserIdOrderByPositionAsc(u.getId()).stream()
 				.map(UserSkill::getSkill)
 				.toList();
+		// Avatar bytes are viewer-bound, so the URL is signed for the viewer —
+		// the same treatment post media URLs get.
+		String avatarUrl = u.getAvatarMediaId() == null || viewer == null
+				? null
+				: mediaUrls.sign(u.getAvatarMediaId(), viewer.getId());
 		return new MemberDto(
 				u.getId(), u.getUsername(), u.getDisplayName(), u.getBio(),
 				u.getLocation(), u.getLink(), skills,
-				u.getAvatarMediaId(),
+				u.getAvatarMediaId(), avatarUrl,
 				u.getRole().name().toLowerCase(), u.getStatus().name().toLowerCase(),
 				u.getLanguage().name().toLowerCase(),
 				u.getEmailVerifiedAt(), u.getLastSeenAt(), u.getCreatedAt(),

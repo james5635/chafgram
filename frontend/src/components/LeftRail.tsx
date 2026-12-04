@@ -30,6 +30,7 @@ export default function LeftRail() {
   const { data } = useQuery(MeDocument, { skip: !hydrated })
   const displayName = hydrated ? (data?.me.displayName ?? t('rail.you')) : t('rail.you')
   const username = hydrated ? (data?.me.username ?? '') : ''
+  const avatarUrl = hydrated ? (data?.me.avatarUrl ?? null) : null
 
   return (
     <aside
@@ -87,7 +88,12 @@ export default function LeftRail() {
       </nav>
 
       <div className="mt-auto pt-6">
-        <AccountMenu displayName={displayName} username={username} collapsed={collapsed} />
+        <AccountMenu
+          displayName={displayName}
+          username={username}
+          avatarUrl={avatarUrl}
+          collapsed={collapsed}
+        />
       </div>
     </aside>
   )

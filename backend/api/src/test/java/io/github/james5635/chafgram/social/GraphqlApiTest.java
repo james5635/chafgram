@@ -23,6 +23,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -497,6 +498,43 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.errors[0]").exists())
 				.andExpect(jsonPath("$.data.member").doesNotExist());
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void memberExposesASignedAvatarUrl() throws Exception {
+		User alice = users.findByUsername("alice").orElseThrow();
+		MediaAsset image = new MediaAsset();
+		image.setOwnerUserId(alice.getId());
+		image.setKind(MediaKind.IMAGE);
+		image.setStatus(MediaStatus.READY);
+		image.setStorageKey("test/avatar.png");
+		image.setMimeType("image/png");
+		image.setWidth(640);
+		image.setHeight(480);
+		image.setSizeBytes(2000L);
+		mediaAssets.save(image);
+		alice.setAvatarMediaId(image.getId());
+		users.save(alice);
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ member(username: \\\"alice\\\") { avatarUrl } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.member.avatarUrl", containsString("/api/media/" + image.getId())))
+				.andExpect(jsonPath("$.data.member.avatarUrl", containsString("uid=" + alice.getId())));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void memberWithoutAnAvatarHasNoAvatarUrl() throws Exception {
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ member(username: \\\"bob\\\") { avatarUrl } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.member.avatarUrl").doesNotExist());
 	}
 
 	@Test
