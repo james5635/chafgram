@@ -220,7 +220,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
                           ? () => videoInput.current?.click()
                           : undefined
                     }
-                    className="gap-1.5 rounded-full text-xs font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[#f3f4f6] disabled:opacity-60"
+                    className="gap-1.5 rounded-full text-xs font-semibold text-[var(--sea-ink-soft)] transition hover:bg-muted disabled:opacity-60"
                     style={{ color: chip.color }}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
