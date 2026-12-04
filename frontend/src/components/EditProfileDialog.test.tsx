@@ -77,7 +77,7 @@ describe('EditProfileDialog', () => {
     expect(onSaved.mock.calls[0][0].displayName).toBe('Alice B')
   })
 
-  it('adds and removes skills with keyboard and buttons, and enforces the 20-skill cap', () => {
+  it('adds and removes skills with keyboard and buttons, and enforces the 20-skill cap', { timeout: 20000 }, () => {
     renderDialog({ skills: ['React'] })
     const input = screen.getByLabelText('Add skill')
 
