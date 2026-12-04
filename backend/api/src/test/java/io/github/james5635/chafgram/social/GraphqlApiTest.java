@@ -14,6 +14,7 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 import com.jayway.jsonpath.JsonPath;
 import org.springframework.test.web.servlet.MvcResult;
@@ -577,21 +578,39 @@ class GraphqlApiTest extends AbstractIntegrationTest {
 							.content("{\"query\":\"mutation { updateProfile(" + arg
 									+ ") { username } }\"}"))
 					.andExpect(status().isOk())
-					.andExpect(jsonPath("$.errors").exists());
+					.andExpect(jsonPath("$.errors").exists())
+					.andExpect(jsonPath("$.errors[0].extensions.code", is("VALIDATION_FAILED")));
 		}
 	}
 
 	@Test
 	@WithMockUser(username = "alice", roles = "ADMIN")
 	void updateProfileRejectsMoreThanTwentySkills() throws Exception {
-		String skills = String.join(",", java.util.stream.IntStream.rangeClosed(1, 21).mapToObj(i -> "\\\"skill" + i + "\\\"").toList());
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"mutation { updateProfile(skills: [\\\"React\\\"]) { skills } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.updateProfile.skills[0]", is("React")));
+
+		String skills = String.join(",", IntStream.rangeClosed(1, 21).mapToObj(i -> "\\\"skill" + i + "\\\"").toList());
 		mockMvc.perform(post("/graphql")
 						.with(csrf())
 						.contentType("application/json")
 						.content("{\"query\":\"mutation { updateProfile(skills: [" + skills
 								+ "]) { username } }\"}"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.errors").exists());
+				.andExpect(jsonPath("$.errors").exists())
+				.andExpect(jsonPath("$.errors[0].extensions.code", is("VALIDATION_FAILED")));
+
+		// The rejected update must not have touched the stored skills (atomic replace).
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ me { skills } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.me.skills", hasSize(1)))
+				.andExpect(jsonPath("$.data.me.skills[0]", is("React")));
 	}
 
 	@Test
