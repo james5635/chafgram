@@ -20,6 +20,9 @@ function browserLanguage(): Language {
 }
 
 function cookieLanguage(): Language | null {
+  // The provider renders on the server too (TanStack Start SSR) — there is no
+  // document there, so no cookie can be read until hydration on the client.
+  if (typeof document === 'undefined') return null
   return parseLanguageCookie(document.cookie)
 }
 
