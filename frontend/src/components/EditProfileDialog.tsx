@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@apollo/client/react'
+import { useBusy } from '../hooks/useBusy'
 import { Camera, X } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
@@ -9,6 +10,7 @@ import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog'
 import { Field, FieldGroup, FieldLabel } from './ui/field'
 import { Input } from './ui/input'
+import { Spinner } from './ui/spinner'
 import { Textarea } from './ui/textarea'
 import { toast } from './ui/toast'
 import { UpdateProfileDocument } from '../generated/graphql'
@@ -53,7 +55,7 @@ export default function EditProfileDialog({
   const [formError, setFormError] = useState<string | null>(null)
   const [pendingAvatar, setPendingAvatar] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const { busy, run } = useBusy()
   const fileInput = useRef<HTMLInputElement>(null)
   const [updateProfile] = useMutation(UpdateProfileDocument)
 
@@ -106,30 +108,29 @@ export default function EditProfileDialog({
       return
     }
 
-    setBusy(true)
     try {
-      let avatarId = initial.avatarMediaId
-      if (pendingAvatar) {
-        const uploaded = await uploadMedia(pendingAvatar, { onProgress: () => {} })
-        avatarId = String(uploaded.id)
-      }
-      const { data } = await updateProfile({
-        variables: {
-          displayName: trimmedName,
-          bio: bio.trim(),
-          location: location.trim(),
-          link: link.trim(),
-          skills,
-          avatarMediaId: avatarId,
-        },
+      await run(async () => {
+        let avatarId = initial.avatarMediaId
+        if (pendingAvatar) {
+          const uploaded = await uploadMedia(pendingAvatar, { onProgress: () => {} })
+          avatarId = String(uploaded.id)
+        }
+        const { data } = await updateProfile({
+          variables: {
+            displayName: trimmedName,
+            bio: bio.trim(),
+            location: location.trim(),
+            link: link.trim(),
+            skills,
+            avatarMediaId: avatarId,
+          },
+        })
+        toast.add({ title: t('profile.saved') })
+        onSaved(data?.updateProfile ?? { displayName: trimmedName, bio: bio.trim(), location: location.trim(), link: link.trim(), skills })
+        onOpenChange(false)
       })
-      toast.add({ title: t('profile.saved') })
-      onSaved(data?.updateProfile ?? { displayName: trimmedName, bio: bio.trim(), location: location.trim(), link: link.trim(), skills })
-      onOpenChange(false)
     } catch (error) {
       setFormError(te(error))
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -187,6 +188,7 @@ export default function EditProfileDialog({
                 <FieldLabel htmlFor="edit-display-name">{t('profile.displayName')}</FieldLabel>
                 <Input
                   id="edit-display-name"
+                  autoFocus
                   value={displayName}
                   maxLength={80}
                   onChange={(event) => setDisplayName(event.target.value)}
@@ -197,12 +199,13 @@ export default function EditProfileDialog({
               <Field>
                 <div className="flex items-center justify-between">
                   <FieldLabel htmlFor="edit-bio">{t('profile.bio')}</FieldLabel>
-                  <span className="text-xs tabular-nums text-[var(--sea-ink-soft)]" aria-hidden="true">
+                  <span id="edit-bio-count" className="text-xs tabular-nums text-[var(--sea-ink-soft)]">
                     {bio.length}/{MAX_BIO}
                   </span>
                 </div>
                 <Textarea
                   id="edit-bio"
+                  aria-describedby="edit-bio-count"
                   value={bio}
                   rows={3}
                   maxLength={MAX_BIO}
@@ -216,7 +219,7 @@ export default function EditProfileDialog({
                   id="edit-location"
                   value={location}
                   maxLength={MAX_LOCATION}
-                  placeholder="Tokyo, Japan"
+                  placeholder={t('profile.locationPlaceholder')}
                   onChange={(event) => setLocation(event.target.value)}
                 />
               </Field>
@@ -227,18 +230,18 @@ export default function EditProfileDialog({
                   id="edit-link"
                   type="url"
                   value={link}
-                  placeholder="https://example.com"
+                  placeholder={t('profile.linkPlaceholder')}
                   onChange={(event) => setLink(event.target.value)}
                 />
                 {linkError && (
-                  <p className="m-0 text-sm text-[#9f3030]" role="alert">{linkError}</p>
+                  <p className="m-0 text-sm text-destructive" role="alert">{linkError}</p>
                 )}
               </Field>
 
               <Field>
                 <div className="flex items-center justify-between">
                   <FieldLabel htmlFor="edit-skill">{t('profile.skills')}</FieldLabel>
-                  <span className="text-xs tabular-nums text-[var(--sea-ink-soft)]" aria-hidden="true">
+                  <span id="edit-skills-count" className="text-xs tabular-nums text-[var(--sea-ink-soft)]">
                     {skills.length}/{MAX_SKILLS}
                   </span>
                 </div>
@@ -255,17 +258,18 @@ export default function EditProfileDialog({
                   }}
                   onBlur={() => addSkill(skillInput)}
                   aria-label={t('profile.addSkill')}
+                  aria-describedby="edit-skills-count"
                 />
-                {skillError && <p className="m-0 text-sm text-[#9f3030]" role="alert">{skillError}</p>}
+                {skillError && <p className="m-0 text-sm text-destructive" role="alert">{skillError}</p>}
                 <div className="flex flex-wrap gap-2">
                   {skills.map((skill) => (
                     <Badge key={skill} variant="secondary" className="gap-1 pr-1">
                       {skill}
                       <button
                         type="button"
-                        aria-label={`Remove ${skill}`}
+                        aria-label={t('profile.removeSkill', { skill })}
                         onClick={() => removeSkill(skill)}
-                        className="rounded-full p-0.5 hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--lagoon)]"
+                        className="rounded-full p-0.5 hover:bg-[var(--brand-light)]/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--lagoon)]"
                       >
                         <X className="h-3 w-3" aria-hidden="true" />
                       </button>
@@ -287,6 +291,7 @@ export default function EditProfileDialog({
               {t('profile.cancel')}
             </Button>
             <Button type="submit" disabled={!canSave}>
+              {busy && <Spinner aria-hidden="true" />}
               {busy ? t('profile.saving') : t('profile.save')}
             </Button>
           </div>
