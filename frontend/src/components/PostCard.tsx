@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@apollo/client/react'
 import { useEffect, useRef, useState } from 'react'
 import { Heart, MessageSquare, Share2, Bookmark, MoreHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -230,7 +231,7 @@ export default function PostCard({ post }: PostCardProps) {
   }
 
   return (
-    <article className="island-shell rise-in rounded-xl overflow-hidden border border-[var(--line)] bg-white shadow-sm" style={{ animationDelay: '80ms' }}>
+    <Card className="rise-in overflow-hidden border border-[var(--line)] bg-white shadow-sm" style={{ animationDelay: '80ms' }}>
       <div className="flex gap-3 p-4 sm:p-5">
         <div className="flex-shrink-0">
           <Link to="/profile/$username" params={{ username: post.author.username }} className="flex items-center gap-3">
@@ -434,6 +435,6 @@ export default function PostCard({ post }: PostCardProps) {
           if (originalIndex !== undefined) void handleMediaError(originalIndex)
         }}
       />
-    </article>
+    </Card>
   )
 }

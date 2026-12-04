@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { TrendingUp, ChevronRight } from 'lucide-react'
 import { useI18n } from '../i18n'
 
@@ -22,7 +23,7 @@ const TRENDING = [
 
   return (
     <aside className="hidden w-80 flex-col gap-6 lg:block">
-      <section className="island-shell rounded-xl p-5">
+      <Card className="rounded-xl p-5">
         <div className="flex items-center justify-between mb-4">
           <h3 className="m-0 text-lg font-bold text-[var(--sea-ink)]">{t('rightRail.whoToFollow')}</h3>
           <Link
@@ -54,9 +55,9 @@ const TRENDING = [
             </div>
           ))}
         </div>
-      </section>
+      </Card>
 
-      <section className="island-shell rounded-xl p-5">
+      <Card className="rounded-xl p-5">
         <div className="flex items-center gap-2 mb-4">
           <h3 className="m-0 flex items-center gap-1.5 text-lg font-bold text-[var(--sea-ink)]">
             <TrendingUp className="h-5 w-5 text-amber-500" aria-hidden="true" />
@@ -81,9 +82,9 @@ const TRENDING = [
             </li>
           ))}
         </ol>
-      </section>
+      </Card>
 
-      <section className="island-shell rounded-xl p-5 text-center">
+      <Card className="rounded-xl p-5 text-center">
         <div className="flex flex-col items-center gap-3">
           <div className="relative w-full">
             <svg viewBox="0 0 200 90" className="w-full h-24" aria-hidden="true">
@@ -102,7 +103,7 @@ const TRENDING = [
             {t('rightRail.signUp')}
           </Link>
         </div>
-      </section>
+      </Card>
     </aside>
   )
 }

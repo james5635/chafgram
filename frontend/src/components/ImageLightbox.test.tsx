@@ -34,6 +34,8 @@ describe('ImageLightbox', () => {
   it('shows the initial image with its alt text and a counter', () => {
     renderLightbox()
 
+    expect(screen.getByRole('dialog')).toHaveAttribute('data-slot', 'dialog-content')
+    expect(screen.getByRole('dialog', { name: 'Image preview' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Second image' })).toHaveAttribute('src', '/second.jpg')
     expect(screen.getByText('2 / 3')).toBeInTheDocument()
   })
@@ -73,7 +75,7 @@ describe('ImageLightbox', () => {
   it('closes on a backdrop click', () => {
     renderLightbox()
 
-    fireEvent.click(screen.getByTestId('lightbox-backdrop'))
+    fireEvent.click(document.querySelector('[data-slot="dialog-overlay"]') as HTMLElement)
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
