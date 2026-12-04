@@ -16,8 +16,7 @@
 > before UI work, search registries with `pnpm dlx shadcn@latest search`, and compose
 > primitives — never invent a component when a shadcn or registry component exists.
 > Bespoke components are allowed only when mandatory, with the reason recorded in the spec.
-> The component index below describes the current, pre-migration state; custom entries are
-> migration targets (see the mapping at the end of §5).
+> The component index below records the shadcn compositions used across screens.
 
 ---
 

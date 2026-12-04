@@ -212,9 +212,9 @@ use blue for static text or decoration.
 ## 8. Components
 
 All UI is **shadcn/ui**: primitives live in `frontend/src/components/ui/` (added with the
-shadcn CLI and the `shadcn` AI skill) and are composed into screens. The migration is
-complete — no new custom primitive may be written when a shadcn or registry component fits;
-a bespoke component is allowed only when mandatory, with the reason recorded in the spec.
+shadcn CLI and the `shadcn` AI skill) and are composed into screens. No custom primitive
+may be written when a shadcn or registry component fits; a bespoke component is allowed
+only when mandatory, with the reason recorded in the spec.
 Shadcn is themed through Chafgram's tokens in `src/styles.css` (shadcn CSS variables map to
 `--brand`, `--lagoon`, `--surface`, `--line`, …), so the look below is unchanged. The only
 app-level wrappers are `BusyOverlay`, `BootSkeleton` and `AppShell`; `docs/web-ui.md` §5

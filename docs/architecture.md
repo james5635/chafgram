@@ -109,7 +109,7 @@
   `styles.css` (`--sea-ink`, `--lagoon`, `--avatar-tint-*`, …); theming
   (light/dark/auto) resolved pre-paint by the inline `THEME_INIT_SCRIPT`; see
   [`design.md`](../design.md). `tw-animate-css` supplies Tailwind animations.
-- **UI primitives** — shadcn-style components in `src/components/ui/` built on
+- **UI primitives** — shadcn/ui components in `src/components/ui/` built on
   Base UI (`@base-ui/react`), with `class-variance-authority` for variants,
   `cn` for class merging, and `lucide-react` for stroke icons. Geist Variable is
   installed via `@fontsource-variable/geist` for the primitives; the UI font
