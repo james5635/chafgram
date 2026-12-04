@@ -57,16 +57,27 @@ export function useI18n(): I18nValue {
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>(storedLanguage)
+  // SSR and the first client render both use English, matching the server HTML.
+  // The stored language is applied only after hydration, and the pre-paint
+  // marker is removed one render later — once the text is actually translated.
+  const [language, setLanguageState] = useState<Language>('en')
+  const [languageApplied, setLanguageApplied] = useState(false)
   const appliedServerLanguage = useRef<string | null>(null)
   const userChosen = useRef(false)
   const hydrated = useHydrated()
   const { data } = useQuery(MeDocument, { skip: !hydrated })
 
   useEffect(() => {
+    if (!hydrated || languageApplied) return
+    setLanguageState(storedLanguage())
+    setLanguageApplied(true)
+  }, [hydrated, languageApplied])
+
+  useEffect(() => {
+    if (!languageApplied) return
     document.documentElement.lang = language
     document.documentElement.removeAttribute('data-language-pending')
-  }, [language])
+  }, [language, languageApplied])
 
   useEffect(() => {
     const memberLanguage = data?.me?.language
