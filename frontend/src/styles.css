@@ -572,3 +572,36 @@ a {
     @apply font-sans;
   }
 }
+
+/* shadcn/ui primitives are themed with Chafgram tokens (design.md §8).
+   Defining shadcn variables here, after the defaults, makes light/dark/auto
+   follow the existing Chafgram token blocks without duplicate dark rules. */
+:root {
+  --background: var(--bg-base);
+  --foreground: var(--sea-ink);
+  --card: var(--surface-strong);
+  --card-foreground: var(--sea-ink);
+  --popover: var(--surface-strong);
+  --popover-foreground: var(--sea-ink);
+  --primary: var(--brand);
+  --primary-foreground: #ffffff;
+  --secondary: var(--sand);
+  --secondary-foreground: var(--sea-ink);
+  --muted: var(--foam);
+  --muted-foreground: var(--sea-ink-soft);
+  --accent: var(--brand-light);
+  --accent-foreground: var(--sea-ink);
+  --destructive: #9f3030;
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--lagoon-deep);
+  --radius: 0.75rem;
+  --sidebar: var(--header-bg);
+  --sidebar-foreground: var(--sea-ink);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--brand-light);
+  --sidebar-accent-foreground: var(--sea-ink);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--lagoon-deep);
+}
