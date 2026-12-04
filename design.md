@@ -211,6 +211,16 @@ use blue for static text or decoration.
 
 ## 8. Components
 
+All UI is **shadcn-first**: use the shadcn/ui primitives in `frontend/src/components/ui/`
+(added with the shadcn CLI and the `shadcn` AI skill), composed into screens. Never invent a
+component when a shadcn primitive or registry component exists; a bespoke component is
+allowed only when mandatory, with the reason recorded in the spec. The table below records
+the current custom building blocks — each is a migration target toward its shadcn equivalent
+(`Button`, `Card`, `Input`, `Dialog`, `DropdownMenu`, `Avatar`, `Separator`, `Textarea`,
+`Tooltip`, `Badge`, `Skeleton`, …; see the migration map in `docs/web-ui.md` §5). Shadcn is
+themed through the design tokens in `src/styles.css`; use tokens, not raw hex, so the UI
+stays consistent with shadcn/ui.
+
 | Component | Spec |
 |-----------|------|
 | Brand chip | `rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)]`; in the app rail the mark is a `h-8 w-8 rounded-full bg-[var(--brand)]` disc with a white "C" and a soft brand shadow |

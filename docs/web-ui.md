@@ -10,6 +10,14 @@
 >
 > Grounded in [`design.md`](design.md), FR/BR docs, and [`architecture.md`](architecture.md).
 > Implemented in `frontend/src/` (TanStack Start + Tailwind v4).
+>
+> **shadcn-first:** all UI uses shadcn/ui primitives from `frontend/src/components/ui/` or
+> added with the shadcn CLI. Load the `shadcn` AI skill (`.agents/skills/shadcn/SKILL.md`)
+> before UI work, search registries with `pnpm dlx shadcn@latest search`, and compose
+> primitives — never invent a component when a shadcn or registry component exists.
+> Bespoke components are allowed only when mandatory, with the reason recorded in the spec.
+> The component index below describes the current, pre-migration state; custom entries are
+> migration targets (see the mapping at the end of §5).
 
 ---
 
@@ -140,6 +148,25 @@ This section lists every reusable component type used across web screens. Each e
 | Alert | Error/info message | Login | `.demo-alert`: `rounded-lg border ... bg-[rgba(...)] p-3 text-sm` tinted |
 | Empty state | No content | Feed, Explore | kicker + one line + one action; never dead end |
 | Badge | Unread/muted indicator | LeftRail, Messages, Notifications | `inline-flex h-5 w-5 items-center justify-center rounded-full ... text-[0.625rem] font-bold text-white shadow-sm` |
+
+**shadcn migration map (current → target):** every custom entry above is transitional;
+migrate it to the shadcn equivalent when touched, and use the shadcn AI skill for the
+canonical API. No new hand-rolled primitives.
+
+| Current | shadcn target |
+|---------|---------------|
+| Button primary / secondary, FollowButton trigger | `ui/button` (`Button` with variants) |
+| Input, Search input | `ui/input` (`Input`) |
+| Textarea (composer) | `ui/textarea` (`Textarea`) |
+| Avatar | `ui/avatar` (`Avatar`, `AvatarImage`, `AvatarFallback`) |
+| Island shell, Card / post, Post card, feature cards | `ui/card` (`Card`, `CardHeader`, `CardContent`, `CardFooter`) |
+| AccountMenu popup, rail menus | `ui/dropdown-menu` |
+| Composer modal, ImageLightbox, dialogs | shadcn `Dialog` (add via CLI) |
+| Separator lines | `ui/separator` (`Separator`) |
+| Tooltips | `ui/tooltip` (`Tooltip`, `TooltipTrigger`, `TooltipContent`) |
+| Pill / tag, unread badge | shadcn `Badge` (add via CLI) |
+| Alert / error messages | shadcn `Alert` (add via CLI) |
+| BusyOverlay, UploadProgress, BootSkeleton, skeleton shimmer | shadcn `Skeleton` + composed overlay/progress; custom behavior only when no primitive fits |
 
 ---
 
