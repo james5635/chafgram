@@ -6,6 +6,15 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Message, MessageContent } from '@/components/ui/message'
+import { Bubble, BubbleContent } from '@/components/ui/bubble'
+import {
+  MessageScroller,
+  MessageScrollerContent,
+  MessageScrollerProvider,
+  MessageScrollerItem,
+  MessageScrollerViewport,
+} from '@/components/ui/message-scroller'
 import { Input } from '@/components/ui/input'
 import AppShell from '@/components/AppShell'
 import { BusyOverlay } from '@/components/BusyOverlay'
@@ -143,21 +152,39 @@ export function Messages() {
                   </div>
                 </div>
   
-                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[var(--foam)]/40 p-4" aria-busy={messagesLoading}>
-                  {!activeId && <p className="text-center text-sm text-[var(--sea-ink-soft)]">{t('messages.chooseConversation')}</p>}
-                  {messagesLoading && <Skeleton className="h-20 rounded-xl" />}
-                  {!messagesLoading && activeId && messages.length === 0 && (
-                    <p className="text-center text-sm text-[var(--sea-ink-soft)]">{t('messages.noMessages')}</p>
-                  )}
-                  {messages.map((message) => (
-                    <div key={message.id} className={`flex ${message.senderId === meData?.me.id ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[75%] rounded-xl px-3 py-2 text-sm ${message.senderId === meData?.me.id ? 'bg-[var(--brand)] text-white' : 'border border-[var(--line)] bg-white text-[var(--sea-ink)]'}`}>
-                        <p className="m-0 leading-6">{message.body}</p>
-                        <p className={`m-0 mt-0.5 text-right text-[0.65rem] ${message.senderId === meData?.me.id ? 'text-white/75' : 'text-[var(--sea-ink-soft)]'}`}>{message.createdAt}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <MessageScrollerProvider>
+                <MessageScroller
+                  className="min-h-0 flex-1 bg-[var(--foam)]/40 p-4"
+                  aria-busy={messagesLoading}
+                >
+                  <MessageScrollerViewport>
+                    <MessageScrollerContent className="gap-3">
+                      {!activeId && <p className="text-center text-sm text-[var(--sea-ink-soft)]">{t('messages.chooseConversation')}</p>}
+                      {messagesLoading && <Skeleton className="h-20 rounded-xl" />}
+                      {!messagesLoading && activeId && messages.length === 0 && (
+                        <p className="text-center text-sm text-[var(--sea-ink-soft)]">{t('messages.noMessages')}</p>
+                      )}
+                      {messages.map((message) => {
+                        const mine = message.senderId === meData?.me.id
+                        return (
+                          <MessageScrollerItem key={message.id}>
+                            <Message align={mine ? 'end' : 'start'}>
+                              <MessageContent>
+                                <Bubble variant={mine ? 'default' : 'outline'} align={mine ? 'end' : 'start'} className="max-w-[75%] rounded-xl">
+                                  <BubbleContent className={`rounded-xl px-3 py-2 text-sm ${mine ? '' : 'text-[var(--sea-ink)]'}`}>
+                                    <p className="m-0 leading-6">{message.body}</p>
+                                    <p className={`m-0 mt-0.5 text-right text-[0.65rem] ${mine ? 'text-white/75' : 'text-[var(--sea-ink-soft)]'}`}>{message.createdAt}</p>
+                                  </BubbleContent>
+                                </Bubble>
+                              </MessageContent>
+                            </Message>
+                          </MessageScrollerItem>
+                        )
+                      })}
+                    </MessageScrollerContent>
+                  </MessageScrollerViewport>
+                </MessageScroller>
+                </MessageScrollerProvider>
   
                 {error && (
                   <Alert variant="destructive" className="m-0 px-4 pb-2">

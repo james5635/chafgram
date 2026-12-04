@@ -192,6 +192,8 @@ describe('Messages screen', () => {
     expect(screen.getByPlaceholderText('Search conversations...')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Type a message...')).toBeInTheDocument()
     expect(await screen.findByText('Hey! How are you?')).toBeInTheDocument()
+    expect(document.querySelector('[data-slot="message-scroller"]')).not.toBeNull()
+    expect(document.querySelector('[data-slot="bubble"]')).not.toBeNull()
   })
 
   it('fills the available screen space instead of a capped padded box', async () => {
