@@ -95,7 +95,7 @@ export function Notifications() {
         <Tabs defaultValue={TABS[0]} className="mb-5 border-b border-[var(--line)]">
           <TabsList className="flex gap-5 overflow-x-auto no-scrollbar rounded-none bg-transparent p-0">
             {TABS.map((tabKey) => (
-              <TabsTrigger key={tabKey} value={tabKey} className="whitespace-nowrap rounded-none border-b-2 border-transparent pb-2 text-sm font-semibold data-[state=active]:border-[var(--brand)] data-[state=active]:text-[var(--brand-dark)]">
+              <TabsTrigger key={tabKey} value={tabKey} className="whitespace-nowrap rounded-none border-b-2 border-transparent pb-2 text-sm font-semibold data-active:border-[var(--brand)] data-active:text-[var(--brand-dark)]">
                 {t(tabKey)}
               </TabsTrigger>
             ))}

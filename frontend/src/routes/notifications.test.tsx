@@ -116,6 +116,7 @@ describe('Notifications screen', () => {
     for (const tab of ['All', 'Likes', 'Comments', 'Follows', 'Mentions']) {
       expect(screen.getByRole('tab', { name: tab })).toBeInTheDocument()
     }
+    expect(screen.getByRole('tab', { name: 'All' })).toHaveClass('data-active:border-[var(--brand)]')
     const item = await screen.findByText(/liked your post/)
     expect(item.closest('article')?.querySelector('[data-slot="avatar"]')).not.toBeNull()
   })

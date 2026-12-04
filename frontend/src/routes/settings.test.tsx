@@ -61,6 +61,12 @@ describe('Settings screen without passkeys', () => {
     for (const checkbox of checkboxes) {
       expect(checkbox).toHaveAttribute('data-slot', 'checkbox')
     }
+    for (const checkbox of checkboxes) {
+      expect(checkbox).toHaveAttribute('data-slot', 'checkbox')
+    }
+    expect(screen.getByRole('button', { name: 'English' })).toHaveClass(
+      'aria-pressed:bg-[var(--brand-light)]',
+    )
   })
 
   it('does not show a passkeys section', () => {

@@ -37,6 +37,10 @@ describe('ImageLightbox', () => {
     expect(screen.getByRole('dialog')).toHaveAttribute('data-slot', 'dialog-content')
     expect(screen.getByRole('dialog', { name: 'Image preview' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Second image' })).toHaveAttribute('src', '/second.jpg')
+    expect(screen.getByRole('img', { name: 'Second image' })).toHaveAttribute('src', '/second.jpg')
+    expect(screen.getByRole('button', { name: 'Close preview' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Previous image' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next image' })).toBeInTheDocument()
     expect(screen.getByText('2 / 3')).toBeInTheDocument()
   })
 

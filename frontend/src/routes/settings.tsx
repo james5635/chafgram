@@ -70,8 +70,8 @@ export function Settings() {
               aria-label={t('settings.language')}
               className="flex flex-wrap gap-2"
             >
-              <ToggleGroupItem value="en">{t('settings.english')}</ToggleGroupItem>
-              <ToggleGroupItem value="ja">{t('settings.japanese')}</ToggleGroupItem>
+              <ToggleGroupItem value="en" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">{t('settings.english')}</ToggleGroupItem>
+              <ToggleGroupItem value="ja" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">{t('settings.japanese')}</ToggleGroupItem>
             </ToggleGroup>
           </Card>
 

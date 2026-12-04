@@ -12,8 +12,14 @@ import { Spinner } from './spinner'
 import { Tabs, TabsList, TabsTrigger } from './tabs'
 import { ToggleGroup, ToggleGroupItem } from './toggle-group'
 import { Input } from './input'
+import { Button } from './button'
 
 describe('shadcn primitives in this project', () => {
+  it('keeps a 44px minimum touch target on the default button', () => {
+    render(<Button>Continue</Button>)
+    expect(screen.getByRole('button', { name: 'Continue' })).toHaveClass('min-h-11')
+  })
+
   it('renders a checkbox with its checkbox role', () => {
     render(<Checkbox aria-label="Enable notifications" />)
     expect(screen.getByRole('checkbox', { name: 'Enable notifications' })).toBeInTheDocument()

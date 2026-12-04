@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from './ui/dialog'
+import { useI18n } from '../i18n'
 
 export interface LightboxImage {
   url: string
@@ -18,6 +19,7 @@ interface ImageLightboxProps {
 
 /** Full-size image preview composed from the shadcn Dialog primitive. */
 export default function ImageLightbox({ images, initialIndex, open, onClose, onImageError }: ImageLightboxProps) {
+  const { t } = useI18n()
   const [index, setIndex] = useState(initialIndex)
 
   useEffect(() => {
@@ -45,10 +47,11 @@ export default function ImageLightbox({ images, initialIndex, open, onClose, onI
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose() }}>
       <DialogContent
+        closeLabel={t('lightbox.close')}
         className="flex max-h-[90vh] w-[min(92vw,72rem)] max-w-none flex-col gap-3 border-[var(--line)] bg-[var(--surface-strong)] p-4 shadow-xl"
       >
         <DialogTitle className="m-0 text-sm font-semibold text-[var(--sea-ink)]">
-          Image preview
+          {t('lightbox.title')}
         </DialogTitle>
 
         <div className="flex min-h-0 flex-1 items-center justify-center">
@@ -65,7 +68,7 @@ export default function ImageLightbox({ images, initialIndex, open, onClose, onI
             type="button"
             variant="outline"
             size="icon"
-            aria-label="Previous image"
+            aria-label={t('lightbox.previous')}
             disabled={index === 0}
             onClick={() => setIndex((value) => Math.max(value - 1, 0))}
           >
@@ -78,7 +81,7 @@ export default function ImageLightbox({ images, initialIndex, open, onClose, onI
             type="button"
             variant="outline"
             size="icon"
-            aria-label="Next image"
+            aria-label={t('lightbox.next')}
             disabled={index === images.length - 1}
             onClick={() => setIndex((value) => Math.min(value + 1, images.length - 1))}
           >

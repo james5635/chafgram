@@ -240,8 +240,8 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
             aria-label={t('composer.visibility')}
             className="flex items-center gap-2 px-5 pb-3 sm:px-6"
           >
-            <ToggleGroupItem value="PUBLIC">{t('composer.public')}</ToggleGroupItem>
-            <ToggleGroupItem value="PRIVATE">{t('composer.private')}</ToggleGroupItem>
+            <ToggleGroupItem value="PUBLIC" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">{t('composer.public')}</ToggleGroupItem>
+            <ToggleGroupItem value="PRIVATE" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">{t('composer.private')}</ToggleGroupItem>
           </ToggleGroup>
   
             <Button
