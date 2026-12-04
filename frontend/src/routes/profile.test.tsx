@@ -5,6 +5,13 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemberDocument, MeDocument, MemberPostsDocument, FollowDocument, UnfollowDocument } from '../generated/graphql'
 
+const { refreshMediaUrlMock } = vi.hoisted(() => ({
+  refreshMediaUrlMock: vi.fn(),
+}))
+vi.mock('../lib/media-server', () => ({
+  refreshMediaUrl: (...args: unknown[]) => refreshMediaUrlMock(...args),
+}))
+
 const { navigate, params } = vi.hoisted(() => ({
   navigate: vi.fn(),
   params: { username: 'rojame' },
@@ -48,13 +55,17 @@ const MEMBER = {
   username: 'rojame',
   displayName: 'Rojame',
   bio: 'Software Engineer',
+  location: 'Phnom Penh',
+  link: 'https://example.com',
+  skills: ['Python', 'TypeScript'],
   avatarMediaId: null,
   role: 'MEMBER',
   status: 'ACTIVE',
+  language: 'en',
   followerCount: 128,
   followingCount: 320,
   isFollowing: false,
-  createdAt: '2024-03-01T00:00:00Z',
+  createdAt: '2024-03-15T12:00:00Z',
 }
 
 const MEMBER_POST = {
@@ -110,6 +121,7 @@ function renderScreen(ui: ReactNode, screenMocks: ReadonlyArray<MockedResponse> 
 beforeEach(() => {
   navigate.mockClear()
   params.username = 'rojame'
+  refreshMediaUrlMock.mockReset()
 })
 
 describe('Profile screen', () => {
@@ -127,12 +139,65 @@ describe('Profile screen', () => {
     expect(screen.getByRole('link', { name: /320 Following/ })).toHaveAttribute('href', '/profile/rojame/following')
   })
 
-  it('renders the About panel', () => {
+  it('renders the About panel with live member data', async () => {
     renderScreen(<Profile />)
     expect(screen.getByText('About')).toBeInTheDocument()
-    expect(screen.getByText(/Phnom Penh, Cambodia/)).toBeInTheDocument()
-    expect(screen.getByText(/github.com\/james5635/)).toBeInTheDocument()
+    expect(await screen.findByText(/Phnom Penh/)).toBeInTheDocument()
+    const link = await screen.findByRole('link', { name: /example.com/ })
+    expect(link).toHaveAttribute('href', 'https://example.com')
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
+    expect(screen.getByText('Python')).toBeInTheDocument()
+    expect(screen.getByText('TypeScript')).toBeInTheDocument()
     expect(screen.getByText(/Joined March 2024/)).toBeInTheDocument()
+  })
+
+  it('hides empty About rows but keeps Join date', async () => {
+    renderScreen(<Profile />, [
+      { ...memberMock, result: { data: { member: { ...MEMBER, location: null, link: null, skills: [] } } } },
+      meMock,
+      postsMock([]),
+    ])
+
+    expect(await screen.findByText(/Joined March 2024/)).toBeInTheDocument()
+    expect(screen.queryByText('Phnom Penh')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /example.com/ })).not.toBeInTheDocument()
+  })
+
+  it('resolves the stored avatar to a signed url', async () => {
+    refreshMediaUrlMock.mockResolvedValue({ url: 'https://media.example.com/avatar.png' })
+    renderScreen(<Profile />, [
+      { ...memberMock, result: { data: { member: { ...MEMBER, avatarMediaId: '42' } } } },
+      meMock,
+      postsMock([MEMBER_POST]),
+    ])
+
+    expect(await screen.findByRole('heading', { name: 'Rojame' })).toBeInTheDocument()
+    expect(refreshMediaUrlMock).toHaveBeenCalledWith({ data: { mediaId: '42' } })
+  })
+
+  it('renders initials when the signed avatar url fails to resolve', async () => {
+    refreshMediaUrlMock.mockRejectedValue(new Error('offline'))
+    renderScreen(<Profile />, [
+      { ...memberMock, result: { data: { member: { ...MEMBER, avatarMediaId: '42' } } } },
+      meMock,
+      postsMock([MEMBER_POST]),
+    ])
+
+    expect(await screen.findByText('Rojame')).toBeInTheDocument()
+    expect(refreshMediaUrlMock).toHaveBeenCalledWith({ data: { mediaId: '42' } })
+  })
+
+  it('opens Edit Profile with the current member values', async () => {
+    params.username = 'me'
+    renderScreen(<Profile />, [meMock, postsMock([MEMBER_POST])])
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Profile' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Edit Profile' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Display name')).toHaveValue('Rojame')
+    expect(screen.getByLabelText('Bio')).toHaveValue('Software Engineer')
+    expect(screen.getByLabelText('Location')).toHaveValue('Phnom Penh')
+    expect(screen.getByLabelText('Link')).toHaveValue('https://example.com')
   })
 
   it('shows the members posts on the Posts tab', async () => {

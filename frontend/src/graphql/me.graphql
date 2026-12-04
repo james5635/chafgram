@@ -4,6 +4,9 @@ query Me {
     username
     displayName
     bio
+    location
+    link
+    skills
     avatarMediaId
     role
     status
@@ -11,5 +14,6 @@ query Me {
     followerCount
     followingCount
     isFollowing
+    createdAt
   }
 }
