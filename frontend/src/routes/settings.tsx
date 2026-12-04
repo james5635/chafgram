@@ -9,6 +9,7 @@ import { useI18n } from '../i18n'
 import type { Language } from '../i18n'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Card } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 export const Route = createFileRoute('/settings')({
@@ -45,14 +46,14 @@ export function Settings() {
         </header>
 
         <section className="space-y-8">
-          <section className="island-shell rise-in rounded-xl p-6 sm:p-8">
+          <Card className="rise-in rounded-xl p-6 sm:p-8">
             <p className="island-kicker mb-4">{t('settings.appearance')}</p>
             <div className="flex items-center gap-3">
               <ThemeToggle />
             </div>
-          </section>
+          </Card>
 
-          <section className="island-shell rise-in rounded-xl p-6 sm:p-8">
+          <Card className="rise-in rounded-xl p-6 sm:p-8">
             <p className="island-kicker mb-4">{t('settings.language')}</p>
             <p className="m-0 mb-4 text-sm text-[var(--sea-ink-soft)]">{t('settings.languageHint')}</p>
             {error && (
@@ -72,11 +73,11 @@ export function Settings() {
               <ToggleGroupItem value="en">{t('settings.english')}</ToggleGroupItem>
               <ToggleGroupItem value="ja">{t('settings.japanese')}</ToggleGroupItem>
             </ToggleGroup>
-          </section>
+          </Card>
 
-          <section className="island-shell rise-in rounded-xl p-6 sm:p-8">
+          <Card className="rise-in rounded-xl p-6 sm:p-8">
             <p className="island-kicker mb-4">{t('settings.notifications')}</p>
-            <div className="space-y-4">
+            <div className="flex flex-col gap-4">
               <label htmlFor="notify-followers" className="flex items-center justify-between px-4 py-3 cursor-pointer group">
                 <span>
                   <p className="m-0 text-sm text-[var(--sea-ink)]">{t('settings.newFollowers')}</p>
@@ -99,7 +100,7 @@ export function Settings() {
                 <Checkbox id="notify-messages" defaultChecked />
               </label>
             </div>
-          </section>
+          </Card>
         </section>
       </main>
     </AppShell>

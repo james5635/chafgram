@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import FollowButton from '@/components/FollowButton'
 import { MemberDirectoryDocument } from '@/generated/graphql'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -115,18 +116,21 @@ export function Search() {
               const status = person.status.toLowerCase()
               if (status === 'deactivated') {
                 return (
-                  <li key={person.id} className="island-shell flex items-center gap-3 rounded-xl p-4">
+                  <li key={person.id}>
+                    <Card className="flex items-center gap-3 rounded-xl p-4">
                     <Avatar className="h-10 w-10" aria-label={t('search.deactivated')}>
                       <AvatarFallback name={t('search.deactivated')} />
                     </Avatar>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold text-[var(--sea-ink-soft)]">{t('search.deactivated')}</span>
                     </span>
+                    </Card>
                   </li>
                 )
               }
               return (
-                <li key={person.id} className="island-shell flex items-center gap-3 rounded-xl p-4">
+                <li key={person.id}>
+                  <Card className="flex items-center gap-3 rounded-xl p-4">
                   <Link
                     to="/profile/$username"
                     params={{ username: person.username }}
@@ -153,6 +157,7 @@ export function Search() {
                     size="sm"
                     disabled={status === 'suspended'}
                   />
+                  </Card>
                 </li>
               )
             })}

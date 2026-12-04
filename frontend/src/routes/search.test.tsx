@@ -140,6 +140,7 @@ describe('Search screen', () => {
     expect(screen.getByText('@bob')).toBeInTheDocument()
     expect(screen.getByText('Bella Design')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Bob Builder/ })).toHaveAttribute('href', '/profile/bob')
+    expect(screen.getByText('Bob Builder').closest('[data-slot="card"]')).not.toBeNull()
   })
 
   it('typing filters the directory and clearing restores it', async () => {

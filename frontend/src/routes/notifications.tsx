@@ -1,9 +1,12 @@
 import { useMutation, useQuery } from '@apollo/client/react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Empty, EmptyDescription } from '@/components/ui/empty'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { createFileRoute } from '@tanstack/react-router'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { gradientPlaceholder } from '@/lib/placeholders'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import AppShell from '../components/AppShell'
@@ -89,25 +92,21 @@ export function Notifications() {
           </Button>
         </div>
 
-        <div className="flex gap-5 mb-5 border-b border-[var(--line)] overflow-x-auto no-scrollbar">
-          {TABS.map((tabKey, i) => (
-            <button
-              key={tabKey}
-              type="button"
-              className={`whitespace-nowrap border-b-2 pb-2 text-sm font-semibold transition ${
-                i === 0
-                  ? 'border-[var(--brand)] text-[var(--brand-dark)]'
-                  : 'border-transparent text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)]'
-              }`}
-            >
-              {t(tabKey)}
-            </button>
-          ))}
-        </div>
+        <Tabs defaultValue={TABS[0]} className="mb-5 border-b border-[var(--line)]">
+          <TabsList className="flex gap-5 overflow-x-auto no-scrollbar rounded-none bg-transparent p-0">
+            {TABS.map((tabKey) => (
+              <TabsTrigger key={tabKey} value={tabKey} className="whitespace-nowrap rounded-none border-b-2 border-transparent pb-2 text-sm font-semibold data-[state=active]:border-[var(--brand)] data-[state=active]:text-[var(--brand-dark)]">
+                {t(tabKey)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
-        <section className="island-shell overflow-hidden rounded-xl" aria-busy={loading}>
+        <Card className="overflow-hidden rounded-xl" aria-busy={loading}>
           {error && (
-            <p className="m-0 p-5 text-sm text-[#9f3030]">{t('notifications.couldNotLoad')} {te(error)}</p>
+            <Alert variant="destructive" className="m-0 p-5">
+              <AlertDescription>{t('notifications.couldNotLoad')} {te(error)}</AlertDescription>
+            </Alert>
           )}
           {loading && !data && <Skeleton className="h-40" />}
           {!loading && !error && notifications.length === 0 && (
@@ -141,7 +140,7 @@ export function Notifications() {
               {!notification.readAt && <span className="h-2 w-2 flex-shrink-0 rounded-full bg-[var(--brand)]" aria-hidden="true" />}
             </article>
           ))}
-        </section>
+        </Card>
       </div>
     </AppShell>
   )

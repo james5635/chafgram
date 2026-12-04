@@ -5,6 +5,7 @@ import { Search, Send } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Message, MessageContent } from '@/components/ui/message'
 import { Bubble, BubbleContent } from '@/components/ui/bubble'
@@ -15,7 +16,6 @@ import {
   MessageScrollerItem,
   MessageScrollerViewport,
 } from '@/components/ui/message-scroller'
-import { Input } from '@/components/ui/input'
 import AppShell from '@/components/AppShell'
 import { BusyOverlay } from '@/components/BusyOverlay'
 import { useI18n } from '../i18n'
@@ -92,17 +92,17 @@ export function Messages() {
           <div className="flex min-h-0 w-full flex-col border-r border-[var(--line)] sm:w-72 lg:w-80">
             <div className="border-b border-[var(--line)] px-4 py-4">
               <h1 className="m-0 text-lg font-bold text-[var(--sea-ink)]">{t('messages.heading')}</h1>
-              <div className="relative mt-3">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--sea-ink-soft)]" aria-hidden="true" />
-                <Input
+              <InputGroup className="mt-3 rounded-full border-[var(--line)] bg-white/80">
+                <InputGroupAddon><Search className="size-3.5" aria-hidden="true" /></InputGroupAddon>
+                <InputGroupInput
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder={t('messages.searchPlaceholder')}
                   aria-label={t('messages.searchLabel')}
-                  className="w-full rounded-full border border-[var(--line)] bg-white/80 py-1.5 pl-8 pr-3 text-xs text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none focus:border-[var(--brand)]"
+                  className="text-xs"
                 />
-              </div>
+              </InputGroup>
             </div>
 
             <ul className="min-h-0 flex-1 overflow-y-auto" aria-label={t('messages.conversations')} aria-busy={conversationsLoading}>
@@ -193,8 +193,8 @@ export function Messages() {
                 )}
   
                 <div className="border-t border-[var(--line)] p-3">
-                  <div className="relative flex items-center gap-2">
-                    <Input
+                  <InputGroup className="rounded-full border-[var(--line)] bg-white">
+                    <InputGroupInput
                       type="text"
                       value={draft}
                       onChange={(event) => setDraft(event.target.value)}
@@ -204,20 +204,19 @@ export function Messages() {
                       placeholder={t('messages.typeMessagePlaceholder')}
                       aria-label={t('messages.typeMessage')}
                       disabled={!activeId || busy}
-                      className="flex-1 rounded-full border border-[var(--line)] bg-white py-2 pl-4 pr-10 text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none focus:border-[var(--brand)] disabled:opacity-50"
                     />
-                    <Button
-                      type="button"
-                      onClick={() => void send()}
-                      disabled={!activeId || !draft.trim() || busy}
-                      aria-label={t('messages.sendMessage')}
-                      variant="default"
-                      size="icon"
-                      className="absolute right-1.5 h-7 w-7 rounded-full bg-[var(--brand)] text-white transition hover:bg-[var(--brand-dark)] disabled:opacity-50"
-                    >
-                      <Send className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  </div>
+                    <InputGroupAddon align="inline-end">
+                      <Button
+                        type="button"
+                        onClick={() => void send()}
+                        disabled={!activeId || !draft.trim() || busy}
+                        aria-label={t('messages.sendMessage')}
+                        size="icon-sm"
+                      >
+                        <Send className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </InputGroupAddon>
+                  </InputGroup>
                 </div>
               </div>
               {busy && <BusyOverlay label={busyLabel} />}

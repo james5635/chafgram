@@ -3,6 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { createFileRoute } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import AppShell from '@/components/AppShell'
 import { ExploreFeedDocument } from '@/generated/graphql'
 import { useI18n } from '../i18n'
@@ -56,7 +57,7 @@ export function Explore() {
           {posts.map((post, i) => {
             const imageUrl = post.mediaUrls[0]
             return (
-              <article key={post.id} className="island-shell feature-card rise-in overflow-hidden rounded-xl" style={{ animationDelay: `${i * 90}ms` }}>
+              <Card key={post.id} className="feature-card rise-in overflow-hidden rounded-xl" style={{ animationDelay: `${i * 90}ms` }}>
                 {imageUrl && (
                   <img
                     src={imageUrl}
@@ -66,7 +67,7 @@ export function Explore() {
                     decoding="async"
                   />
                 )}
-              </article>
+              </Card>
             )
           })}
         </section>

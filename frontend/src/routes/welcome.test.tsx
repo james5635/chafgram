@@ -55,6 +55,7 @@ describe('Welcome screen', () => {
     expect(screen.getByText(/Join Chafgram and be part of a vibrant community/)).toBeInTheDocument()
     expect(screen.getByText(/Learn More/)).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /Get Started/ }).length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/login')
     expect(screen.getByRole('link', { name: 'Sign In' })).toBeInTheDocument()
   })
 
