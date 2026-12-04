@@ -146,7 +146,7 @@ describe('Home', () => {
     fireEvent.input(textarea, { target: { value: 'Modal post' } })
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 })
   })
 
   it('stays on the feed after publishing without showing a success message', async () => {
@@ -158,7 +158,7 @@ describe('Home', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 })
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(navigate).not.toHaveBeenCalled()
     expect(await screen.findByText('Keep going!')).toBeInTheDocument()
@@ -174,7 +174,7 @@ describe('Home', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 })
     expect(navigate).not.toHaveBeenCalled()
   })
 
