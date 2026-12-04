@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@apollo/client/react'
 import { createFileRoute, Link, useParams } from '@tanstack/react-router'
 import { MapPin, Calendar, Settings, Link as LinkIcon, Code2 } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import AppShell from '@/components/AppShell'
@@ -42,7 +43,7 @@ function ProfilePanels() {
         </h3>
         <div className="flex flex-wrap gap-2">
           {['Python', 'TypeScript', 'Java', 'React'].map((skill) => (
-            <span key={skill} className="rounded-full bg-[var(--brand-light)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-dark)]">{skill}</span>
+            <Badge key={skill} variant="secondary">{skill}</Badge>
           ))}
         </div>
       </section>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import Composer, { type ComposerMedia } from './Composer'
 import { useI18n } from '../i18n'
 import type { PostVisibility } from '@/generated/types'
@@ -30,11 +31,12 @@ export default function ComposerPost({ member, onSubmit }: ComposerPostProps) {
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="ghost"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="island-shell rise-in flex w-full items-center gap-3 rounded-xl border border-[var(--line)] bg-white px-5 py-4 text-left shadow-sm transition hover:bg-[var(--brand-light)]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)] sm:px-6 sm:py-5"
+        className="island-shell rise-in flex w-full items-center gap-3 rounded-xl bg-white px-5 py-4 text-left font-normal sm:px-6 sm:py-5"
       >
         <Avatar className="h-8 w-8" aria-label={member.name}>
           {member.avatar && <AvatarImage src={member.avatar} alt={member.name} />}
@@ -43,7 +45,7 @@ export default function ComposerPost({ member, onSubmit }: ComposerPostProps) {
         <span className="flex-1 truncate text-base text-[var(--sea-ink-soft)]">
           {t('composer.prompt')}
         </span>
-      </button>
+      </Button>
 
       <Dialog.Root open={open} onOpenChange={(next) => setOpen(next)}>
         <Dialog.Portal>

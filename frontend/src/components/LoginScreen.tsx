@@ -2,6 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useI18n } from '../i18n'
 import { BusyOverlay } from './BusyOverlay'
+import { Button } from '@/components/ui/button'
 import { useBusy } from '../hooks/useBusy'
 import { setAccessToken } from '../lib/auth-client'
 import { loginRequest } from '../lib/session-server'
@@ -88,13 +89,14 @@ export default function LoginScreen() {
                   {error}
                 </p>
               )}
-              <button
+              <Button
                 type="submit"
+                variant="lagoon"
                 disabled={!email || !password || busy}
-                className="w-full rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--lagoon)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)] transition disabled:opacity-55 disabled:transform-none hover:!bg-[color-mix(in_oklab,var(--lagoon)30%,var(--surface-strong))]"
+                className="w-full"
               >
                 {busy ? busyLabel : t('auth.continue')}
-              </button>
+              </Button>
             </form>
   
             <div className="mt-6 border-t border-[var(--line)] pt-6">

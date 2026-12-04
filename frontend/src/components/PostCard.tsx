@@ -271,11 +271,12 @@ export default function PostCard({ post }: PostCardProps) {
             </div>
           ) : post.media.length === 1 ? (
             <div className="aspect-video rounded-lg overflow-hidden border border-[var(--line)] bg-[color-mix(in_oklab,var(--surface-strong)70%,white_30%)]">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 aria-label={`Preview ${post.media[0].alt}`}
                 onClick={() => setLightboxIndex(0)}
-                className="block h-full w-full"
+                className="block h-full w-full rounded-none p-0"
               >
                 <img
                   src={refreshedUrls[0] ?? post.media[0].url}
@@ -285,21 +286,22 @@ export default function PostCard({ post }: PostCardProps) {
                   decoding="async"
                   onError={() => void handleMediaError(0)}
                 />
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-1 overflow-hidden rounded-lg border border-[var(--line)] bg-[color-mix(in_oklab,var(--surface-strong)70%,white_30%)]">
               {post.media.map((media, index) => (
                 <div key={media.id ?? index} className="aspect-square overflow-hidden">
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     aria-label={t('post.preview', { name: media.alt })}
                     onClick={() =>
                       setLightboxIndex(
                         lightboxEntries.findIndex(({ index: source }) => source === index),
                       )
                     }
-                    className="block h-full w-full"
+                    className="block h-full w-full rounded-none p-0"
                   >
                     <img
                       src={refreshedUrls[index] ?? media.url}
@@ -309,7 +311,7 @@ export default function PostCard({ post }: PostCardProps) {
                       decoding="async"
                       onError={() => void handleMediaError(index)}
                     />
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>

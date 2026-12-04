@@ -25,4 +25,14 @@ describe('AvatarFallback', () => {
 
     expect(screen.getByText('Custom')).toBeInTheDocument()
   })
+
+  it('applies the requested size via a class', () => {
+    render(
+      <Avatar aria-label="Large" className="size-14">
+        <AvatarFallback name="Large" />
+      </Avatar>,
+    )
+
+    expect(screen.getByLabelText('Large')).toHaveClass('size-14')
+  })
 })

@@ -104,11 +104,12 @@ export function Messages() {
               )}
               {visibleConversations.map((conversation) => (
                 <li key={conversation.id} className="border-b border-[var(--line)]">
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     onClick={() => setSelectedId(conversation.id)}
                     aria-current={conversation.id === activeId ? 'true' : undefined}
-                    className={`flex w-full items-center gap-3 px-3 py-3 text-left transition ${conversation.id === activeId ? 'bg-[var(--brand-light)]/70' : 'hover:bg-[var(--brand-light)]/40'}`}
+                    className={`flex w-full items-center gap-3 px-3 py-3 text-left font-normal ${conversation.id === activeId ? 'bg-[var(--brand-light)]/70' : 'hover:bg-[var(--brand-light)]/40'}`}
                   >
                     <Avatar className="h-8 w-8" aria-label={conversation.title ?? t('messages.conversation')}>
                       <AvatarFallback name={conversation.title ?? t('messages.conversation')} />
@@ -121,7 +122,7 @@ export function Messages() {
                         {conversation.updatedAt}
                       </span>
                     </span>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

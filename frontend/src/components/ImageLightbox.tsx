@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 export interface LightboxImage {
   url: string
@@ -63,27 +64,29 @@ export default function ImageLightbox({ images, initialIndex, open, onClose, onI
           </div>
 
           <div className="flex items-center justify-center gap-4">
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="icon"
               aria-label="Previous image"
               disabled={index === 0}
               onClick={() => setIndex((value) => Math.max(value - 1, 0))}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] text-[var(--sea-ink)] transition hover:bg-[var(--brand-light)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-            </button>
+            </Button>
             <span aria-live="polite" className="text-sm font-semibold text-[var(--sea-ink)]">
               {index + 1} / {images.length}
             </span>
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="icon"
               aria-label="Next image"
               disabled={index === images.length - 1}
               onClick={() => setIndex((value) => Math.min(value + 1, images.length - 1))}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] text-[var(--sea-ink)] transition hover:bg-[var(--brand-light)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronRight className="h-5 w-5" aria-hidden="true" />
-            </button>
+            </Button>
           </div>
 
           <Dialog.Close

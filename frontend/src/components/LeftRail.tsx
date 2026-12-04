@@ -2,6 +2,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { useQuery } from '@apollo/client/react'
 import { Home, Search, Compass, MessageSquare, Bell, User, PanelLeft, PanelLeftOpen } from 'lucide-react'
 import { MeDocument } from '@/generated/graphql'
+import { Button } from '@/components/ui/button'
 import AccountMenu from './AccountMenu'
 import { useHydrated } from '../hooks/useHydrated'
 import { useRail } from '../hooks/useRail'
@@ -46,14 +47,16 @@ export default function LeftRail() {
             <span className="truncate text-sm font-bold tracking-tight text-[var(--sea-ink)]">Chafgram</span>
           </Link>
         )}
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon"
           aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}
           onClick={toggle}
-          className="ml-auto inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--sea-ink-soft)] transition hover:bg-[var(--brand-light)] hover:text-[var(--sea-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
+          className="ml-auto size-8 shrink-0 text-[var(--sea-ink-soft)]"
         >
           <RailIcon className="h-5 w-5" aria-hidden="true" />
-        </button>
+        </Button>
       </div>
 
       <nav className="flex-1 space-y-1">

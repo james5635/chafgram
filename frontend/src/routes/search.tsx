@@ -7,6 +7,8 @@ import AppShell from '@/components/AppShell'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import FollowButton from '@/components/FollowButton'
 import { MemberDirectoryDocument } from '@/generated/graphql'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { useI18n } from '../i18n'
 
 export const Route = createFileRoute('/search')({
@@ -137,9 +139,7 @@ export function Search() {
                     </span>
                   </Link>
                   {status === 'suspended' && (
-                    <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-[0.7rem] font-medium text-[var(--sea-ink-soft)]">
-                      {t('search.suspended')}
-                    </span>
+                    <Badge variant="outline">{t('search.suspended')}</Badge>
                   )}
                   <FollowButton
                     userId={person.id}
@@ -156,14 +156,14 @@ export function Search() {
 
         {!error && nextCursor && (
           <div className="mt-6 text-center">
-            <button
+            <Button
               type="button"
               onClick={() => void loadMore()}
               disabled={loadingMore}
-              className="min-h-11 rounded-full border border-[var(--brand)] bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--brand-dark)] disabled:opacity-50"
+              className="px-4"
             >
               {loadingMore ? t('search.loadingMore') : t('search.loadMore')}
-            </button>
+            </Button>
           </div>
         )}
       </div>

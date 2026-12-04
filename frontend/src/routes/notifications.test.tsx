@@ -116,7 +116,8 @@ describe('Notifications screen', () => {
     for (const tab of ['All', 'Likes', 'Comments', 'Follows', 'Mentions']) {
       expect(screen.getByRole('button', { name: tab })).toBeInTheDocument()
     }
-    expect(await screen.findByText(/liked your post/)).toBeInTheDocument()
+    const item = await screen.findByText(/liked your post/)
+    expect(item.closest('article')?.querySelector('[data-slot="avatar"]')).not.toBeNull()
   })
 
   it('shows the unread count from the backend', async () => {

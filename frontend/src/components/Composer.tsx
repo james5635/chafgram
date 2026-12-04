@@ -176,15 +176,17 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
               {previews.map((preview, index) => (
                 <li key={`${preview.name}-${index}`} className="relative h-16 w-16 overflow-hidden rounded-lg border border-[var(--line)]">
                   <img src={preview.url} alt={preview.name} className="h-full w-full object-cover" />
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => removeFile(index)}
                     disabled={busy || uploading}
                     aria-label={t('composer.removeFile', { name: preview.name })}
                     className="absolute right-0 top-0 rounded-bl bg-[var(--sea-ink)] p-0.5 text-white"
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
