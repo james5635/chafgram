@@ -79,10 +79,10 @@ class SocialFlowIntegrationTest extends AbstractIntegrationTest {
 	void setUp() {
 		wipeSocial();
 		admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		CreateInviteResponse invite = inviteService.create(null, Role.MEMBER, admin);
 		member = inviteService.accept(
-				invite.token(), "bob", "Bob", "bob@example.com", "bob-very-strong-password");
+				invite.token(), "bob", "Bob", "bob@example.com", "bob-very-strong-password1!");
 	}
 
 	@Test
@@ -212,7 +212,7 @@ class SocialFlowIntegrationTest extends AbstractIntegrationTest {
 	void exploreFeedShowsPublicPhotosFromAllMembers() {
 		CreateInviteResponse carolInvite = inviteService.create(null, Role.MEMBER, admin);
 		User carol = inviteService.accept(carolInvite.token(), "carol", "Carol", "carol@example.com",
-				"carol-very-strong-password");
+				"carol-very-strong-password1!");
 
 		Post followed = posts.create(member, PostType.PHOTO, "Followed public photo",
 				List.of(readyMedia(member.getId(), MediaKind.IMAGE).getId()), PostVisibility.PUBLIC);

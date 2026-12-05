@@ -53,13 +53,13 @@ class MediaModerationIntegrationTest extends AbstractIntegrationTest {
 	void setUp() {
 		wipeSocial();
 		admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		CreateInviteResponse modInvite = inviteService.create(null, Role.MEMBER, admin);
 		secondMember = inviteService.accept(modInvite.token(),
-				"mod", "Mod", "mod@example.com", "mod-very-strong-password");
+				"mod", "Mod", "mod@example.com", "mod-very-strong-password1!");
 		CreateInviteResponse memberInvite = inviteService.create(null, Role.MEMBER, admin);
 		member = inviteService.accept(memberInvite.token(),
-				"bob", "Bob", "bob@example.com", "bob-very-strong-password");
+				"bob", "Bob", "bob@example.com", "bob-very-strong-password1!");
 	}
 
 	@Test

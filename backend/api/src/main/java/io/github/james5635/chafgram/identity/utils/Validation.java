@@ -18,7 +18,9 @@ public final class Validation {
 	static final Pattern USERNAME = Pattern.compile("^[a-z0-9][a-z0-9-]{2,29}$");
 	static final Pattern SLUG = Pattern.compile("^[a-z0-9][a-z0-9-]{1,78}[a-z0-9]$");
 	static final Pattern PRIMARY_COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
-	private static final int MIN_PASSWORD_LENGTH = 12;
+	private static final int MIN_PASSWORD_LENGTH = 8;
+	private static final Pattern PASSWORD_DIGIT = Pattern.compile("\\d");
+	private static final Pattern PASSWORD_SYMBOL = Pattern.compile("[^A-Za-z0-9]");
 	private static final Pattern HTTP_URL = Pattern.compile("^https?://\\S+$", Pattern.CASE_INSENSITIVE);
 
 	private Validation() {
@@ -61,9 +63,12 @@ public final class Validation {
 		if (password == null || password.isBlank()) {
 			return null;
 		}
-		if (password.length() < MIN_PASSWORD_LENGTH) {
+		if (password.length() < MIN_PASSWORD_LENGTH
+				|| !PASSWORD_DIGIT.matcher(password).find()
+				|| !PASSWORD_SYMBOL.matcher(password).find()) {
 			throw new ApiException(HttpStatus.BAD_REQUEST,
-					"Password must be at least " + MIN_PASSWORD_LENGTH + " characters", ErrorCode.VALIDATION_FAILED);
+					"Password must be at least " + MIN_PASSWORD_LENGTH
+							+ " characters with a number and a symbol", ErrorCode.VALIDATION_FAILED);
 		}
 		return password;
 	}

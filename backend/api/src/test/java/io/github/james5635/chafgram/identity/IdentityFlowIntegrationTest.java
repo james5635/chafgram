@@ -21,7 +21,12 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -90,12 +95,12 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void bootstrapCreatesTheFirstAdminAndThenCloses() {
 		User admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		assertThat(admin.getRole()).isEqualTo(Role.ADMIN);
 		assertThat(admin.getStatus()).isEqualTo(UserStatus.ACTIVE);
 
 		assertThatThrownBy(() -> memberService.bootstrap(
-				"bob", "Bob", "bob@example.com", "another-strong-password"))
+				"bob", "Bob", "bob@example.com", "another-strong-password1!"))
 				.isInstanceOf(ApiException.class)
 				.satisfies(e -> assertThat(((ApiException) e).getStatus()).isEqualTo(HttpStatus.CONFLICT));
 	}
@@ -103,12 +108,12 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void inviteLifecycleCreateAcceptReuseAndExpiry() {
 		User admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 
 		// reusable link (no email on the invite): email must come from the request
 		CreateInviteResponse invite = inviteService.create(null, null, admin);
 		User member = inviteService.accept(
-				invite.token(), "bob", "Bob", "bob@example.com", "bob-strong-password");
+				invite.token(), "bob", "Bob", "bob@example.com", "bob-strong-password1!");
 		assertThat(member.getRole()).isEqualTo(Role.MEMBER);
 		assertThat(member.getEmail()).isEqualTo("bob@example.com");
 
@@ -144,7 +149,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void lastActiveAdminCannotBeDemotedOrSuspended() {
 		User admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 
 		// alice cannot suspend herself (self-guard)
 		assertThatThrownBy(() -> memberService.setStatus("alice", admin.getId(), UserStatus.SUSPENDED))
@@ -158,7 +163,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 		// second admin via invite, then alice can demote bob (alice remains an active admin)
 		CreateInviteResponse invite = inviteService.create(null, Role.ADMIN, admin);
 		User bob = inviteService.accept(
-				invite.token(), "bob", "Bob", "bob@example.com", "bob-strong-password");
+				invite.token(), "bob", "Bob", "bob@example.com", "bob-strong-password1!");
 		memberService.updateRole("alice", bob.getId(), Role.MEMBER);
 
 		// now bob is a member, alice is the only admin; suspend-devoke on self is blocked
@@ -170,10 +175,10 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@WithMockUser(username = "alice", roles = "ADMIN")
 	void demotedAdminWithStaleJwtIsBlockedOnWrite() throws Exception {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		CreateInviteResponse adminInvite = inviteService.create(null, Role.ADMIN, alice);
 		inviteService.accept(adminInvite.token(),
-				"bob", "Bob", "bob@example.com", "bob-strong-password");
+				"bob", "Bob", "bob@example.com", "bob-strong-password1!");
 
 		// The JWT still carries ROLE_ADMIN; the database is authoritative.
 		memberService.updateRole("bob", alice.getId(), Role.MEMBER);
@@ -200,32 +205,46 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
-	void openRegistrationIsDisabledByDefaultAndEnabledOnDemand() {
-		memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+	void registrationIsAlwaysOpenAndTheFirstAccountIsAdmin() {
+		User first = memberService.registerOpen(
+				"first", "First", "first@example.com", "first-pass1!");
+		assertThat(first.getRole()).isEqualTo(Role.ADMIN);
 
-		assertThatThrownBy(() -> memberService.registerOpen(
-				"outsider", "Outsider", "outsider@example.com", null))
-				.isInstanceOf(ApiException.class)
-				.satisfies(e -> assertThat(((ApiException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+		User second = memberService.registerOpen(
+				"second", "Second", "second@example.com", "second-pass1!");
+		assertThat(second.getRole()).isEqualTo(Role.MEMBER);
+	}
 
-		UpdateWorkspaceRequest makeOpen = new UpdateWorkspaceRequest(null, null, null, "open", null);
-		workspaceService.update("alice", makeOpen);
-
-		User registered = memberService.registerOpen(
-				"outsider", "Outsider", "outsider@example.com", null);
-		assertThat(registered.getRole()).isEqualTo(Role.MEMBER);
-
-		// back to invite_only for hygiene of other tests sharing this database
-		workspaceService.update("alice", new UpdateWorkspaceRequest(null, null, null, "invite_only", null));
-		WorkspaceSettings restored = settings.findById(WorkspaceSettings.SINGLETON_ID).orElseThrow();
-		assertThat(restored.getSignupMode()).isEqualTo(SignupMode.INVITE_ONLY);
+	@Test
+	void concurrentFirstRegistrationsCreateExactlyOneAdmin() throws Exception {
+		int attempts = 2;
+		ExecutorService pool = Executors.newFixedThreadPool(attempts);
+		CyclicBarrier barrier = new CyclicBarrier(attempts);
+		try {
+			List<Future<Role>> futures = new ArrayList<>();
+			for (int i = 0; i < attempts; i++) {
+				int n = i;
+				futures.add(pool.submit(() -> {
+					barrier.await();
+					return memberService.registerOpen("racer" + n, "Racer " + n,
+							"racer" + n + "@example.com", "racer-pass1!").getRole();
+				}));
+			}
+			List<Role> roles = new ArrayList<>();
+			for (Future<Role> future : futures) {
+				roles.add(future.get());
+			}
+			assertThat(roles).containsExactlyInAnyOrder(Role.ADMIN, Role.MEMBER);
+		}
+		finally {
+			pool.shutdownNow();
+		}
 	}
 
 	@Test
 	void passwordLoginAcceptsEmailAsWellAsUsername() {
 		memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 
 		assertThat(userDetailsService.loadUserByUsername("alice").getUsername()).isEqualTo("alice");
 		assertThat(userDetailsService.loadUserByUsername("alice@example.com").getUsername())
@@ -237,10 +256,10 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void suspendedAccountsCannotAuthenticateButCanStillBeListed() {
 		User admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		CreateInviteResponse invite = inviteService.create(null, null, admin);
 		User bob = inviteService.accept(
-				invite.token(), "bob", "Bob", "bob@example.com", "bob-strong-password");
+				invite.token(), "bob", "Bob", "bob@example.com", "bob-strong-password1!");
 
 		memberService.setStatus("alice", bob.getId(), UserStatus.SUSPENDED);
 
@@ -262,7 +281,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void inviteTokensAreStoredHashed() {
 		User admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		CreateInviteResponse invite = inviteService.create(null, null, admin);
 		List<Invite> stored = invites.findAllByOrderByCreatedAtDesc();
 		assertThat(stored).hasSize(1);
@@ -274,22 +293,39 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void usernamesAreStoredLowercasedAndCompareCaseInsensitively() {
 		User mixed = memberService.bootstrap(
-				"MiXeD-Case", "Mixed", "mixed@example.com", "a-very-strong-password");
+				"MiXeD-Case", "Mixed", "mixed@example.com", "a-very-strong-password1!");
 		assertThat(mixed.getUsername()).isEqualTo("mixed-case");
 		assertThat(users.findByUsername("mixed-case")).isPresent();
 
-		// same name in different case is a conflict (BR-1.2)
-		workspaceService.update("mixed-case", new UpdateWorkspaceRequest(null, null, null, "open", null));
+		// same name in different case is a conflict (BR-1.2), with a field-mappable code
 		assertThatThrownBy(() -> memberService.registerOpen(
-				"MIXED-CASE", "Other", "other@example.com", null))
+				"MIXED-CASE", "Other", "other@example.com", "other-pass1!"))
 				.isInstanceOf(ApiException.class)
-				.satisfies(e -> assertThat(((ApiException) e).getStatus()).isEqualTo(HttpStatus.CONFLICT));
+				.satisfies(e -> {
+					ApiException api = (ApiException) e;
+					assertThat(api.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+					assertThat(api.getCode()).isEqualTo("USERNAME_TAKEN");
+				});
+	}
+
+	@Test
+	void duplicateEmailIsReportedWithAStableCode() {
+		memberService.registerOpen("taken", "Taken", "taken@example.com", "taken-pass1!");
+
+		assertThatThrownBy(() -> memberService.registerOpen(
+				"other", "Other", "TAKEN@example.com", "other-pass1!"))
+				.isInstanceOf(ApiException.class)
+				.satisfies(e -> {
+					ApiException api = (ApiException) e;
+					assertThat(api.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+					assertThat(api.getCode()).isEqualTo("EMAIL_TAKEN");
+				});
 	}
 
 	@Test
 	void lastSeenIsUpdatedThrottledToOneWritePerFiveMinutes() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		jdbc.update("UPDATE users SET last_seen_at = ? WHERE id = ?",
 				Timestamp.from(Instant.now().minusSeconds(600)), alice.getId());
 
@@ -305,7 +341,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@WithMockUser(username = "alice", roles = "ADMIN")
 	void authenticatedGraphQlReadRefreshesLastSeen() throws Exception {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		jdbc.update("UPDATE users SET last_seen_at = ? WHERE id = ?",
 				Timestamp.from(Instant.now().minusSeconds(600)), alice.getId());
 
@@ -324,7 +360,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@WithMockUser(username = "alice", roles = "ADMIN")
 	void lastSeenIsExposedOnTheMemberDto() throws Exception {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		jdbc.update("UPDATE users SET last_seen_at = ? WHERE id = ?",
 				Timestamp.from(Instant.now().minusSeconds(600)), alice.getId());
 
@@ -346,7 +382,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void updateProfileChangesDisplayNameAndBio() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 
 		MemberDto updated = memberService.updateProfile(alice.getUsername(), "Alice B", "hello bio", null, null, null, null);
 
@@ -358,7 +394,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void updateProfileRejectsOversizedBio() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 
 		String bio = "x".repeat(161);
 		assertThatThrownBy(() -> memberService.updateProfile(alice.getUsername(), null, bio, null, null, null, null))
@@ -369,7 +405,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void updateProfileAcceptsOwnedReadyImageAsAvatar() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		MediaAsset avatar = imageAsset(alice, MediaStatus.READY);
 
 		MemberDto updated = memberService.updateProfile(alice.getUsername(), null, null, avatar.getId(), null, null, null);
@@ -380,7 +416,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void updateProfileRejectsVideoAsAvatar() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		MediaAsset video = imageAsset(alice, MediaStatus.READY);
 		video.setKind(MediaKind.VIDEO);
 		mediaAssets.save(video);
@@ -393,10 +429,10 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void updateProfileRejectsAvatarOwnedByAnotherMember() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		CreateInviteResponse invite = inviteService.create(null, null, alice);
 		User bob = inviteService.accept(
-				invite.token(), "bob", "Bob", "bob@example.com", "bob-strong-password");
+				invite.token(), "bob", "Bob", "bob@example.com", "bob-strong-password1!");
 		MediaAsset bobsImage = imageAsset(bob, MediaStatus.READY);
 
 		assertThatThrownBy(() -> memberService.updateProfile(alice.getUsername(), null, null, bobsImage.getId(), null, null, null))
@@ -407,7 +443,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void updateWorkspaceSetsLogo() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		MediaAsset logo = imageAsset(alice, MediaStatus.READY);
 
 		workspaceService.update("alice", new UpdateWorkspaceRequest(null, null, null, null, logo.getId()));
@@ -456,7 +492,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	@WithMockUser(username = "alice", roles = "ADMIN")
 	void createInviteRejectsModeratorRole() throws Exception {
-		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password");
+		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 
 		mockMvc.perform(post("/graphql")
 						.with(csrf())
@@ -470,7 +506,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	@WithMockUser(username = "alice", roles = "ADMIN")
 	void setLanguagePersistsAndRejectsUnknown() throws Exception {
-		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password");
+		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 
 		mockMvc.perform(post("/graphql")
 						.with(csrf())

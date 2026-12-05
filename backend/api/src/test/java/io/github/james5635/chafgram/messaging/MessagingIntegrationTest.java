@@ -86,10 +86,10 @@ class MessagingIntegrationTest extends AbstractIntegrationTest {
 	void setUp() {
 		wipeSocial();
 		admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		CreateInviteResponse invite = inviteService.create(null, Role.MEMBER, admin);
 		member = inviteService.accept(
-				invite.token(), "bob", "Bob", "bob@example.com", "bob-very-strong-password");
+				invite.token(), "bob", "Bob", "bob@example.com", "bob-very-strong-password1!");
 	}
 
 	@Test
@@ -232,7 +232,7 @@ class MessagingIntegrationTest extends AbstractIntegrationTest {
 		// Create carol via invite
 		CreateInviteResponse invite = inviteService.create(null, Role.MEMBER, admin);
 		User carol = inviteService.accept(
-				invite.token(), "carol", "Carol", "carol@example.com", "carol-very-strong-password");
+				invite.token(), "carol", "Carol", "carol@example.com", "carol-very-strong-password1!");
 		MediaAsset carolsImage = imageAsset(carol);
 		mediaAssets.save(carolsImage);
 

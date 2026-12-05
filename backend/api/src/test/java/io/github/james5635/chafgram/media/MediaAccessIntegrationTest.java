@@ -94,13 +94,13 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 	void setUp() {
 		wipeSocial();
 		admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		CreateInviteResponse invite = inviteService.create(null, Role.MEMBER, admin);
 		alice = inviteService.accept(
 				invite.token(), "alice2", "Alice2", "alice2@example.com", "alice2-very-strong-password");
 		CreateInviteResponse invite2 = inviteService.create(null, Role.MEMBER, admin);
 		bob = inviteService.accept(
-				invite2.token(), "bob", "Bob", "bob@example.com", "bob-very-strong-password");
+				invite2.token(), "bob", "Bob", "bob@example.com", "bob-very-strong-password1!");
 	}
 
 	private MediaAsset createAndSaveMedia(User owner) {
@@ -296,7 +296,7 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 	void messageAttachmentIs404ForMembersOutsideTheConversation() throws Exception {
 		CreateInviteResponse invite3 = inviteService.create(null, Role.MEMBER, admin);
 		User carol = inviteService.accept(
-				invite3.token(), "carol", "Carol", "carol@example.com", "carol-very-strong-password");
+				invite3.token(), "carol", "Carol", "carol@example.com", "carol-very-strong-password1!");
 
 		MediaAsset asset = createMediaWithExplicitId(bob, FAR_ASSET_ID + 1);
 		messaging.send(bob, alice.getId(), "look at this", List.of(asset.getId()));

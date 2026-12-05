@@ -48,7 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Token issuance on the REST auth endpoints and on every account-creation flow. */
 class AuthControllerIntegrationTest extends AbstractIntegrationTest {
 
-	private static final String PASSWORD = "a-very-strong-password";
+	private static final String PASSWORD = "a-very-strong-password1!";
 	private static final String REFRESH_COOKIE = "chafgram_refresh";
 
 	@Autowired

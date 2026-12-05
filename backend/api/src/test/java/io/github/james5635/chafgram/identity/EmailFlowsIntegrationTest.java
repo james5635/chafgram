@@ -79,10 +79,10 @@ class EmailFlowsIntegrationTest extends AbstractIntegrationTest {
 	void setUp() {
 		wipeSocial();
 		admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		CreateInviteResponse invite = inviteService.create(null, Role.MEMBER, admin);
 		member = inviteService.accept(invite.token(),
-				"bob", "Bob", "bob@example.com", "bob-very-strong-password");
+				"bob", "Bob", "bob@example.com", "bob-very-strong-password1!");
 	}
 
 	// ── password reset ───────────────────────────────────────────────────────
@@ -141,11 +141,11 @@ class EmailFlowsIntegrationTest extends AbstractIntegrationTest {
 
 		String before = users.findByUsername("bob").orElseThrow().getPasswordHash();
 
-		accountFlows.resetPassword(raw, "a-brand-new-strong-password");
+		accountFlows.resetPassword(raw, "a-brand-new-strong-password1!");
 
 		String after = users.findByUsername("bob").orElseThrow().getPasswordHash();
 		assertThat(after).isNotEqualTo(before);
-		assertThat(passwordEncoder.matches("a-brand-new-strong-password", after)).isTrue();
+		assertThat(passwordEncoder.matches("a-brand-new-strong-password1!", after)).isTrue();
 	}
 
 	@Test
@@ -153,9 +153,9 @@ class EmailFlowsIntegrationTest extends AbstractIntegrationTest {
 		accountFlows.requestPasswordReset("bob@example.com");
 		String raw = extractTokenFromMail();
 
-		accountFlows.resetPassword(raw, "a-brand-new-strong-password");
+		accountFlows.resetPassword(raw, "a-brand-new-strong-password1!");
 
-		assertThatThrownBy(() -> accountFlows.resetPassword(raw, "another-strong-password"))
+		assertThatThrownBy(() -> accountFlows.resetPassword(raw, "another-strong-password1!"))
 				.isInstanceOf(ApiException.class);
 
 		assertThat(usedAtCount()).isEqualTo(1);
@@ -169,13 +169,13 @@ class EmailFlowsIntegrationTest extends AbstractIntegrationTest {
 		jdbc.update("update account_tokens set expires_at = ?",
 				Timestamp.from(Instant.now().minusSeconds(60)));
 
-		assertThatThrownBy(() -> accountFlows.resetPassword(raw, "a-brand-new-strong-password"))
+		assertThatThrownBy(() -> accountFlows.resetPassword(raw, "a-brand-new-strong-password1!"))
 				.isInstanceOf(ApiException.class);
 	}
 
 	@Test
 	void unknownResetTokenIsRejected() {
-		assertThatThrownBy(() -> accountFlows.resetPassword("no-such-token", "a-brand-new-strong-password"))
+		assertThatThrownBy(() -> accountFlows.resetPassword("no-such-token", "a-brand-new-strong-password1!"))
 				.isInstanceOf(ApiException.class);
 	}
 
@@ -193,7 +193,7 @@ class EmailFlowsIntegrationTest extends AbstractIntegrationTest {
 				results.add(pool.submit(() -> {
 					start.await();
 					try {
-						accountFlows.resetPassword(raw, "a-brand-new-strong-password");
+						accountFlows.resetPassword(raw, "a-brand-new-strong-password1!");
 						return true;
 					}
 					catch (ApiException e) {
@@ -247,7 +247,7 @@ class EmailFlowsIntegrationTest extends AbstractIntegrationTest {
 		accountFlows.requestEmailVerification(member);
 		String raw = extractTokenFromMail();
 
-		assertThatThrownBy(() -> accountFlows.resetPassword(raw, "a-brand-new-strong-password"))
+		assertThatThrownBy(() -> accountFlows.resetPassword(raw, "a-brand-new-strong-password1!"))
 				.isInstanceOf(ApiException.class);
 	}
 
@@ -306,11 +306,11 @@ class EmailFlowsIntegrationTest extends AbstractIntegrationTest {
 						.with(csrf())
 						.contentType("application/json")
 						.content("{\"query\":\"mutation { resetPassword(token: \\\"" + raw
-								+ "\\\", password: \\\"a-brand-new-strong-password\\\") }\"}"))
+								+ "\\\", password: \\\"a-brand-new-strong-password1!\\\") }\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.resetPassword", is(true)));
 
-		assertThat(passwordEncoder.matches("a-brand-new-strong-password",
+		assertThat(passwordEncoder.matches("a-brand-new-strong-password1!",
 				users.findByUsername("bob").orElseThrow().getPasswordHash())).isTrue();
 	}
 

@@ -44,7 +44,7 @@ class WorkspaceControllerTest extends AbstractIntegrationTest {
 	void cleanAndBootstrap() {
 		invites.deleteAll();
 		users.deleteAll();
-		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password");
+		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		workspaceService.update("alice", new UpdateWorkspaceRequest(null, null, null, "invite_only", null));
 	}
 

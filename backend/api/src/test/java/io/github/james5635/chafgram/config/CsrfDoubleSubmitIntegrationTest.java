@@ -35,7 +35,7 @@ class CsrfDoubleSubmitIntegrationTest extends AbstractIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		wipeSocial();
-		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password");
+		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 	}
 
 	@Test

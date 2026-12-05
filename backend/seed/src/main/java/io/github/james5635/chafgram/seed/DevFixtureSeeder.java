@@ -66,7 +66,7 @@ import javax.imageio.ImageIO;
 @Component
 public class DevFixtureSeeder implements ApplicationRunner {
 
-    private static final String PASSWORD = "chafgram-dev-password";
+    private static final String PASSWORD = "chafgram-dev-password1";
 
     @Value("${chafgram.seed.enabled:true}")
     private boolean enabled;

@@ -89,7 +89,7 @@ just db-reset       # drop all objects in the dev DB schema (Flyway clean)
 
 `just seed` populates an empty, migrated dev database with a demo workspace:
 users `admin` (admin) and `maya` / `tao` / `lena` (members) — all with the dev password
-`chafgram-dev-password` — plus a reusable demo invite (`/join?token=demo-invite-token`),
+`chafgram-dev-password1` — plus a reusable demo invite (`/join?token=demo-invite-token`),
 a follows graph, 19 posts (notes, photos, five videos and nine photo posts from
 `backend/seed/src/main/resources/images`, plus one admin-tombstoned post), comments
 (with a reply), reactions, saved posts, a block, 2 direct chats + a group chat with
@@ -200,10 +200,10 @@ Every step below was verified against a fresh `just seed` on a local MySQL.
 
    | Role | Username | Email | Password |
    |------|----------|-------|----------|
-   | Admin | `admin` | `admin@chafgram.test` | `chafgram-dev-password` |
-   | Member | `maya` | `maya@chafgram.test` | `chafgram-dev-password` |
-   | Member | `tao` | `tao@chafgram.test` | `chafgram-dev-password` |
-   | Member | `lena` | `lena@chafgram.test` | `chafgram-dev-password` |
+   | Admin | `admin` | `admin@chafgram.test` | `chafgram-dev-password1` |
+   | Member | `maya` | `maya@chafgram.test` | `chafgram-dev-password1` |
+   | Member | `tao` | `tao@chafgram.test` | `chafgram-dev-password1` |
+   | Member | `lena` | `lena@chafgram.test` | `chafgram-dev-password1` |
 
    You can sign in with **either the username or the email**. A successful sign-in
    redirects to `/` (the feed). If sign-in fails, run `just seed` and try again.

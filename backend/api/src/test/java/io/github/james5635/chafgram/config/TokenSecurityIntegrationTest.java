@@ -51,7 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class TokenSecurityIntegrationTest extends AbstractIntegrationTest {
 
-	private static final String PASSWORD = "a-very-strong-password";
+	private static final String PASSWORD = "a-very-strong-password1!";
 
 	private static final String ME = "{ me { username role } }";
 

@@ -24,7 +24,7 @@ class MediaAssetRepositoryTest extends AbstractIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		wipeSocial();
-		owner = memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password");
+		owner = memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 	}
 
 	@Test

@@ -19,6 +19,7 @@ public class ApiExceptionHandler {
 	@ExceptionHandler(ApiException.class)
 	ProblemDetail handleApiException(ApiException ex) {
 		ProblemDetail detail = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
+		detail.setProperty("code", ex.getCode());
 		return detail;
 	}
 
