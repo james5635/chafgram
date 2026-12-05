@@ -1,0 +1,44 @@
+query WatchFeed($first: Int = 20, $cursor: String) {
+  watchFeed(first: $first, cursor: $cursor) {
+    posts {
+      id
+      type
+      visibility
+      body
+      editedAt
+      createdAt
+      commentCount
+      reactionCount
+      myReaction
+      isSaved
+      mediaIds
+      mediaUrls
+      author {
+        id
+        username
+        displayName
+        avatarMediaId
+        avatarUrl
+        isFollowing
+        followerCount
+        status
+      }
+    }
+    nextCursor
+  }
+}
+
+mutation SavePost($id: ID!) {
+  savePost(id: $id)
+}
+
+mutation UnsavePost($id: ID!) {
+  unsavePost(id: $id)
+}
+
+mutation FileReport($targetType: String!, $targetId: ID!, $reason: String!, $details: String) {
+  fileReport(targetType: $targetType, targetId: $targetId, reason: $reason, details: $details) {
+    id
+    status
+  }
+}

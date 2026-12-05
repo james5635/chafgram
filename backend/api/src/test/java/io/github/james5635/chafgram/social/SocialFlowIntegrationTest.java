@@ -336,6 +336,38 @@ class SocialFlowIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void watchFeedIncludesExactlySixtySecondsAndExcludesSixtyOne() {
+		// BR-5.1 boundary: duration_ms <= 60000 is the short predicate.
+		// (Non-ready media cannot be attached to a post — PostService.validate
+		// rejects it — so the status filter is covered by
+		// watchFeedReturnsOnlyShortReadyVideos instead.)
+		MediaAsset atLimit = videoAsset(admin.getId(), 60_000);
+		MediaAsset overLimit = videoAsset(admin.getId(), 60_001);
+
+		Post atLimitPost = posts.create(admin, PostType.VIDEO, "Exactly 60s", List.of(atLimit.getId()));
+		Post overLimitPost = posts.create(admin, PostType.VIDEO, "61s", List.of(overLimit.getId()));
+
+		assertThat(feed.watchFeed(member, 10, Long.MAX_VALUE))
+				.extracting(Post::getId)
+				.contains(atLimitPost.getId())
+				.doesNotContain(overLimitPost.getId());
+	}
+
+	private MediaAsset videoAsset(Long ownerId, int durationMs) {
+		MediaAsset asset = new MediaAsset();
+		asset.setOwnerUserId(ownerId);
+		asset.setKind(MediaKind.VIDEO);
+		asset.setStatus(MediaStatus.READY);
+		asset.setStorageKey("test/watch-" + durationMs + "-" + mediaAssets.count());
+		asset.setMimeType("video/mp4");
+		asset.setDurationMs(durationMs);
+		asset.setWidth(320);
+		asset.setHeight(568);
+		asset.setSizeBytes(1000L);
+		return mediaAssets.save(asset);
+	}
+
+	@Test
 	void followingFeedExcludesTheViewersOwnPosts() {
 		follows.follow(admin, member.getId());
 		posts.create(admin, PostType.NOTE, "My own note", List.of());

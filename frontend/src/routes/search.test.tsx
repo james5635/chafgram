@@ -9,6 +9,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   return {
     ...actual,
     useLocation: () => ({ pathname: '/search' }),
+    useSearch: () => ({ q: '' }),
     useNavigate: () => vi.fn(),
     Link: ({ to, params, children, ...rest }: {
       to: string

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useQuery } from '@apollo/client/react'
-import { Home, Search, Compass, MessageSquare, Bell, User, PanelLeft, PanelLeftOpen } from 'lucide-react'
+import { Home, Search, Compass, Clapperboard, MessageSquare, Bell, User, PanelLeft, PanelLeftOpen } from 'lucide-react'
 import { MeDocument } from '@/generated/graphql'
 import { Button } from '@/components/ui/button'
 import AccountMenu from './AccountMenu'
@@ -15,6 +15,7 @@ const navLinks = [
   { to: '/', label: 'nav.home', icon: Home },
   { to: '/search', label: 'nav.search', icon: Search },
   { to: '/explore', label: 'nav.explore', icon: Compass },
+  { to: '/watch', label: 'nav.watch', icon: Clapperboard },
   { to: '/messages', label: 'nav.messages', icon: MessageSquare },
   { to: '/notifications', label: 'nav.notifications', icon: Bell },
   { to: '/profile/$username', label: 'nav.profile', icon: User },
@@ -77,7 +78,9 @@ export default function LeftRail({ booted = true }: { booted?: boolean }) {
           const Icon = link.icon
           const isActive = link.to === '/profile/$username'
             ? location.pathname.startsWith('/profile/')
-            : location.pathname === link.to
+            : link.to === '/watch'
+              ? location.pathname === '/watch' || location.pathname.startsWith('/watch/')
+              : location.pathname === link.to
           return (
             <Link
               key={link.label}

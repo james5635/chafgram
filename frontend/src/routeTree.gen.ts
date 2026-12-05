@@ -16,9 +16,11 @@ import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as WatchRouteImport } from './routes/watch'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as MessagesConversationIdRouteImport } from './routes/messages.$conversationId'
 import { Route as ProfileUsernameRouteImport } from './routes/profile.$username'
+import { Route as WatchPostIdRouteImport } from './routes/watch.$postId'
 import { Route as ApiMediaIdRouteImport } from './routes/api/media/$id'
 import { Route as ApiMediaUploadRouteImport } from './routes/api/media/upload'
 import { Route as ProfileUsernameFollowersRouteImport } from './routes/profile_.$username.followers'
@@ -59,6 +61,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WatchRoute = WatchRouteImport.update({
+  id: '/watch',
+  path: '/watch',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
@@ -73,6 +80,11 @@ const ProfileUsernameRoute = ProfileUsernameRouteImport.update({
   id: '/profile/$username',
   path: '/profile/$username',
   getParentRoute: () => rootRouteImport,
+} as any)
+const WatchPostIdRoute = WatchPostIdRouteImport.update({
+  id: '/$postId',
+  path: '/$postId',
+  getParentRoute: () => WatchRoute,
 } as any)
 const ApiMediaIdRoute = ApiMediaIdRouteImport.update({
   id: '/api/media/$id',
@@ -105,9 +117,11 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof NotificationsRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/watch': typeof WatchRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/messages/$conversationId': typeof MessagesConversationIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
+  '/watch/$postId': typeof WatchPostIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
   '/profile/$username/followers': typeof ProfileUsernameFollowersRoute
@@ -121,9 +135,11 @@ export interface FileRoutesByTo {
   '/notifications': typeof NotificationsRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/watch': typeof WatchRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/messages/$conversationId': typeof MessagesConversationIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
+  '/watch/$postId': typeof WatchPostIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
   '/profile/$username/followers': typeof ProfileUsernameFollowersRoute
@@ -138,9 +154,11 @@ export interface FileRoutesById {
   '/notifications': typeof NotificationsRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/watch': typeof WatchRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/messages/$conversationId': typeof MessagesConversationIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
+  '/watch/$postId': typeof WatchPostIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
   '/profile_/$username/followers': typeof ProfileUsernameFollowersRoute
@@ -156,9 +174,11 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/search'
     | '/settings'
+    | '/watch'
     | '/welcome'
     | '/messages/$conversationId'
     | '/profile/$username'
+    | '/watch/$postId'
     | '/api/media/$id'
     | '/api/media/upload'
     | '/profile/$username/followers'
@@ -172,9 +192,11 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/search'
     | '/settings'
+    | '/watch'
     | '/welcome'
     | '/messages/$conversationId'
     | '/profile/$username'
+    | '/watch/$postId'
     | '/api/media/$id'
     | '/api/media/upload'
     | '/profile/$username/followers'
@@ -188,9 +210,11 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/search'
     | '/settings'
+    | '/watch'
     | '/welcome'
     | '/messages/$conversationId'
     | '/profile/$username'
+    | '/watch/$postId'
     | '/api/media/$id'
     | '/api/media/upload'
     | '/profile_/$username/followers'
@@ -205,6 +229,7 @@ export interface RootRouteChildren {
   NotificationsRoute: typeof NotificationsRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
+  WatchRoute: typeof WatchRouteWithChildren
   WelcomeRoute: typeof WelcomeRoute
   ProfileUsernameRoute: typeof ProfileUsernameRoute
   ApiMediaIdRoute: typeof ApiMediaIdRoute
@@ -264,6 +289,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/watch': {
+      id: '/watch'
+      path: '/watch'
+      fullPath: '/watch'
+      preLoaderRoute: typeof WatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/welcome': {
       id: '/welcome'
       path: '/welcome'
@@ -284,6 +316,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/profile/$username'
       preLoaderRoute: typeof ProfileUsernameRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/watch/$postId': {
+      id: '/watch/$postId'
+      path: '/$postId'
+      fullPath: '/watch/$postId'
+      preLoaderRoute: typeof WatchPostIdRouteImport
+      parentRoute: typeof WatchRoute
     }
     '/api/media/$id': {
       id: '/api/media/$id'
@@ -328,6 +367,16 @@ const MessagesRouteWithChildren = MessagesRoute._addFileChildren(
   MessagesRouteChildren,
 )
 
+interface WatchRouteChildren {
+  WatchPostIdRoute: typeof WatchPostIdRoute
+}
+
+const WatchRouteChildren: WatchRouteChildren = {
+  WatchPostIdRoute: WatchPostIdRoute,
+}
+
+const WatchRouteWithChildren = WatchRoute._addFileChildren(WatchRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ExploreRoute: ExploreRoute,
@@ -336,6 +385,7 @@ const rootRouteChildren: RootRouteChildren = {
   NotificationsRoute: NotificationsRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
+  WatchRoute: WatchRouteWithChildren,
   WelcomeRoute: WelcomeRoute,
   ProfileUsernameRoute: ProfileUsernameRoute,
   ApiMediaIdRoute: ApiMediaIdRoute,

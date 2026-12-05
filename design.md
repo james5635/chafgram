@@ -332,7 +332,7 @@ backend connection). It follows this system as follows:
    content column + optional right rail on web and mobile. `AppShell` provides the shared
    rail/offset. The rail ends with a user chip; there is no global footer.
 2. **Feed (done).** Composer with Public/Private selector + reverse-chronological public post cards in `.island-shell` cards;
-   media is locally generated SVG; video posts will open an immersive watch view later.
+   long videos play inline in the card; short videos (≤ 60 s) open the immersive watch view at `/watch` (done 2026-12-05).
 3. **Explore / Profile / Notifications / Messages (done).** Explore shows public photo posts
    from all members with real signed images and no Suggested Topics panel; Profile has a cover
    banner with About/Skills panels; Notifications has type tabs;
@@ -354,11 +354,11 @@ Screen contracts: [`docs/web-ui.md`](docs/web-ui.md) and [`docs/mobile-app-ui.md
 
 ## 14. Open questions
 
-1. Watch experience: vertical shorts vs. 16:9 inline player vs. both.
+1. ~~Watch experience: vertical shorts vs. 16:9 inline player vs. both.~~ **Resolved 2026-12-05:** both — vertical shorts theater at `/watch`, 16:9 inline player for long videos in the home feed.
 2. Brand mark for Chafgram (the rail's white "C" disc is a placeholder); favicon/app icons.
 3. Whether the marketing/landing page (if any) shares this system or gets its own.
 4. Density preference for admin tables and data-heavy views.
-5. Dark-mode watch view: pure `--bg-base` or lifted surface for the theater.
+5. ~~Dark-mode watch view: pure `--bg-base` or lifted surface for the theater.~~ **Resolved 2026-12-05:** always-dark theater — `.watch-theater` scopes the dark tokens locally; overlay text uses those tokens.
 6. **Dark-mode brand link contrast.** `--brand*` tokens are currently mode-agnostic;
    `--brand-dark` (`#1d4ed8`) on a dark surface is low contrast for link text. Introduce a
    lifted `--brand-link` token for text links in dark mode (keep `--brand` for filled

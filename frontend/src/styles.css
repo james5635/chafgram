@@ -597,3 +597,36 @@ a {
   --sidebar-border: var(--line);
   --sidebar-ring: var(--lagoon-deep);
 }
+
+/* Watch theater (design.md §14 #5): the /watch surface is always dark, in both
+   themes — video content is dark, so the overlay text uses the dark token set.
+   Values mirror the :root[data-theme="dark"] block above; scoped here because
+   the dark tokens only apply at :root. */
+.watch-theater {
+  --sea-ink: #e3ebff;
+  --sea-ink-soft: #b2c2e2;
+  --lagoon: #78a9ff;
+  --lagoon-deep: #8db6ff;
+  --sand: #111c31;
+  --foam: #14213a;
+  --surface: rgba(20, 34, 58, 0.82);
+  --surface-strong: rgba(17, 29, 50, 0.94);
+  --line: rgba(166, 192, 255, 0.18);
+  --bg-base: #091221;
+  --brand-light: rgba(37, 99, 235, 0.28);
+  color-scheme: dark;
+}
+
+/* Double-tap heart burst on the watch player. */
+@keyframes watch-heart-burst {
+  0% { transform: scale(0.4); opacity: 0; }
+  25% { transform: scale(1.15); opacity: 1; }
+  60% { transform: scale(0.95); opacity: 1; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+.watch-heart-burst {
+  animation: watch-heart-burst 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .watch-heart-burst { animation: none; opacity: 0; }
+}

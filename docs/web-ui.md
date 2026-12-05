@@ -80,7 +80,9 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/welcome` | No | Welcome / landing | Sign in or contact admin |
 | `/login` | No | Login | Password sign in (username or email) |
 | `/` | Yes | Home feed | Click the prompt card to compose in a modal; scroll following-feed |
-| `/explore` | Yes | Explore / Watch | Browse For You / Following / Trending / Nearby |
+| `/explore` | Yes | Explore | Browse For You / Following / Trending / Nearby |
+| `/watch` | Yes | Watch — vertical shorts feed | Swipe / wheel / ↑↓ through shorts ≤ 60 s |
+| `/watch/:postId` | Yes | Watch deep link | Opens the feed scrolled to that video |
 | `/notifications` | Yes | Notifications | Read + mark activity read |
 | `/profile/:username` | Yes | Profile | View posts / replies / media / likes; edit own or follow others |
 | `/profile/:username/followers` | Yes | Followers | List members following the profile |
@@ -179,7 +181,8 @@ reason recorded in the spec. The three thin wrappers above are the documented ex
 |--------|----|----|
 | Welcome/Login | FR-1.1, FR-1.3 | BR-1.3, BR-1.5 |
 | Home feed | FR-3.1, FR-3.2, FR-3.4, FR-3.7, FR-3.8, FR-5.1, FR-5.3 | BR-2.4, BR-3.1–BR-3.5 |
-| Explore/Watch | FR-3.5, FR-5.3 | BR-5.1, BR-12 #2 |
+| Explore | FR-3.5 | BR-12 #2 |
+| Watch | FR-5.3 | BR-2.2, BR-3.1, BR-5.1 |
 | Notifications | FR-7.1, FR-7.2, FR-7.3 | BR-7.1–BR-7.3 |
 | Profile | FR-2.1–FR-2.5 | BR-2.1–BR-2.4 |
 | Messages | FR-6.1–FR-6.6 | BR-6.1–BR-6.6 |
@@ -208,7 +211,8 @@ reason recorded in the spec. The three thin wrappers above are the documented ex
 | Composer | Composer | `src/components/Composer.tsx` |
 | Interaction notes | BusyOverlay (regional loading overlay) | `src/components/BusyOverlay.tsx` |
 | Interaction notes | useBusy (busy state + re-entry guard) | `src/hooks/useBusy.ts` |
-| Explore / Watch | Explore page | `src/routes/explore.tsx` |
+| Explore | Explore page | `src/routes/explore.tsx` |
+| Watch | Watch theater + routes | `src/routes/watch.tsx`, `src/routes/watch.$postId.tsx`, `src/components/watch/` |
 | Notifications | Notifications page | `src/routes/notifications.tsx` |
 | Profile | Profile page | `src/routes/profile.\$username.tsx` |
 | Messages list | Messages list | `src/routes/messages.tsx` |
@@ -259,7 +263,7 @@ Three-column layout: **left rail / content column / right rail**. Content column
 └──────────┴──────────────────────────────────────────────┴──────────────────┘
 ```
 
-**Left rail** (`LeftRail` component): fixed `top-0 bottom-0 left-0`, `border-r`, `bg-[var(--surface)] backdrop-blur-md`, `w-64` expanded or `w-16` collapsed. The top row holds the brand chip + "Chafgram" wordmark (`Link to="/"` labelled "Chafgram home") and the panel-left collapse button right-aligned with `ml-auto`; when collapsed the whole brand link is hidden and only the expand icon remains. Nav links: Home · Search (`/search`) · Explore · Messages · Notifications · Profile, with no unread badges in the rail. Active link: `bg-[var(--brand-light)] text-[var(--brand-dark)] font-semibold`. Inactive: `text-[var(--sea-ink-soft)] hover:bg-[var(--brand-light)]/50`. Bottom: the `AccountMenu` avatar trigger (Settings / Sign out) using `me`. Collapsed controls keep `aria-label`s. `AppShell` offsets content by `pl-64` / collapsed `pl-16` at every breakpoint with `pt-6` spacing. The choice persists in `localStorage['rail-collapsed']`.
+**Left rail** (`LeftRail` component): fixed `top-0 bottom-0 left-0`, `border-r`, `bg-[var(--surface)] backdrop-blur-md`, `w-64` expanded or `w-16` collapsed. The top row holds the brand chip + "Chafgram" wordmark (`Link to="/"` labelled "Chafgram home") and the panel-left collapse button right-aligned with `ml-auto`; when collapsed the whole brand link is hidden and only the expand icon remains. Nav links: Home · Search (`/search`) · Explore · Watch (`/watch`) · Messages · Notifications · Profile, with no unread badges in the rail. Active link: `bg-[var(--brand-light)] text-[var(--brand-dark)] font-semibold`. Inactive: `text-[var(--sea-ink-soft)] hover:bg-[var(--brand-light)]/50`. Bottom: the `AccountMenu` avatar trigger (Settings / Sign out) using `me`. Collapsed controls keep `aria-label`s. `AppShell` offsets content by `pl-64` / collapsed `pl-16` at every breakpoint with `pt-6` spacing. The choice persists in `localStorage['rail-collapsed']`.
 
 **Right rail** (`RightRail` component): `w-80`, hidden below `lg` breakpoint. "Who to follow" (kicker + member list + "See all →"), "Trending" (numbered list + external arrows), "Join Chafgram Today" card (kicker + line + blue "Sign Up" pill). **Note:** private/invite-only default (BR-1.5) — copy confirmed with owner.
 
@@ -370,7 +374,7 @@ never shows an overlay; effect-driven `markRead` is excluded too. See [`design.m
 
 Traceability: FR-3.1, FR-3.2, FR-3.4, FR-3.7, FR-3.8, FR-4.1, FR-4.3, FR-5.1, FR-5.3, BR-2.4, BR-3.1–BR-3.5.
 
-### 5.2 Explore / Watch (`/explore`)
+### 5.2 Explore (`/explore`)
 
 **Components (what/where/how):**
 | Component | Where | How |
@@ -380,7 +384,31 @@ Traceability: FR-3.1, FR-3.2, FR-3.4, FR-3.7, FR-3.8, FR-4.1, FR-4.3, FR-5.1, FR
 | Content grid | Below tabs | `grid gap-4 sm:grid-cols-2 lg:grid-cols-3`; each cell `.island-shell feature-card rise-in overflow-hidden rounded-xl`, populated by the `exploreFeed` query (public PHOTO posts from followed and unfollowed members) |
 | Feature card media | Top of cell | `img h-48 w-full object-cover` with the post's first signed `mediaUrls[0]` (no placeholder gradients, no overlay); `alt` is the author's display name. Cards show no description or like count |
 
-The Suggested Topics panel was removed. Tabs remain static. Traceability: FR-3.5 (Explore public photo feed), FR-5.3, BR-3.7, BR-3.8, BR-5.1, BR-12 #2.
+The Suggested Topics panel was removed. Tabs remain static. Traceability: FR-3.5 (Explore public photo feed), BR-3.7, BR-3.8, BR-12 #2.
+
+### 5.2.1 Watch — vertical shorts feed (`/watch`, `/watch/$postId`)
+
+Full-viewport theater (FR-5.3): the screen renders **without** `AppShell`/rail — a fixed
+`inset-0` `.watch-theater` root that is always dark in both themes (`.watch-theater` scopes
+the dark token set locally, since dark tokens only apply at `:root`; design.md §14 #5).
+Top-left: back `Button` (icon); `Esc` exits (history back, else `/`).
+
+| Component | Where | How |
+|-----------|-------|-----|
+| Feed container | Full viewport | `h-full w-full snap-y snap-mandatory overflow-y-auto scroll-smooth motion-reduce:scroll-auto` over `watchFeed(first, cursor)`; one `h-[100dvh] snap-start` slide per post; `fetchMore` when the active slide is within 3 of the end (no "load more"); slides within 2 of the active one use `preload="auto"`, farther ones `preload="none"` |
+| Slide player | Centered | `h-full aspect-[9/16] max-w-full` (full-bleed on mobile), `bg-[var(--foam)]`; `video loop playsInline muted` (autoplay driven by the active effect) with the signed `mediaUrls[0]` (one BFF re-sign on error); only the active slide plays |
+| Gestures | On the player | Tap → play/pause (center flash icon); double-tap (260 ms window) → `reactToPost(LIKE)` + heart burst (`.watch-heart-burst`, disabled under `prefers-reduced-motion`); long-press ≥ 500 ms → more menu |
+| Navigation | Wheel / keys / touch | Wheel (non-passive listener on the theater root, 350 ms lock), `↑/↓/PageUp/PageDown/Home/End` on `document`, `Space` toggles play/pause; native snap handles touch swipes (`onScroll` derives the index); pull-to-refresh when dragged down at scroll top > 80 px |
+| Action rail | Right side of player | `Avatar` (→ profile) + `FollowButton` (disabled + "account suspended" `Badge` when author `status != ACTIVE`); reaction button with count → 6-type picker (LIKE LOVE HAHA WOW SAD ANGRY, optimistic `reactToPost`/`unreactToPost` + normalized cache update); comments button with count → `Sheet` (bottom on mobile, right ≥ sm) with `PostComments` + optimistic `CreateComment`; share button (copies `/watch/{postId}`, toast); more `DropdownMenu` (Save/Unsave, Copy link, Report → `Dialog` with `fileReport`); mute toggle |
+| Caption | Bottom-left | `@username` (→ profile), body via `WatchCaption` (hashtags → `/search?q=…`, mentions → `/profile/:username`), relative time; white text with shadow over a bottom gradient |
+| Position | — | Last watched post id in `sessionStorage['chafgram:watch:lastPostId']`, restored on `/watch`; `/watch/$postId` fetches pages until the post appears, else shows "not available" + link to `/watch` |
+| Live region | — | `sr-only role="status" aria-live="polite"`: "Video {n} of {m}, by {author}" on every change |
+
+**States:** loading → skeleton slides; empty → `Empty` ("No shorts yet" + upload hint);
+error → `Alert` + retry; end of feed → "You're all caught up". Only `watchFeed` rows
+appear — the backend already restricts to ready videos with `duration_ms ≤ 60000`
+(BR-5.1), non-tombstoned, visible to the viewer, and past mutual blocks (BR-2.2).
+Traceability: FR-5.3, BR-2.2, BR-3.1, BR-5.1.
 
 ### 5.3 Notifications (`/notifications`)
 
@@ -581,7 +609,7 @@ The feed shows only public posts from followed members; the viewer's own posts l
 
 Traceability: FR-3.1, FR-3.2, FR-3.4, FR-3.7, FR-3.8, FR-5.1, FR-5.3, BR-2.4, BR-3.1–BR-3.5.
 
-### 5.2 Explore / Watch (`/explore`)
+### 5.2 Explore (`/explore`)
 
 Matches reference frame 3:
 
@@ -592,7 +620,15 @@ Matches reference frame 3:
 | Content grid | Below tabs | 2 columns on mobile; public PHOTO posts from every member with signed image URLs (FR-3.5 / BR-3.7 / BR-3.8) |
 | Card | Each item | `.island-shell`, real post image only (no description or like count), hover lift |
 
-The Suggested Topics panel was removed. Tabs remain static. Traceability: FR-3.5 (Explore public photo feed), FR-5.3, BR-3.7, BR-3.8, BR-5.1, BR-12 #2.
+The Suggested Topics panel was removed. Tabs remain static. Traceability: FR-3.5 (Explore public photo feed), BR-3.7, BR-3.8, BR-12 #2.
+
+### 5.2.1 Watch — vertical shorts feed (`/watch`, `/watch/$postId`) — mobile
+
+Same theater as desktop §5.2.1 (Part II), full-bleed: the player fills the viewport
+(`aspect-[9/16] max-w-full` collapses to full width), safe-area insets respected, the
+comments `Sheet` opens from the bottom at `h-[70dvh]`, and navigation is touch-swipe
+(native snap) + pull-to-refresh at the top; wheel/keyboard apply on desktop web.
+Traceability: FR-5.3, BR-5.1.
 
 ### 5.3 Notifications (`/notifications`)
 
@@ -718,8 +754,8 @@ Part III. Tablet IA (icon rail or hidden menu) is still to be confirmed.
 2. Right rail ("Who to follow"/"Trending") ships in v1 or behind a flag — discover feed on/off default (BR-12 #2).
 3. "Join Chafgram today" card copy: private/invite-only default (BR-1.5) conflicts with public signup framing — confirm copy.
 4. Brand mark for Chafgram (the rail's white "C" disc is a placeholder; design.md §14 #2).
-5. Watch: vertical shorts vs 16:9 inline player vs both (design.md §14 #1).
-6. Dark-mode watch view: pure `--bg-base` theater or lifted surface (design.md §14 #5).
+5. ~~Watch: vertical shorts vs 16:9 inline player vs both (design.md §14 #1).~~ **Resolved 2026-12-05:** vertical shorts feed at `/watch` (full-viewport theater); long videos stay inline in the home feed (§5.2.1).
+6. ~~Dark-mode watch view: pure `--bg-base` theater or lifted surface (design.md §14 #5).~~ **Resolved 2026-12-05:** the watch theater is always dark — `.watch-theater` scopes the dark token set locally (§5.2.1).
 
 ---
 
