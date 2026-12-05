@@ -106,7 +106,8 @@
 - **Rendering strategy** — SSR for shell and public surface; client interactivity for
   feed/compose/watch/messages; route loaders for data.
 - **Styling** — Tailwind v4 (CSS-first via `@tailwindcss/vite`) + token system in
-  `styles.css` (`--sea-ink`, `--lagoon`, `--avatar-tint-*`, …); theming
+  `styles.css` (`--sea-ink`, `--lagoon`, …); avatar fallback colours are computed from
+  the username in `src/lib/avatar.ts`; theming
   (light/dark/auto) resolved pre-paint by the inline `THEME_INIT_SCRIPT`; see
   [`design.md`](../design.md). `tw-animate-css` supplies Tailwind animations.
 - **UI primitives** — shadcn/ui components in `src/components/ui/` built on

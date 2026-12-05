@@ -42,15 +42,6 @@ html[lang="ja"] {
   --hero-a: rgba(96, 165, 250, 0.3);
   --hero-b: rgba(37, 99, 235, 0.14);
 
-  /* Deterministic avatar fallback tints: a white initial needs a solid,
-     AAA/AA-contrasting colour in both light and dark themes (5.0–7.1:1). */
-  --avatar-tint-1: #1d4ed8;
-  --avatar-tint-2: #0f766e;
-  --avatar-tint-3: #b91c1c;
-  --avatar-tint-4: #6d28d9;
-  --avatar-tint-5: #b45309;
-  --avatar-tint-6: #0e7490;
-
   /* Brand blue (matches web-ui.webp reference) */
   --brand: #2563eb;
   --brand-dark: #1d4ed8;

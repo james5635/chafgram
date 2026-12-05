@@ -230,7 +230,7 @@ records their compositions.
 | Dialog / menus / tabs | `Dialog`/`DialogContent`/`DialogTitle` for the composer, lightbox and `EditProfileDialog` (profile editing, FR-2.1: full-screen below `sm`, `island-shell` on desktop); `DropdownMenu` for AccountMenu; `Tabs`/`TabsList`/`TabsTrigger` for notification filters; `Separator` for dividers |
 | BusyOverlay *(thin wrapper)* | shadcn `Spinner` on the themed `surface-strong` surface; `aria-hidden`, `absolute inset-0 z-10` over a `relative aria-busy` root, content subtree `inert`, `sr-only role="status" aria-live="polite"` sibling outside that root; driven by `useBusy` |
 | Boot skeleton *(thin wrapper)* | Route-aware `Skeleton` blocks from `location.pathname` — feed, explore grid, messages two-pane, list, profile, form, search, generic; no fake content, no spinner; shown by `BootGate` while `booted === false` |
-| Avatar | `ui/avatar` — `Avatar`/`AvatarImage`/`AvatarFallback`; one **white** initial (`--primary-foreground`) on a deterministic solid `--avatar-tint-*` (≥ 4.5:1 contrast, fixed for light/dark), sizes via `size-*` classes. `AvatarImage` stays mounted and the fallback owns the accessible name until the image loads; the URL is the viewer-bound `Member.avatarUrl` the backend signs (1h TTL) |
+| Avatar | `ui/avatar` — `Avatar`/`AvatarImage`/`AvatarFallback`; one **white** initial (`--primary-foreground`) on a pseudo-random solid colour from the username (`hsl(hue 60% 28%)` from the FNV-1a hash, full 360° hue range, ≥ 5:1 contrast at every hue in both themes), sizes via `size-*` classes. `AvatarImage` stays mounted and the fallback owns the accessible name until the image loads; the URL is the viewer-bound `Member.avatarUrl` the backend signs (1h TTL) |
 | Input / Badge / Alert / Empty | `ui/input`, `ui/input-group`, `ui/badge`, `ui/alert`, `ui/empty` with tokens (no raw hex in primitives) |
 | Search directory | `/search` shows the paginated member directory on mount (`memberDirectory`, keyset by username, "Load more" while `nextCursor`); the sticky `InputGroup` search filters the same list in place; deactivated rows are plain "Deactivated member" text, suspended rows keep identity with a `Badge` and disabled follow `Button` |
 | Follow button | `Button` variants, optimistic follow/unfollow with rollback; no overlay; `disabled` for suspended members fires nothing |
@@ -294,11 +294,12 @@ Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) 
 
 - Stroke icons, 1.5px, round caps/joins; 16–24px grid; currentColor.
 - Avatars: circular, `--line` ring; without an image, show **one white** uppercase initial
-  (`--primary-foreground`) from the display name on a solid colour derived from the
-  **username** (`--avatar-tint-1`…`--avatar-tint-6` in `styles.css`, computed in
-  `src/lib/avatar.ts`, ≥ 4.5:1 against white in both themes). Renaming yourself changes
-  the letter, not the colour. Sizes 24/32/40/56. Do not point `src` at a placeholder file
-  that does not exist — omit `src` so the initial renders.
+  (`--primary-foreground`) from the display name on a pseudo-random solid colour derived
+  from the **username** — `hsl(hue 60% 28%)` with the hue from the FNV-1a hash (computed
+  in `src/lib/avatar.ts`, not a token: the space is unbounded). The fixed
+  saturation/lightness keep ≥ 5:1 contrast at every hue in both themes; renaming
+  yourself changes the letter, not the colour. Sizes 24/32/40/56. Do not point `src` at
+  a placeholder file that does not exist — omit `src` so the initial renders.
 - Imagery (video thumbnails, post media) is always user content; the UI never fabricates
   stock photography. Placeholders are inline SVG gradients or tonal lagoon/sand fills with
   a centred glyph (`src/lib/placeholders.ts`), never remote URLs that render blank offline.

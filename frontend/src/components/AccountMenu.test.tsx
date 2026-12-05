@@ -113,6 +113,11 @@ describe('AccountMenu', () => {
     const fallback = renamed.container.querySelector('[data-slot="avatar-fallback"]') as HTMLElement
     expect(fallback.style.backgroundColor).toBe(tint)
     expect(fallback).toHaveTextContent('N')
+
+    renamed.unmount()
+    const other = render(<AccountMenu displayName="New Name" username="dara" />)
+    const otherFallback = other.container.querySelector('[data-slot="avatar-fallback"]') as HTMLElement
+    expect(otherFallback.style.backgroundColor).not.toBe(tint)
   })
 
   it('opens the menu with only Settings and Sign out', () => {
