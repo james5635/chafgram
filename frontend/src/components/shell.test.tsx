@@ -72,7 +72,7 @@ describe('LeftRail', () => {
     renderShell(<LeftRail />)
 
     expect(screen.getByRole('complementary', { name: 'Main navigation' })).toBeInTheDocument()
-    for (const label of ['Home', 'Search', 'Explore', 'Messages', 'Notifications', 'Profile']) {
+    for (const label of ['Home', 'Search', 'Explore', 'Watch', 'Messages', 'Notifications', 'Profile']) {
       expect(screen.getByText(label)).toBeInTheDocument()
     }
   })
@@ -116,7 +116,7 @@ describe('LeftRail', () => {
     expect(rail).toHaveClass('w-16')
     expect(rail).not.toHaveClass('w-64')
 
-    for (const label of ['Home', 'Search', 'Explore', 'Messages', 'Notifications', 'Profile']) {
+    for (const label of ['Home', 'Search', 'Explore', 'Watch', 'Messages', 'Notifications', 'Profile']) {
       const link = screen.getByRole('link', { name: label })
       expect(link).toBeInTheDocument()
       expect(link).not.toHaveTextContent(label)

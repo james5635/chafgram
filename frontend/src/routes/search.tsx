@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NetworkStatus } from '@apollo/client'
 import { useQuery } from '@apollo/client/react'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useSearch } from '@tanstack/react-router'
 import { Search as SearchIcon } from 'lucide-react'
 import AppShell from '@/components/AppShell'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -18,14 +18,25 @@ import { useI18n } from '../i18n'
 
 export const Route = createFileRoute('/search')({
   component: Search,
+  // Hashtag taps in the Watch caption link here with ?q=#tag.
+  validateSearch: (search: Record<string, unknown>): { q: string } => ({
+    q: typeof search.q === 'string' ? search.q : '',
+  }),
 })
 
 const PAGE_SIZE = 20
 
 export function Search() {
   const { t } = useI18n()
-  const [input, setInput] = useState('')
-  const [term, setTerm] = useState('')
+  const { q } = useSearch({ from: '/search' })
+  const [input, setInput] = useState(q)
+  const [term, setTerm] = useState(q)
+
+  // Deep links (?q=#tag from the Watch caption) drive the input too.
+  useEffect(() => {
+    setInput(q)
+    setTerm(q.trim())
+  }, [q])
 
   useEffect(() => {
     const timeout = setTimeout(() => setTerm(input.trim()), 250)

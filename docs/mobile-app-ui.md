@@ -74,7 +74,8 @@ full-screen image viewer with previous/next; video uses the platform player.
 
 ### 6.3 Explore / Watch
 Tab pills (For You · Following · Trending · Nearby) and a scrollable card list with cover
-media, title and reaction count. Watch presentation remains an open question (§17).
+media, title and reaction count. Watch is the full-screen vertical shorts feed at `/watch`
+(same theater as web, full-bleed; §17 #3 resolved 2026-12-05).
 
 ### 6.4 Notifications
 In-app activity list with actor avatar, action text, timestamp, unread dot and [Mark all
@@ -178,7 +179,7 @@ added to the FR/BR docs before implementation.
 
 1. Is a native app actually funded/scheduled, or does this remain a design proposal?
 2. Per-company builds vs a managed store app with server discovery.
-3. Watch presentation: vertical shorts, 16:9 player, or both.
+3. ~~Watch presentation: vertical shorts, 16:9 player, or both.~~ **Resolved 2026-12-05:** vertical shorts feed at `/watch`; long videos stay inline in the feed.
 4. Admin screens in v1 or later.
 5. Does `/api/v1/auth/refresh` need a native-friendly (non-cookie) contract?
 6. Push provider and BR-7.1 amendment, if ever approved.

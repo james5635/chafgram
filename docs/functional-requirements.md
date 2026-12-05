@@ -85,8 +85,9 @@ parse at write time; membership of mention scope = same workspace)*
 (MP4/WebM, ≤ 4 GB). *(proposal limits)*
 **FR-5.2 (M)** Server processes uploads asynchronously: transcode (video), thumbnail,
 dimensions, duration, blurhash → `media_assets.status: processing → ready|failed`.
-**FR-5.3 (M)** Short videos: ≤ 60 s, surface in the vertical short-video feed ("watch").
-Longer videos surface in the regular feed and a Watch area.
+**FR-5.3 (M)** Short videos: ≤ 60 s, surface in the vertical short-video feed ("watch",
+`/watch`, deep-linkable per post). Longer videos surface only in the regular feed (inline
+player); the Watch area is shorts-only (BR-5.1 predicate).
 **FR-5.4 (M)** Media is referenced from posts (`post_media`) and messages (`message_media`).
 **FR-5.5 (S)** Avatar/logo uploads reuse `media_assets` (owner = uploader; logo kind
 image).
