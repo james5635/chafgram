@@ -202,7 +202,22 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
 
           {uploadProgress && <UploadProgress label={uploadProgress.label} percentage={uploadProgress.percentage} />}
   
-          <div className="border-t border-[var(--line)] px-5 py-3 sm:px-6 flex items-center justify-between gap-3">
+          <div className="border-t border-[var(--line)] px-5 py-3 sm:px-6 flex flex-col gap-3">
+            <ToggleGroup
+              value={[visibility]}
+              onValueChange={(value) => {
+                const next = Array.isArray(value) ? value[0] : value
+                if (next === 'PUBLIC' || next === 'PRIVATE') setVisibility(next)
+              }}
+              disabled={busy || uploading}
+              aria-label={t('composer.visibility')}
+              className="flex items-center gap-2"
+            >
+              <ToggleGroupItem value="PUBLIC" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">{t('composer.public')}</ToggleGroupItem>
+              <ToggleGroupItem value="PRIVATE" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">{t('composer.private')}</ToggleGroupItem>
+            </ToggleGroup>
+
+            <div className="flex items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1 sm:gap-2">
               {CHIPS.map((chip) => {
                 const Icon = chip.icon
@@ -230,20 +245,6 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
               })}
             </div>
 
-          <ToggleGroup
-            value={[visibility]}
-            onValueChange={(value) => {
-              const next = Array.isArray(value) ? value[0] : value
-              if (next === 'PUBLIC' || next === 'PRIVATE') setVisibility(next)
-            }}
-            disabled={busy || uploading}
-            aria-label={t('composer.visibility')}
-            className="flex items-center gap-2 px-5 pb-3 sm:px-6"
-          >
-            <ToggleGroupItem value="PUBLIC" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">{t('composer.public')}</ToggleGroupItem>
-            <ToggleGroupItem value="PRIVATE" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">{t('composer.private')}</ToggleGroupItem>
-          </ToggleGroup>
-  
             <Button
               type="button"
               onClick={() => void handleSubmit()}
@@ -252,6 +253,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
             >
               {busy ? busyLabel : t('composer.post')}
             </Button>
+            </div>
           </div>
         </div>
         {busy && <BusyOverlay label={busyLabel} />}

@@ -50,7 +50,7 @@ export default function ComposerPost({ member, onSubmit }: ComposerPostProps) {
       <Dialog open={open} onOpenChange={(next) => setOpen(next)}>
         <DialogContent
           showCloseButton={false}
-          className="island-shell w-[min(92vw,36rem)] max-w-none overflow-hidden rounded-xl border-[var(--line)] bg-[var(--surface-strong)] p-0"
+          className="island-shell w-[min(92vw,36rem)] max-w-none overflow-hidden rounded-xl border-[var(--line)] bg-[var(--surface-strong)] p-0 sm:max-w-[36rem]"
         >
           <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3">
             <DialogTitle className="m-0 text-sm font-bold text-[var(--sea-ink)]">
