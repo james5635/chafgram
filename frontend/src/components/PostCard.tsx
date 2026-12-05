@@ -1,14 +1,24 @@
 import { Link } from '@tanstack/react-router'
-import { useMutation, useQuery } from '@apollo/client/react'
+import { useApolloClient, useMutation, useQuery } from '@apollo/client/react'
 import { useEffect, useRef, useState } from 'react'
-import { Heart, MessageSquare, Share2, Bookmark, MoreHorizontal } from 'lucide-react'
+import { Heart, MessageSquare, Share2, Bookmark, MoreHorizontal, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   CreateCommentDocument,
+  DeletePostDocument,
+  MeDocument,
   PostCommentsDocument,
   ReactToPostDocument,
   UnreactToPostDocument,
@@ -153,9 +163,18 @@ export default function PostCard({ post }: PostCardProps) {
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
   const [replyText, setReplyText] = useState('')
   const [collapsedReplies, setCollapsedReplies] = useState<Set<string>>(new Set())
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleted, setDeleted] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState(false)
+  const apollo = useApolloClient()
+  const { data: meData } = useQuery(MeDocument)
+  const me = meData?.me
+  const canDelete = !!me && (me.username === post.author.username || me.role === 'admin')
+  const [deletePost] = useMutation(DeletePostDocument)
   const { data: commentsData, loading: commentsLoading } = useQuery(PostCommentsDocument, {
     variables: { postId: post.id, first: 50 },
-    skip: !showComments,
+    skip: deleted || !showComments,
   })
   // Keep just-posted comments in local state as well as the cache: the cache
   // write can race the in-flight PostComments query and be overwritten by its
@@ -262,6 +281,24 @@ export default function PostCard({ post }: PostCardProps) {
     }
   }
 
+  async function confirmDelete() {
+    setDeleting(true)
+    setDeleteError(false)
+    setDeleted(true)
+    setDeleteOpen(false)
+    try {
+      await deletePost({ variables: { id: post.id } })
+      apollo.cache.evict({ id: apollo.cache.identify({ __typename: 'Post', id: post.id }) })
+      apollo.cache.gc()
+    } catch (error) {
+      setDeleted(false)
+      setDeleteError(true)
+      console.error('Failed to delete post:', error)
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   const renderComment = (comment: ThreadComment) => (
     <div className="flex gap-2">
       <Avatar size="sm" aria-label={comment.author.displayName}>
@@ -282,6 +319,14 @@ export default function PostCard({ post }: PostCardProps) {
     </div>
   )
 
+  if (deleted) {
+    return (
+      <Card className="island-shell rise-in rounded-xl p-5">
+        <p className="m-0 text-sm text-[var(--sea-ink-soft)]">{t('post.deleted')}</p>
+      </Card>
+    )
+  }
+
   return (
     <Card className="rise-in overflow-hidden border border-[var(--line)] bg-white shadow-sm" style={{ animationDelay: '80ms' }}>
       <div className="flex gap-3 p-4 sm:p-5">
@@ -298,10 +343,40 @@ export default function PostCard({ post }: PostCardProps) {
           </Link>
         </div>
 
-        <Button variant="ghost" size="icon" className="ml-auto text-[var(--sea-ink-soft)]" aria-label={t('post.moreOptions')}>
-          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-        </Button>
+        {canDelete && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="ghost" size="icon" className="ml-auto text-[var(--sea-ink-soft)]" aria-label={t('post.moreOptions')}>
+                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-start gap-2 text-destructive"
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    <Trash2 aria-hidden="true" />
+                    {t('post.delete')}
+                  </Button>
+                }
+              />
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
+
+      {deleteError && (
+        <Alert variant="destructive" className="mx-4 my-2">
+          <AlertDescription>{t('post.deleteFailed')}</AlertDescription>
+        </Alert>
+      )}
 
       {post.body && (
         <div className="px-4 sm:px-5 pt-1 sm:pt-0 pb-3">
@@ -498,7 +573,7 @@ export default function PostCard({ post }: PostCardProps) {
                     )}
 
                     {!collapsed && replies.length > 0 && (
-                      <ul className="m-0 ml-12 list-none space-y-3 border-l border-[var(--line)] p-0 pl-3">
+                      <ul data-testid={`replies-${comment.id}`} className="m-0 ml-12 list-none space-y-3 border-l border-[var(--line)] p-0 pl-3">
                         {replies.map((reply) => (
                           <li key={reply.id}>{renderComment(reply)}</li>
                         ))}
@@ -541,6 +616,23 @@ export default function PostCard({ post }: PostCardProps) {
           if (originalIndex !== undefined) void handleMediaError(originalIndex)
         }}
       />
+
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{t('post.deleteTitle')}</DialogTitle>
+            <DialogDescription>{t('post.deleteBody')}</DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setDeleteOpen(false)} disabled={deleting}>
+              {t('post.cancel')}
+            </Button>
+            <Button variant="destructive" onClick={() => void confirmDelete()} disabled={deleting}>
+              {deleting ? t('post.deleting') : t('post.delete')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   )
 }

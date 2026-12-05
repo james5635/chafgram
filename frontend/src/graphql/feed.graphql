@@ -129,3 +129,7 @@ query PostComments($postId: ID!, $first: Int = 50) {
     }
   }
 }
+
+mutation DeletePost($id: ID!) {
+  deletePost(id: $id)
+}

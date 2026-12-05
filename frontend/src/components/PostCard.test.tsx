@@ -9,6 +9,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import type { ReactNode } from 'react'
 import {
   CreateCommentDocument,
+  DeletePostDocument,
+  MeDocument,
   PostCommentsDocument,
   ReactToPostDocument,
   UnreactToPostDocument,
@@ -907,8 +909,11 @@ describe('PostCard replies', () => {
     fireEvent.change(input, { target: { value: 'Nice' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send reply' }))
 
-    const reply = await screen.findByText('Nice')
-    expect(reply.closest('ul')).toHaveClass('ml-12')
+    // Re-query after the mutation settles: the optimistic row is replaced by
+    // the server one (a new key), so the earlier element is detached.
+    const replies = await screen.findByTestId('replies-c1')
+    expect(replies).toHaveClass('ml-12')
+    expect(within(replies).getByText('Nice')).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: '1 reply' })).toBeInTheDocument()
   })
 
@@ -936,5 +941,104 @@ describe('PostCard replies', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '2 replies' }))
     expect(screen.getByText('First reply')).toBeInTheDocument()
+  })
+})
+
+describe('PostCard delete', () => {
+  function meMock(role: string, username: string) {
+    return {
+      request: { query: MeDocument },
+      result: {
+        data: {
+          me: {
+            __typename: 'Member',
+            id: '9',
+            username,
+            displayName: 'Viewer',
+            bio: null,
+            location: null,
+            link: null,
+            skills: [],
+            avatarMediaId: null,
+            avatarUrl: null,
+            role,
+            status: 'ACTIVE',
+            language: 'en',
+            followerCount: 0,
+            followingCount: 0,
+            isFollowing: false,
+            createdAt: '2024-01-01T00:00:00Z',
+          },
+        },
+      },
+    }
+  }
+
+  function renderCard(mocks: unknown[]) {
+    return render(
+      <MockedProvider mocks={mocks as never}>
+        <I18nProvider>
+          <PostCard post={post} />
+        </I18nProvider>
+      </MockedProvider>,
+    )
+  }
+
+  it('shows Delete to the author and hides the menu from other members', async () => {
+    const first = renderCard([meMock('member', 'dara')])
+    fireEvent.click(await screen.findByRole('button', { name: 'More options' }))
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toBeInTheDocument()
+    first.unmount()
+
+    renderCard([meMock('member', 'someone-else')])
+    await screen.findByText(/A beautiful day/)
+    expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument()
+  })
+
+  it('shows Delete to an admin on another member post', async () => {
+    renderCard([meMock('admin', 'moderator')])
+
+    fireEvent.click(await screen.findByRole('button', { name: 'More options' }))
+
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toBeInTheDocument()
+  })
+
+  it('requires confirmation and shows a tombstone after deleting', async () => {
+    renderCard([
+      meMock('member', 'dara'),
+      {
+        request: { query: DeletePostDocument, variables: { id: '1' } },
+        result: { data: { deletePost: true } },
+      },
+    ])
+
+    fireEvent.click(await screen.findByRole('button', { name: 'More options' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Delete post?' })
+    expect(within(dialog).getByText('This cannot be undone.')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByText('This post was deleted')).toBeInTheDocument()
+    expect(screen.queryByText(/A beautiful day/)).not.toBeInTheDocument()
+  })
+
+  it('reverts the tombstone when the delete fails', async () => {
+    renderCard([
+      meMock('member', 'dara'),
+      {
+        request: { query: DeletePostDocument, variables: { id: '1' } },
+        error: new Error('offline'),
+      },
+    ])
+
+    fireEvent.click(await screen.findByRole('button', { name: 'More options' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete post?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the post. Try again.')
+    expect(screen.queryByText('This post was deleted')).not.toBeInTheDocument()
+    expect(screen.getByText(/A beautiful day/)).toBeInTheDocument()
   })
 })
