@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from '@tanstack/react-router'
+import { useLocation } from '@tanstack/react-router'
 import { ChevronRight, LogOut, Settings } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -10,6 +10,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from './ui/dropdown-menu'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog'
+import SettingsPanel from './SettingsPanel'
 import { useBusy } from '../hooks/useBusy'
 import { clearAccessToken } from '../lib/auth-client'
 import { clearViewer } from '../lib/viewer-cache'
@@ -26,6 +28,7 @@ interface AccountMenuProps {
 export default function AccountMenu({ displayName, username, avatarUrl, collapsed = false }: AccountMenuProps) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const { busy, run } = useBusy()
   const location = useLocation()
 
@@ -48,6 +51,7 @@ export default function AccountMenu({ displayName, username, avatarUrl, collapse
   }
 
   return (
+    <>
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
         render={
@@ -84,22 +88,20 @@ export default function AccountMenu({ displayName, username, avatarUrl, collapse
       >
         <DropdownMenuItem
           render={
-            <Link
-              to="/settings"
-              aria-disabled={busy || undefined}
-              tabIndex={busy ? -1 : undefined}
-              onClick={(event) => {
-                if (busy) {
-                  event.preventDefault()
-                  return
-                }
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => {
                 setOpen(false)
+                setSettingsOpen(true)
               }}
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[var(--sea-ink)] no-underline hover:bg-[var(--brand-light)]/60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left"
             >
               <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
               {t('account.settings')}
-            </Link>
+            </Button>
           }
         />
         <DropdownMenuItem
@@ -119,5 +121,15 @@ export default function AccountMenu({ displayName, username, avatarUrl, collapse
         />
       </DropdownMenuContent>
     </DropdownMenu>
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t('settings.title')}</DialogTitle>
+            <DialogDescription className="sr-only">{t('settings.title')}</DialogDescription>
+          </DialogHeader>
+          <SettingsPanel />
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

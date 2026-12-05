@@ -11,7 +11,7 @@ const cases: Array<[string, string]> = [
   ['/profile/alice', 'skeleton-profile'],
   ['/profile/alice/followers', 'skeleton-profile'],
   ['/compose', 'skeleton-generic'],
-  ['/settings', 'skeleton-form'],
+  ['/settings', 'skeleton-generic'],
   ['/search', 'skeleton-search'],
   ['/unknown', 'skeleton-generic'],
 ]

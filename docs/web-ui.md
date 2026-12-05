@@ -95,7 +95,6 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/admin/settings` | Admin | Admin: workspace settings | Name/slug/logo/color |
 | `/admin/audit` | Admin | Admin: audit log | Filter by actor/action/target/date |
 | `/admin/reports` | Admin | Admin: reports queue | Review/action/dismiss reports |
-| `/settings` | Yes | Member settings | Theme, Language (`English`/`日本語`), notification prefs |
 
 Roles: `member`, `admin`. One workspace per deployment (BR-1.1).
 
@@ -220,7 +219,7 @@ reason recorded in the spec. The three thin wrappers above are the documented ex
 | Messages list | Messages list | `src/routes/messages.tsx` |
 | Messages thread redirect | Legacy `/messages/:conversationId` → `/messages` | `src/routes/messages.\$conversationId.tsx` |
 | Admin | Admin pages | *(not yet implemented — placeholder routes)* |
-| Member settings | Settings page | `src/routes/settings.tsx` |
+| Member settings | Settings dialog (account menu) | `src/components/SettingsPanel.tsx` |
 | Component library | Avatar | `src/components/Avatar.tsx` |
 | Component library | Theme toggle | `src/components/ThemeToggle.tsx` |
 | Component library | Utilities | `src/lib/utils.ts` |
@@ -521,7 +520,7 @@ Access: staff-only routes enforce `ROLE_ADMIN` (architecture.md §10). Auth fail
 
 Traceability: FR-1.4, FR-1.5, FR-9.1–FR-9.6, FR-10.1–FR-10.5, BR-1.4–BR-1.6, BR-2.4, BR-9.1–BR-9.5, BR-10.1–BR-10.5, BR-11.3.
 
-### 5.9 Member settings (`/settings`)
+### 5.9 Member settings (dialog)
 
 **Components (what/where/how):**
 | Component | Where | How |
@@ -703,7 +702,7 @@ from `design.md` §8, `.demo-table-shell`).
 
 Traceability: FR-1.4, FR-1.5, FR-9.1–FR-9.6, FR-10.1–FR-10.5, BR-1.4–BR-1.6, BR-2.4, BR-9.1–BR-9.5, BR-10.1–BR-10.5, BR-11.3.
 
-### 5.9 Member settings (`/settings`)
+### 5.9 Member settings (dialog)
 
 | Component | Where | How |
 |-----------|-------|-----|

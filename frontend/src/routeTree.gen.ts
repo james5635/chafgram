@@ -17,7 +17,6 @@ import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SearchRouteImport } from './routes/search'
-import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as WatchRouteImport } from './routes/watch'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as MessagesConversationIdRouteImport } from './routes/messages.$conversationId'
@@ -66,11 +65,6 @@ const RegisterRoute = RegisterRouteImport.update({
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsRoute = SettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WatchRoute = WatchRouteImport.update({
@@ -130,7 +124,6 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
-  '/settings': typeof SettingsRoute
   '/watch': typeof WatchRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/messages/$conversationId': typeof MessagesConversationIdRoute
@@ -150,7 +143,6 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
-  '/settings': typeof SettingsRoute
   '/watch': typeof WatchRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/messages/$conversationId': typeof MessagesConversationIdRoute
@@ -171,7 +163,6 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
-  '/settings': typeof SettingsRoute
   '/watch': typeof WatchRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/messages/$conversationId': typeof MessagesConversationIdRoute
@@ -193,7 +184,6 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/register'
     | '/search'
-    | '/settings'
     | '/watch'
     | '/welcome'
     | '/messages/$conversationId'
@@ -213,7 +203,6 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/register'
     | '/search'
-    | '/settings'
     | '/watch'
     | '/welcome'
     | '/messages/$conversationId'
@@ -233,7 +222,6 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/register'
     | '/search'
-    | '/settings'
     | '/watch'
     | '/welcome'
     | '/messages/$conversationId'
@@ -254,7 +242,6 @@ export interface RootRouteChildren {
   OnboardingRoute: typeof OnboardingRoute
   RegisterRoute: typeof RegisterRoute
   SearchRoute: typeof SearchRoute
-  SettingsRoute: typeof SettingsRoute
   WatchRoute: typeof WatchRouteWithChildren
   WelcomeRoute: typeof WelcomeRoute
   ProfileUsernameRoute: typeof ProfileUsernameRoute
@@ -320,13 +307,6 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings': {
-      id: '/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/watch': {
@@ -426,7 +406,6 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingRoute: OnboardingRoute,
   RegisterRoute: RegisterRoute,
   SearchRoute: SearchRoute,
-  SettingsRoute: SettingsRoute,
   WatchRoute: WatchRouteWithChildren,
   WelcomeRoute: WelcomeRoute,
   ProfileUsernameRoute: ProfileUsernameRoute,

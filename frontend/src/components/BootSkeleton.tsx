@@ -5,7 +5,7 @@ interface BootSkeletonProps {
   withRail?: boolean
 }
 
-type Shape = 'feed' | 'explore' | 'messages' | 'list' | 'profile' | 'form' | 'search' | 'generic'
+type Shape = 'feed' | 'explore' | 'messages' | 'list' | 'profile' | 'search' | 'generic'
 
 function shapeFor(pathname: string): Shape {
   if (pathname === '/') return 'feed'
@@ -13,7 +13,6 @@ function shapeFor(pathname: string): Shape {
   if (pathname.startsWith('/messages')) return 'messages'
   if (pathname.startsWith('/notifications')) return 'list'
   if (pathname.startsWith('/profile')) return 'profile'
-  if (pathname === '/settings') return 'form'
   if (pathname === '/search') return 'search'
   return 'generic'
 }
@@ -85,7 +84,6 @@ export default function BootSkeleton({ pathname, withRail = false }: BootSkeleto
             <Block className="h-48" />
           </>
         )}
-        {shape === 'form' && <Block className="h-64" />}
         {shape === 'search' && (
           <>
             <Skeleton className="h-10 rounded-full" />

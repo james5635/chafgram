@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { MockedProvider } from '@apollo/client/testing/react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { MouseEvent, ReactNode } from 'react'
 
@@ -34,6 +35,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 })
 
 vi.mock('../lib/session-server', () => ({ logoutRequest: mocks.logoutRequest }))
+vi.mock('./ThemeToggle', () => ({ default: () => <button type="button">Theme mode</button> }))
 vi.mock('../lib/auth-client', () => ({ clearAccessToken: mocks.clearAccessToken }))
 
 import AccountMenu from './AccountMenu'
@@ -49,16 +51,22 @@ function deferred<T>() {
 }
 
 function renderMenu() {
-  return render(<AccountMenu displayName="Rojame" username="rojame" />)
+  return render(
+    <MockedProvider mocks={[]}>
+      <AccountMenu displayName="Rojame" username="rojame" />
+    </MockedProvider>,
+  )
 }
 
 function renderMenuWithAvatar() {
   return render(
-    <AccountMenu
-      displayName="Rojame"
-      username="rojame"
-      avatarUrl="/api/media/42?exp=1&uid=1&sig=abc"
-    />,
+    <MockedProvider mocks={[]}>
+      <AccountMenu
+        displayName="Rojame"
+        username="rojame"
+        avatarUrl="/api/media/42?exp=1&uid=1&sig=abc"
+      />
+    </MockedProvider>,
   )
 }
 
@@ -120,6 +128,18 @@ describe('AccountMenu', () => {
     expect(otherFallback.style.backgroundColor).not.toBe(tint)
   })
 
+  it('opens the settings dialog instead of navigating', async () => {
+    renderMenu()
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Settings/ }))
+
+    expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /Settings/ })).not.toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
   it('opens the menu with only Settings and Sign out', () => {
     renderMenu()
 
@@ -127,7 +147,7 @@ describe('AccountMenu', () => {
 
     expect(screen.getByRole('button', { name: 'Account menu' })).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByLabelText('Account menu options')).toHaveAttribute('data-slot', 'dropdown-menu-content')
-    expect(screen.getByRole('menuitem', { name: /Settings/ })).toHaveAttribute('href', '/settings')
+    expect(screen.getByRole('menuitem', { name: /Settings/ })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: /Sign out/ })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /profile/i })).not.toBeInTheDocument()
   })
@@ -209,7 +229,7 @@ describe('AccountMenu', () => {
     expect(signOut).toBeDisabled()
     expect(signOut).toHaveTextContent('Signing out…')
     fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
-    expect(screen.getByRole('menuitem', { name: /Settings/ })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('menuitem', { name: /Settings/ })).toBeDisabled()
     expect(mocks.clearAccessToken).not.toHaveBeenCalled()
 
     gate.resolve({ ok: true })
