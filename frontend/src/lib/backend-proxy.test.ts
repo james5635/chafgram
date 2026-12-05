@@ -10,7 +10,7 @@ const fetchMock = vi.hoisted(() => ({ fetch: vi.fn() }))
 
 vi.mock('@tanstack/react-start/server', () => serverMocks)
 
-import { callBackend, refreshAccessToken } from './backend-proxy'
+import { backendBaseUrl, callBackend, refreshAccessToken } from './backend-proxy'
 
 const ACCESS_TOKEN_HEADER = 'x-chafgram-access-token'
 const RELOGIN_HEADER = 'x-chafgram-relogin'
@@ -61,6 +61,33 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+describe('backendBaseUrl', () => {
+  it('uses the Vite reverse proxy on the incoming origin during dev', () => {
+    delete process.env.CHAFGRAM_API_URL
+
+    expect(backendBaseUrl('localhost:3000')).toBe('http://localhost:3000/_backend')
+    expect(backendBaseUrl('127.0.0.1:3000')).toBe('http://127.0.0.1:3000/_backend')
+    expect(backendBaseUrl(null)).toBe('http://localhost:3000/_backend')
+  })
+
+  it('prefers an explicit backend URL over the dev proxy', () => {
+    process.env.CHAFGRAM_API_URL = 'http://backend:8080'
+
+    expect(backendBaseUrl('localhost:3000')).toBe('http://backend:8080')
+  })
+
+  it('uses a direct backend URL in production', () => {
+    const previous = process.env.NODE_ENV
+    delete process.env.CHAFGRAM_API_URL
+    process.env.NODE_ENV = 'production'
+    try {
+      expect(backendBaseUrl('localhost:3000')).toBe('http://localhost:8080')
+    } finally {
+      process.env.NODE_ENV = previous
+    }
+  })
 })
 
 describe('callBackend bearer + refresh retry', () => {

@@ -50,9 +50,12 @@ just dev               # backend :8080 + frontend :3000 (parallel; Ctrl-C stops 
   (integration tests do this automatically). Re-running the init is safe.
 - Optional, for video: `ffmpeg` + `ffprobe` on `PATH`. The in-app pipeline shells out
   to them; without them video uploads end in `status='failed'` (images are unaffected).
-- The frontend talks to the backend through its BFF (`src/lib/backend-proxy.ts`), which
-  reads `CHAFGRAM_API_URL` (default `http://localhost:8080`). Point it at another host by
-  exporting that variable before `just dev`.
+- The frontend talks to the backend through its BFF (`src/lib/backend-proxy.ts`). In dev,
+  with no `CHAFGRAM_API_URL`, the BFF calls its own origin at `/_backend/...`; Vite's
+  reverse proxy (`vite.config.ts`) forwards that prefix to `http://localhost:8080`, so
+  visiting `http://localhost:3000/` is enough and the backend host is declared in one
+  place. Export `CHAFGRAM_API_URL` before `just dev` to target another backend; in
+  production the BFF uses that URL (or the host's reverse proxy).
 
 ## 2.1 GraphQL codegen (frontend)
 

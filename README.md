@@ -131,7 +131,9 @@ is `backend/api/src/main/resources/db`; migrations are applied by Flyway from
 Token auth is configured with `CHAFGRAM_JWT_SECRET` (≥32 bytes, throwaway dev default —
 set a unique secret in production), `CHAFGRAM_JWT_ISSUER` / `CHAFGRAM_JWT_AUDIENCE`,
 `CHAFGRAM_ACCESS_TTL` (15m), `CHAFGRAM_REFRESH_TTL` (14d), `CHAFGRAM_COOKIE_SECURE` and
-`CHAFGRAM_MEDIA_URL_TTL` (1h); see `.env.example`. Login returns a short-lived access
+`CHAFGRAM_MEDIA_URL_TTL` (1h); see `.env.example`. The dev frontend proxies its BFF's
+backend calls through Vite (`/_backend` → `localhost:8080`); set `CHAFGRAM_API_URL` to
+override. Login returns a short-lived access
 JWT (kept in browser memory by the BFF) and sets the HttpOnly `chafgram_refresh` cookie
 (path `/`, `SameSite=Strict`, `Secure` outside dev/test). Refresh rotates the row. Any
 presented revoked refresh token is rejected; only one revoked without a replacement

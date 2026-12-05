@@ -38,8 +38,25 @@ const LOGOUT_PATH = '/api/v1/auth/logout'
 // bearer-authenticated operation and must keep the normal refresh-and-retry behavior.
 const MEDIA_PATH_PREFIX = '/api/v1/media/'
 
+const DEV_PROXY_PREFIX = '/_backend'
+
+/**
+ * Backend base URL. An explicit CHAFGRAM_API_URL always wins. In dev the BFF
+ * calls its own origin through Vite's reverse proxy, so the backend host is
+ * declared only in vite.config.ts. Production keeps the direct/host-proxied
+ * backend URL.
+ */
+export function backendBaseUrl(host?: string | null): string {
+  const explicit = process.env.CHAFGRAM_API_URL
+  if (explicit) return explicit
+  if (process.env.NODE_ENV !== 'production') {
+    return `http://${host ?? 'localhost:3000'}${DEV_PROXY_PREFIX}`
+  }
+  return 'http://localhost:8080'
+}
+
 function apiUrl(): string {
-  return process.env.CHAFGRAM_API_URL ?? 'http://localhost:8080'
+  return backendBaseUrl(getRequest().headers.get('host'))
 }
 
 function buildBody(call: BackendCall): BodyInit | undefined {
