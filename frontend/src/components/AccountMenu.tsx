@@ -12,6 +12,7 @@ import {
 } from './ui/dropdown-menu'
 import { useBusy } from '../hooks/useBusy'
 import { clearAccessToken } from '../lib/auth-client'
+import { clearViewer } from '../lib/viewer-cache'
 import { logoutRequest } from '../lib/session-server'
 
 interface AccountMenuProps {
@@ -41,6 +42,7 @@ export default function AccountMenu({ displayName, username, avatarUrl, collapse
         // local token must go and the session guard navigates to /login.
       } finally {
         clearAccessToken()
+        clearViewer()
       }
     })
   }

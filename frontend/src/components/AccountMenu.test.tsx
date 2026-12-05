@@ -78,6 +78,17 @@ describe('AccountMenu', () => {
     expect(screen.queryByRole('menuitem', { name: /Sign out/ })).not.toBeInTheDocument()
   })
 
+  it('clears the cached identity on sign-out', async () => {
+    window.localStorage.setItem('chafgram.viewer', JSON.stringify({ username: 'noface', displayName: 'No Face' }))
+    mocks.logoutRequest.mockResolvedValue({ ok: true })
+    renderMenu()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Sign out/ }))
+
+    await waitFor(() => expect(window.localStorage.getItem('chafgram.viewer')).toBeNull())
+  })
+
   it('renders the member avatar image when a signed url is available', () => {
     const { container } = renderMenuWithAvatar()
 

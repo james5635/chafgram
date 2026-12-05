@@ -2,6 +2,7 @@ import { Skeleton } from './ui/skeleton'
 
 interface BootSkeletonProps {
   pathname: string
+  withRail?: boolean
 }
 
 type Shape = 'feed' | 'explore' | 'messages' | 'list' | 'profile' | 'form' | 'search' | 'generic'
@@ -30,13 +31,13 @@ function HeaderBar() {
 }
 
 /** Content-shaped placeholder shown while the silent auth refresh is pending. */
-export default function BootSkeleton({ pathname }: BootSkeletonProps) {
+export default function BootSkeleton({ pathname, withRail = false }: BootSkeletonProps) {
   const shape = shapeFor(pathname)
 
   return (
     <div data-testid={`skeleton-${shape}`} aria-busy="true">
       <HeaderBar />
-      <div className="page-wrap space-y-6 px-4 pt-6 pb-8">
+      <div className={`page-wrap space-y-6 pt-6 pb-8 ${withRail ? 'pl-64 pr-4' : 'px-4'}`}>
         {shape === 'feed' && (
           <>
             <Block className="h-32" />
