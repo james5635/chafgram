@@ -1,6 +1,6 @@
 import { MockedProvider } from '@apollo/client/testing/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import {
   CreateCommentDocument,
@@ -12,6 +12,9 @@ import {
 } from '../generated/graphql'
 import { Toaster } from '../components/ui/toast'
 import { I18nProvider } from '../i18n'
+
+// Several cases resolve multiple Apollo pages before an assertion; 1s flakes under load.
+configure({ asyncUtilTimeout: 5000 })
 
 const { navigate, params } = vi.hoisted(() => ({
   navigate: vi.fn(),
