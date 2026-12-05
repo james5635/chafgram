@@ -88,7 +88,7 @@ type Mutation {
 
   # messaging -----------------------------------------------------------------
   sendDirectMessage(userId: ID!, body: String, mediaIds: [ID!]): Message!
-  sendMessage(conversationId: ID!, body: String, mediaIds: [ID!]): Message!
+  sendMessage(conversationId: ID!, body: String, mediaIds: [ID!], postId: ID): Message!
   createGroupConversation(title: String!, memberIds: [ID!]): Conversation!
   addGroupMember(id: ID!, userId: ID!, role: String): Conversation!
   removeGroupMember(id: ID!, userId: ID!): Conversation!

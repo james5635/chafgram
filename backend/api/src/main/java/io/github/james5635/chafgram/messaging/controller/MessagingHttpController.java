@@ -4,6 +4,7 @@ import io.github.james5635.chafgram.common.ApiException;
 import io.github.james5635.chafgram.identity.service.MemberAccess;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.messaging.dto.MessageDto;
+import io.github.james5635.chafgram.messaging.dto.MessageViews;
 import io.github.james5635.chafgram.media.dto.MediaAssetDto;
 import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
 import io.github.james5635.chafgram.messaging.repository.MessageMediaRepository;
@@ -33,15 +34,13 @@ public class MessagingHttpController {
 
 	private final MessagingService messaging;
 	private final MemberAccess access;
-	private final MediaAssetRepository mediaAssets;
-	private final MessageMediaRepository messageMedia;
+	private final MessageViews messageViews;
 
 	public MessagingHttpController(MessagingService messaging, MemberAccess access,
-			MediaAssetRepository mediaAssets, MessageMediaRepository messageMedia) {
+			MessageViews messageViews) {
 		this.messaging = messaging;
 		this.access = access;
-		this.mediaAssets = mediaAssets;
-		this.messageMedia = messageMedia;
+		this.messageViews = messageViews;
 	}
 
 	@PostMapping(value = "/api/v1/messages", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -69,10 +68,10 @@ public class MessagingHttpController {
 
 		if (userId != null) {
 			var msg = messaging.send(actor, userId, body, mediaIds);
-			return ResponseEntity.ok(toDto(msg));
+			return ResponseEntity.ok(messageViews.toDto(msg, access.currentMember(currentUsername())));
 		} else if (conversationId != null) {
-			var msg = messaging.sendToConversation(actor, conversationId, body, mediaIds);
-			return ResponseEntity.ok(toDto(msg));
+			var msg = messaging.sendToConversation(actor, conversationId, body, mediaIds, null);
+			return ResponseEntity.ok(messageViews.toDto(msg, access.currentMember(currentUsername())));
 		} else {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Either userId or conversationId is required");
 		}
@@ -82,17 +81,5 @@ public class MessagingHttpController {
 		return SecurityContextHolder.getContext().getAuthentication().getName();
 	}
 
-	private MessageDto toDto(Message m) {
-		Long senderId = m.getSenderId() == null ? -1L : m.getSenderId();
-		List<MediaAssetDto> media = messageMedia.findByMessageId(m.getId()).stream()
-				.map(mm -> mediaAssets.findById(mm.getMediaId()).orElse(null))
-				.filter(Objects::nonNull)
-				.map(ma -> new MediaAssetDto(ma.getId(), ma.getKind().name().toLowerCase(), ma.getStatus().name().toLowerCase(),
-						ma.getOwnerUserId(), ma.getMimeType(), ma.getWidth(), ma.getHeight(),
-						ma.getDurationMs(), ma.getBlurhash(), ma.getThumbnailKey() != null,
-						ma.getSizeBytes() == null ? null : ma.getSizeBytes().toString(),
-						ma.getCreatedAt()))
-				.collect(Collectors.toList());
-		return new MessageDto(m.getId(), m.getConversationId(), senderId, m.getType().name().toLowerCase(), m.getBody(), media, m.getCreatedAt());
-	}
+
 }

@@ -15,6 +15,27 @@ query Messages($conversationId: ID!, $first: Int = 50, $cursor: String) {
     type
     body
     createdAt
+    sharedPost {
+      id
+      type
+      visibility
+      body
+      editedAt
+      createdAt
+      commentCount
+      reactionCount
+      myReaction
+      isSaved
+      mediaIds
+      mediaUrls
+      author {
+        id
+        username
+        displayName
+        avatarMediaId
+        avatarUrl
+      }
+    }
     media {
       id
       kind
@@ -23,13 +44,35 @@ query Messages($conversationId: ID!, $first: Int = 50, $cursor: String) {
   }
 }
 
-mutation SendMessage($conversationId: ID!, $body: String, $mediaIds: [ID!]) {
-  sendMessage(conversationId: $conversationId, body: $body, mediaIds: $mediaIds) {
+mutation SendMessage($conversationId: ID!, $body: String, $mediaIds: [ID!], $postId: ID) {
+  sendMessage(conversationId: $conversationId, body: $body, mediaIds: $mediaIds, postId: $postId) {
     id
     conversationId
     senderId
+    type
     body
     createdAt
+    sharedPost {
+      id
+      type
+      visibility
+      body
+      editedAt
+      createdAt
+      commentCount
+      reactionCount
+      myReaction
+      isSaved
+      mediaIds
+      mediaUrls
+      author {
+        id
+        username
+        displayName
+        avatarMediaId
+        avatarUrl
+      }
+    }
   }
 }
 

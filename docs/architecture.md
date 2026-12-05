@@ -172,7 +172,7 @@ io.github.james5635.chafgram
 │                    user_blocks, search (FULLTEXT)  ← implemented
 ├── media            media_assets lifecycle, upload endpoints, transcode orchestration,
 │                    storage abstraction (local disk | S3-compatible)  ← implemented
-├── messaging        conversations, conversation_members, messages, realtime transport  ← implemented
+├── messaging        conversations, conversation_members, messages (post shares), realtime transport  ← implemented
 ├── notifications    emit/consume, unread badges, (no push in v1)  ← implemented
 ├── moderation       reports workflow, audit_log, content tombstones  ← implemented
 ├── mail             account mail only: logging fallback (default) or SMTP  ← implemented

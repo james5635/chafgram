@@ -341,8 +341,8 @@ public class DevFixtureSeeder implements ApplicationRunner {
         messaging.send(maya, admin.getId(), "Here's the whiteboard.", List.of(whiteboard.getId()));
 
         var group = messaging.createGroup(admin, "Launch crew", List.of(maya.getId(), tao.getId()));
-        messaging.sendToConversation(admin, group.getId(), "Kickoff notes are in the shared drive.", List.of());
-        messaging.sendToConversation(tao, group.getId(), "Thanks! I'll take the demo.", List.of());
+        messaging.sendToConversation(admin, group.getId(), "Kickoff notes are in the shared drive.", List.of(), null);
+        messaging.sendToConversation(tao, group.getId(), "Thanks! I'll take the demo.", List.of(), null);
     }
 
     private void notificationsAndModeration(User admin, User maya, User lena) {

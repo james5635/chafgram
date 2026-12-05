@@ -20,6 +20,7 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as WatchRouteImport } from './routes/watch'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as MessagesConversationIdRouteImport } from './routes/messages.$conversationId'
+import { Route as PostPostIdRouteImport } from './routes/post.$postId'
 import { Route as ProfileUsernameRouteImport } from './routes/profile.$username'
 import { Route as WatchPostIdRouteImport } from './routes/watch.$postId'
 import { Route as ApiMediaIdRouteImport } from './routes/api/media/$id'
@@ -82,6 +83,11 @@ const MessagesConversationIdRoute = MessagesConversationIdRouteImport.update({
   path: '/$conversationId',
   getParentRoute: () => MessagesRoute,
 } as any)
+const PostPostIdRoute = PostPostIdRouteImport.update({
+  id: '/post/$postId',
+  path: '/post/$postId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileUsernameRoute = ProfileUsernameRouteImport.update({
   id: '/profile/$username',
   path: '/profile/$username',
@@ -127,6 +133,7 @@ export interface FileRoutesByFullPath {
   '/watch': typeof WatchRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/messages/$conversationId': typeof MessagesConversationIdRoute
+  '/post/$postId': typeof PostPostIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
   '/watch/$postId': typeof WatchPostIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
@@ -146,6 +153,7 @@ export interface FileRoutesByTo {
   '/watch': typeof WatchRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/messages/$conversationId': typeof MessagesConversationIdRoute
+  '/post/$postId': typeof PostPostIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
   '/watch/$postId': typeof WatchPostIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/watch': typeof WatchRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/messages/$conversationId': typeof MessagesConversationIdRoute
+  '/post/$postId': typeof PostPostIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
   '/watch/$postId': typeof WatchPostIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
@@ -187,6 +196,7 @@ export interface FileRouteTypes {
     | '/watch'
     | '/welcome'
     | '/messages/$conversationId'
+    | '/post/$postId'
     | '/profile/$username'
     | '/watch/$postId'
     | '/api/media/$id'
@@ -206,6 +216,7 @@ export interface FileRouteTypes {
     | '/watch'
     | '/welcome'
     | '/messages/$conversationId'
+    | '/post/$postId'
     | '/profile/$username'
     | '/watch/$postId'
     | '/api/media/$id'
@@ -225,6 +236,7 @@ export interface FileRouteTypes {
     | '/watch'
     | '/welcome'
     | '/messages/$conversationId'
+    | '/post/$postId'
     | '/profile/$username'
     | '/watch/$postId'
     | '/api/media/$id'
@@ -244,6 +256,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   WatchRoute: typeof WatchRouteWithChildren
   WelcomeRoute: typeof WelcomeRoute
+  PostPostIdRoute: typeof PostPostIdRoute
   ProfileUsernameRoute: typeof ProfileUsernameRoute
   ApiMediaIdRoute: typeof ApiMediaIdRoute
   ApiMediaUploadRoute: typeof ApiMediaUploadRoute
@@ -330,6 +343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MessagesConversationIdRouteImport
       parentRoute: typeof MessagesRoute
     }
+    '/post/$postId': {
+      id: '/post/$postId'
+      path: '/post/$postId'
+      fullPath: '/post/$postId'
+      preLoaderRoute: typeof PostPostIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile/$username': {
       id: '/profile/$username'
       path: '/profile/$username'
@@ -408,6 +428,7 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   WatchRoute: WatchRouteWithChildren,
   WelcomeRoute: WelcomeRoute,
+  PostPostIdRoute: PostPostIdRoute,
   ProfileUsernameRoute: ProfileUsernameRoute,
   ApiMediaIdRoute: ApiMediaIdRoute,
   ApiMediaUploadRoute: ApiMediaUploadRoute,

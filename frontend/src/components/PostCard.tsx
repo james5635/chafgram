@@ -26,6 +26,7 @@ import {
 import type { PostCommentsQuery, ReactToPostMutation } from '@/generated/graphql'
 import { refreshMediaUrl } from '@/lib/media-server'
 import ImageLightbox from './ImageLightbox'
+import SharePostSheet from './SharePostSheet'
 import { formatCreatedAt } from '../lib/post-mappers'
 import { useI18n } from '../i18n'
 
@@ -163,6 +164,7 @@ export default function PostCard({ post }: PostCardProps) {
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
   const [replyText, setReplyText] = useState('')
   const [collapsedReplies, setCollapsedReplies] = useState<Set<string>>(new Set())
+  const [shareOpen, setShareOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleted, setDeleted] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -491,6 +493,7 @@ export default function PostCard({ post }: PostCardProps) {
             size="sm"
             className="gap-1.5 text-sm font-medium text-[var(--sea-ink-soft)] transition hover:text-[var(--brand-dark)]"
             aria-label={t('post.share')}
+            onClick={() => setShareOpen(true)}
           >
             <Share2 className="h-4 w-4" aria-hidden="true" />
             Share
@@ -616,6 +619,8 @@ export default function PostCard({ post }: PostCardProps) {
           if (originalIndex !== undefined) void handleMediaError(originalIndex)
         }}
       />
+
+      <SharePostSheet postId={post.id} open={shareOpen} onOpenChange={setShareOpen} />
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent className="sm:max-w-sm">

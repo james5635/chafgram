@@ -15,6 +15,7 @@ import io.github.james5635.chafgram.notifications.NotificationEntityType;
 import io.github.james5635.chafgram.notifications.service.NotificationService;
 import io.github.james5635.chafgram.notifications.NotificationType;
 import io.github.james5635.chafgram.social.service.BlockService;
+import io.github.james5635.chafgram.social.service.PostService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,7 @@ public class MessagingService {
 	private final MessageMediaRepository messageMedia;
 	private final UserRepository users;
 	private final BlockService blocks;
+	private final PostService posts;
 	private final NotificationService notifications;
 	private final MediaValidation mediaValidation;
 	private final MediaAssetRepository mediaAssets;
@@ -82,7 +84,7 @@ public class MessagingService {
 
 	public MessagingService(ConversationRepository conversations, ConversationMemberRepository members,
 			MessageRepository messages, MessageMediaRepository messageMedia, UserRepository users,
-			BlockService blocks, NotificationService notifications, MediaValidation mediaValidation,
+			BlockService blocks, PostService posts, NotificationService notifications, MediaValidation mediaValidation,
 			MediaAssetRepository mediaAssets, MediaStorage mediaStorage, MediaService media,
 			PlatformTransactionManager transactionManager) {
 		this.tx = new TransactionTemplate(transactionManager);
@@ -92,6 +94,7 @@ public class MessagingService {
 		this.messageMedia = messageMedia;
 		this.users = users;
 		this.blocks = blocks;
+		this.posts = posts;
 		this.notifications = notifications;
 		this.mediaValidation = mediaValidation;
 		this.mediaAssets = mediaAssets;
@@ -163,16 +166,16 @@ public class MessagingService {
 						.findDirectBetween(actor.getId(), target.getId(), PageRequest.of(0, 1))
 						.stream().findFirst()
 						.orElseGet(() -> createDirect(actor, target));
-				return persist(actor, conversation, body, mediaIds);
+				return persist(actor, conversation, body, mediaIds, null);
 			});
 		}
 	}
 
 	@Transactional
-	public Message sendToConversation(User actor, Long conversationId, String body, List<Long> mediaIds) {
+	public Message sendToConversation(User actor, Long conversationId, String body, List<Long> mediaIds, Long postId) {
 		Conversation conversation = findAccessible(actor, conversationId);
 		requireWriteable(actor);
-		return persist(actor, conversation, body, mediaIds);
+		return persist(actor, conversation, body, mediaIds, postId);
 	}
 
 	@Transactional
@@ -310,10 +313,15 @@ public class MessagingService {
 		members.save(member);
 	}
 
-	private Message persist(User actor, Conversation conversation, String body, List<Long> mediaIds) {
+	private Message persist(User actor, Conversation conversation, String body, List<Long> mediaIds, Long postId) {
 		// Validate and attach media if provided
 		List<MediaAsset> media = List.of();
-		if (mediaIds != null && !mediaIds.isEmpty()) {
+		if (postId != null) {
+			// Sharing requires that the sender can view the post; the DM card is
+			// resolved per viewer later, so recipients may still see it degrade.
+			posts.get(postId, actor);
+		}
+		else if (mediaIds != null && !mediaIds.isEmpty()) {
 			if (mediaIds.size() > 10) {
 				throw new ApiException(HttpStatus.BAD_REQUEST, "At most 10 media items can be attached");
 			}
@@ -341,7 +349,11 @@ public class MessagingService {
 		message.setBody(body == null || body.isBlank() ? null : body.trim());
 
 		// Determine message type based on media
-		if (!media.isEmpty()) {
+		if (postId != null) {
+			message.setType(MessageType.POST);
+			message.setPostId(postId);
+		}
+		else if (!media.isEmpty()) {
 			boolean hasVideo = media.stream().anyMatch(m -> m.getKind() == MediaKind.VIDEO);
 			boolean hasImage = media.stream().anyMatch(m -> m.getKind() == MediaKind.IMAGE);
 			if (hasVideo) {

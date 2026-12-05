@@ -1042,3 +1042,17 @@ describe('PostCard delete', () => {
     expect(screen.getByText(/A beautiful day/)).toBeInTheDocument()
   })
 })
+
+describe('PostCard share', () => {
+  it('opens the share sheet from the Share action', async () => {
+    renderPostCard(
+      <I18nProvider>
+        <PostCard post={post} />
+      </I18nProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Share post' })).toBeInTheDocument()
+  })
+})

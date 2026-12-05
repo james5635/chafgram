@@ -38,6 +38,9 @@ public class Message {
 	@Column(columnDefinition = "TEXT")
 	private String body;
 
+	@Column(name = "post_id")
+	private Long postId;
+
 	@Column(name = "edited_at")
 	private Instant editedAt;
 

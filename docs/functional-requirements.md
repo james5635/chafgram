@@ -54,9 +54,12 @@ chip) shows the real image with the initials as fallback.
 **FR-3.1 (M)** Members create posts: text notes, photo posts (1..N images), video posts
 (1 video). Body optional for media-only posts. Each post has a visibility chosen at
 creation: public (every workspace member) or private (author only), default public.
+A post can be shared: its canonical link (`/post/{id}`) can be copied, or the post
+forwarded into a direct message as a preview card that links back to it.
 **FR-3.2 (M)** Posts can be edited; `updated_at` records the edit; `edited` marker shown.
 **FR-3.3 (M)** Authors delete own posts; `admin` deletes any post; deletion is
-a tombstone (`deleted_at`), not a row drop.
+a tombstone (`deleted_at`), not a row drop. The post menu offers Delete (author or
+admin only) behind a confirmation, and the post leaves feeds and counts.
 **FR-3.4 (M)** Home feed = reverse-chronological following-feed of **public** posts from
 members you follow, with cursor pagination. The viewer's own posts and private posts are
 not shown.
@@ -73,6 +76,8 @@ excluding tombstones, blocked authors and other members' private posts.
 ## 4. Comments
 
 **FR-4.1 (M)** Members comment on posts; replies to comments allowed at 1 level of depth.
+Replies render indented under their parent with a reply-count toggle, and the parent
+author is notified.
 **FR-4.2 (M)** Comment authors edit own comments (`edited_at` shown); authors and
 `admin` can delete (tombstone).
 **FR-4.3 (M)** Comments list per post with cursor pagination, oldest-first.
