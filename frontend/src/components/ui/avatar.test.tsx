@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { avatarTint } from '../../lib/avatar'
 import { Avatar } from './avatar'
 import { AvatarFallback } from './avatar'
 
@@ -15,6 +16,26 @@ describe('AvatarFallback', () => {
     expect(fallback).toBeInTheDocument()
     expect(fallback.style.backgroundColor).toMatch(/^var\(--avatar-tint-[1-6]\)$/)
     expect(fallback.style.color).toBe('var(--primary-foreground)')
+  })
+
+  it('takes the tint from the seed and the initial from the name', () => {
+    const { rerender } = render(
+      <Avatar aria-label="Renamed User">
+        <AvatarFallback name="Renamed User" seed="noface" />
+      </Avatar>,
+    )
+
+    const fallback = screen.getByText('R')
+    const seededTint = fallback.style.backgroundColor
+    expect(seededTint).toBe(avatarTint('noface'))
+
+    rerender(
+      <Avatar aria-label="Different Name">
+        <AvatarFallback name="Different Name" seed="noface" />
+      </Avatar>,
+    )
+    expect(screen.getByText('D').style.backgroundColor).toBe(seededTint)
+    expect(screen.getByText('D').style.color).toBe('var(--primary-foreground)')
   })
 
   it('keeps explicit children when no name is provided', () => {

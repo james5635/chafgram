@@ -126,7 +126,10 @@ export function Notifications() {
                 {notification.actor?.avatarUrl && (
                   <AvatarImage src={notification.actor.avatarUrl} alt={notification.actor.displayName} />
                 )}
-                <AvatarFallback name={notification.actor?.displayName ?? t('notifications.unknownMember')} />
+                <AvatarFallback
+                  name={notification.actor?.displayName ?? t('notifications.unknownMember')}
+                  seed={notification.actor?.username}
+                />
               </Avatar>
               <div className="flex-1 min-w-0">
                 <p className="m-0 text-sm leading-6 text-[var(--sea-ink)]">

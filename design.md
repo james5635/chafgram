@@ -294,10 +294,11 @@ Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) 
 
 - Stroke icons, 1.5px, round caps/joins; 16–24px grid; currentColor.
 - Avatars: circular, `--line` ring; without an image, show **one white** uppercase initial
-  (`--primary-foreground`) on a solid colour derived from the name (`--avatar-tint-1`…
-  `--avatar-tint-6` in `styles.css`, computed in `src/lib/avatar.ts`, ≥ 4.5:1 against white
-  in both themes). Sizes 24/32/40/56. Do not point `src` at a placeholder file that does
-  not exist — omit `src` so the initial renders.
+  (`--primary-foreground`) from the display name on a solid colour derived from the
+  **username** (`--avatar-tint-1`…`--avatar-tint-6` in `styles.css`, computed in
+  `src/lib/avatar.ts`, ≥ 4.5:1 against white in both themes). Renaming yourself changes
+  the letter, not the colour. Sizes 24/32/40/56. Do not point `src` at a placeholder file
+  that does not exist — omit `src` so the initial renders.
 - Imagery (video thumbnails, post media) is always user content; the UI never fabricates
   stock photography. Placeholders are inline SVG gradients or tonal lagoon/sand fills with
   a centred glyph (`src/lib/placeholders.ts`), never remote URLs that render blank offline.

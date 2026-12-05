@@ -80,7 +80,7 @@ export default function FollowList({ kind }: FollowListProps) {
                 >
                   <Avatar className="h-10 w-10" aria-label={member.displayName}>
                     {member.avatarUrl && <AvatarImage src={member.avatarUrl} alt={member.displayName} />}
-                    <AvatarFallback name={member.displayName} />
+                    <AvatarFallback name={member.displayName} seed={member.username} />
                   </Avatar>
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-[var(--sea-ink)]">{member.displayName}</span>

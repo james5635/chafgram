@@ -40,7 +40,7 @@ export default function ComposerPost({ member, onSubmit }: ComposerPostProps) {
       >
         <Avatar className="h-8 w-8" aria-label={member.name}>
           {member.avatar && <AvatarImage src={member.avatar} alt={member.name} />}
-          <AvatarFallback name={member.name} />
+          <AvatarFallback name={member.name} seed={member.username} />
         </Avatar>
         <span className="flex-1 truncate text-base text-[var(--sea-ink-soft)]">
           {t('composer.prompt')}

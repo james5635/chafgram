@@ -14,12 +14,12 @@ describe('avatarInitial', () => {
 })
 
 describe('avatarTint', () => {
-  it('is stable for the same name, ignoring case and surrounding space', () => {
-    expect(avatarTint('Dara Chan')).toBe(avatarTint('dara chan'))
-    expect(avatarTint('Dara Chan')).toBe(avatarTint('  Dara Chan  '))
+  it('is stable for the same username, ignoring case and surrounding space', () => {
+    expect(avatarTint('dara')).toBe(avatarTint('DARA'))
+    expect(avatarTint('dara')).toBe(avatarTint('  dara  '))
   })
 
-  it('maps to one of the declared avatar tint tokens', () => {
-    expect(avatarTint('Rojame')).toMatch(/^var\(--avatar-tint-[1-6]\)$/)
+  it('maps a username to one of the declared avatar tint tokens', () => {
+    expect(avatarTint('rojame')).toMatch(/^var\(--avatar-tint-[1-6]\)$/)
   })
 })

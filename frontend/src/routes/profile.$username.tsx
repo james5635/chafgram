@@ -125,7 +125,7 @@ export function Profile() {
                 aria-label={memberName}
               >
                 {member?.avatarUrl && <AvatarImage src={member.avatarUrl} alt={memberName} />}
-                <AvatarFallback name={memberName} />
+                <AvatarFallback name={memberName} seed={member?.username} />
               </Avatar>
             </div>
 
@@ -241,6 +241,7 @@ export function Profile() {
             open={editOpen}
             onOpenChange={setEditOpen}
             initial={{
+              username: member.username,
               displayName: member.displayName,
               bio: member.bio ?? '',
               location: member.location ?? '',

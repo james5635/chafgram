@@ -238,7 +238,7 @@ export default function PostCard({ post }: PostCardProps) {
           <Link to="/profile/$username" params={{ username: post.author.username }} className="flex items-center gap-3">
             <Avatar className="h-8 w-8" aria-label={post.author.name}>
               {post.author.avatar && <AvatarImage src={post.author.avatar} alt={post.author.name} />}
-              <AvatarFallback name={post.author.name} />
+              <AvatarFallback name={post.author.name} seed={post.author.username} />
             </Avatar>
             <div className="flex flex-col leading-none">
               <span className="text-sm font-semibold text-[var(--sea-ink)] block">{post.author.name}</span>
@@ -392,7 +392,7 @@ export default function PostCard({ post }: PostCardProps) {
                     {comment.author.avatarUrl && (
                       <AvatarImage src={comment.author.avatarUrl} alt={comment.author.displayName} />
                     )}
-                    <AvatarFallback name={comment.author.displayName} />
+                    <AvatarFallback name={comment.author.displayName} seed={comment.author.username} />
                   </Avatar>
                   <div className="min-w-0">
                     <p className="m-0 text-xs font-semibold text-[var(--sea-ink)]">

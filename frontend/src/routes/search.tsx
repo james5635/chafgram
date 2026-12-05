@@ -138,7 +138,7 @@ export function Search() {
                   >
                     <Avatar className="h-10 w-10" aria-label={person.displayName}>
                       {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt={person.displayName} />}
-                      <AvatarFallback name={person.displayName} />
+                      <AvatarFallback name={person.displayName} seed={person.username} />
                     </Avatar>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold text-[var(--sea-ink)]">{person.displayName}</span>

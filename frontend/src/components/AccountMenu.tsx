@@ -60,7 +60,7 @@ export default function AccountMenu({ displayName, username, avatarUrl, collapse
           >
             <Avatar className="h-8 w-8" aria-label={displayName}>
               {avatarUrl && <AvatarImage src={avatarUrl} alt={displayName} />}
-              <AvatarFallback name={displayName} />
+              <AvatarFallback name={displayName} seed={username} />
             </Avatar>
             {!collapsed && (
               <>

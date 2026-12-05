@@ -45,14 +45,17 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
 function AvatarFallback({
   className,
   name,
+  seed,
   children,
   style,
   ...props
-}: AvatarPrimitive.Fallback.Props & { name?: string }) {
+}: AvatarPrimitive.Fallback.Props & { name?: string; seed?: string }) {
   // With a name, fallbacks always show one initial on a stable, name-based tint.
   const content = name === undefined ? children : avatarInitial(name)
   const tintStyle = name === undefined ? style : {
-    backgroundColor: avatarTint(name),
+    // A stable identifier (the username) keeps the colour when the display
+    // name changes; surfaces without one fall back to the name.
+    backgroundColor: avatarTint(seed ?? name),
     color: "var(--primary-foreground)",
     ...style,
   }

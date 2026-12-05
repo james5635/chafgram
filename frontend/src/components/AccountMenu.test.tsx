@@ -104,6 +104,17 @@ describe('AccountMenu', () => {
     expect(container.querySelector('[data-slot="avatar-fallback"]')).toHaveTextContent('R')
   })
 
+  it('keeps the same tint when the display name changes but the username does not', () => {
+    const { container, unmount } = render(<AccountMenu displayName="Old Name" username="noface" />)
+    const tint = (container.querySelector('[data-slot="avatar-fallback"]') as HTMLElement).style.backgroundColor
+    unmount()
+
+    const renamed = render(<AccountMenu displayName="New Name" username="noface" />)
+    const fallback = renamed.container.querySelector('[data-slot="avatar-fallback"]') as HTMLElement
+    expect(fallback.style.backgroundColor).toBe(tint)
+    expect(fallback).toHaveTextContent('N')
+  })
+
   it('opens the menu with only Settings and Sign out', () => {
     renderMenu()
 

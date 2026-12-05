@@ -7,11 +7,11 @@ export function avatarInitial(name: string): string {
 }
 
 /**
- * Stable tint for a name: the same name always gets the same colour, and
- * names with different casings/spacing are treated alike.
+ * Stable tint for a username (or any identifier): the same value always
+ * gets the same colour, ignoring casing and surrounding space.
  */
-export function avatarTint(name: string): string {
-  const key = name.trim().toLowerCase()
+export function avatarTint(seed: string): string {
+  const key = seed.trim().toLowerCase()
   let hash = 0
   for (let i = 0; i < key.length; i += 1) {
     hash = (hash * 31 + key.charCodeAt(i)) >>> 0

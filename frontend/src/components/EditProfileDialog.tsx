@@ -17,6 +17,7 @@ import { UpdateProfileDocument } from '../generated/graphql'
 import { uploadMedia } from '../lib/media-upload-client'
 
 export interface EditProfileInitial {
+  username?: string
   displayName: string
   bio: string
   location: string
@@ -168,7 +169,7 @@ export default function EditProfileDialog({
               <div className="flex items-center gap-4">
                 <Avatar className="h-20 w-20" aria-label={displayName || t('profile.changePhoto')}>
                   {avatarSrc && <AvatarImage src={avatarSrc} alt="" />}
-                  <AvatarFallback name={displayName || 'Member'} />
+                  <AvatarFallback name={displayName || 'Member'} seed={initial.username} />
                 </Avatar>
                 <div className="flex flex-col gap-1">
                   <Button type="button" variant="outline" size="sm" disabled={busy}
