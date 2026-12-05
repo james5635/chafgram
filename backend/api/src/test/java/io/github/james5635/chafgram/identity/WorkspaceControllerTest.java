@@ -9,6 +9,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -40,7 +41,6 @@ class WorkspaceControllerTest extends AbstractIntegrationTest {
 	void cleanAndBootstrap() {
 		users.deleteAll();
 		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password1!");
-		workspaceService.update("alice", new UpdateWorkspaceRequest(null, null, null, "invite_only", null));
 	}
 
 	@Test
@@ -48,10 +48,19 @@ class WorkspaceControllerTest extends AbstractIntegrationTest {
 		mockMvc.perform(post("/graphql")
 						.with(csrf())
 						.contentType("application/json")
-						.content("{\"query\":\"{ workspace { name signupMode } }\"}"))
+						.content("{\"query\":\"{ workspace { name } }\"}"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.data.workspace.name", is("Chafgram")))
-				.andExpect(jsonPath("$.data.workspace.signupMode", is("invite_only")));
+				.andExpect(jsonPath("$.data.workspace.name", is("Chafgram")));
+	}
+
+	@Test
+	void workspaceNoLongerExposesASignupMode() throws Exception {
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ workspace { signupMode } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.errors[0].message", containsString("signupMode")));
 	}
 
 	@Test

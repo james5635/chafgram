@@ -11,10 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Locale;
 import io.github.james5635.chafgram.identity.repository.WorkspaceSettingsRepository;
 import io.github.james5635.chafgram.identity.utils.Validation;
-import io.github.james5635.chafgram.identity.SignupMode;
 import io.github.james5635.chafgram.identity.WorkspaceSettings;
 
 /**
@@ -57,9 +55,6 @@ public class WorkspaceService {
 		if (request.primaryColor() != null) {
 			workspace.setPrimaryColor(Validation.optionalColor(request.primaryColor()));
 		}
-		if (request.signupMode() != null) {
-			workspace.setSignupMode(parseSignupMode(request.signupMode()));
-		}
 		if (request.logoMediaId() != null) {
 			MediaAsset logo = mediaValidation.validateAttachable(
 					access.currentMember(actorUsername), List.of(request.logoMediaId()), 1, MediaKind.IMAGE)
@@ -77,22 +72,11 @@ public class WorkspaceService {
 						"workspace_settings singleton (id=1) is missing"));
 	}
 
-	private SignupMode parseSignupMode(String raw) {
-		try {
-			return SignupMode.valueOf(raw.trim().toUpperCase(Locale.ROOT).replace('-', '_'));
-		}
-		catch (IllegalArgumentException e) {
-			throw new ApiException(HttpStatus.BAD_REQUEST,
-					"signupMode must be one of: invite_only, open");
-		}
-	}
-
 	static WorkspaceResponse toResponse(WorkspaceSettings workspace) {
 		return new WorkspaceResponse(
 				workspace.getName(),
 				workspace.getSlug(),
 				workspace.getPrimaryColor(),
-				workspace.getSignupMode().name().toLowerCase(),
 				workspace.getLogoMediaId());
 	}
 }

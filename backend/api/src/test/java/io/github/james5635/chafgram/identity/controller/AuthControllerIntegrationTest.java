@@ -74,7 +74,6 @@ class AuthControllerIntegrationTest extends AbstractIntegrationTest {
 	void clean() {
 		jdbc.update("DELETE FROM refresh_tokens");
 		wipeSocial();
-		jdbc.update("UPDATE workspace_settings SET signup_mode = 'invite_only' WHERE id = 1");
 	}
 
 	@Test
@@ -210,8 +209,6 @@ class AuthControllerIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void registerIssuesTokenPairAndRefreshCookie() throws Exception {
 		User alice = memberService.bootstrap("alice", "Alice", "alice@example.com", PASSWORD);
-		workspaceService.update(alice.getUsername(),
-				new UpdateWorkspaceRequest(null, null, null, "open", null));
 
 		MvcResult result = mockMvc.perform(post("/api/v1/register")
 						.with(csrf())

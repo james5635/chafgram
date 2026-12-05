@@ -366,7 +366,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		MediaAsset logo = imageAsset(alice, MediaStatus.READY);
 
-		workspaceService.update("alice", new UpdateWorkspaceRequest(null, null, null, null, logo.getId()));
+		workspaceService.update("alice", new UpdateWorkspaceRequest(null, null, null, logo.getId()));
 
 		assertThat(settings.findById(WorkspaceSettings.SINGLETON_ID).orElseThrow().getLogoMediaId())
 				.isEqualTo(logo.getId());

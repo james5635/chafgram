@@ -1,7 +1,6 @@
 package io.github.james5635.chafgram.identity;
 
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -9,7 +8,6 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
-import io.github.james5635.chafgram.identity.utils.SignupModeConverter;
 
 /**
  * Singleton workspace configuration (id is always 1 — enforced at the DB level
@@ -36,10 +34,6 @@ public class WorkspaceSettings {
 
 	@Column(name = "primary_color", length = 7)
 	private String primaryColor;
-
-	@Convert(converter = SignupModeConverter.class)
-	@Column(name = "signup_mode", nullable = false, length = 11)
-	private SignupMode signupMode = SignupMode.INVITE_ONLY;
 
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
@@ -83,14 +77,6 @@ public class WorkspaceSettings {
 
 	public void setPrimaryColor(String primaryColor) {
 		this.primaryColor = primaryColor;
-	}
-
-	public SignupMode getSignupMode() {
-		return signupMode;
-	}
-
-	public void setSignupMode(SignupMode signupMode) {
-		this.signupMode = signupMode;
 	}
 
 	public Instant getCreatedAt() {
