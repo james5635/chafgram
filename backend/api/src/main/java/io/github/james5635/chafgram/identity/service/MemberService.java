@@ -12,9 +12,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import io.github.james5635.chafgram.identity.UserSkill;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
+import io.github.james5635.chafgram.identity.repository.UserSkillRepository;
 import io.github.james5635.chafgram.identity.repository.WorkspaceSettingsRepository;
 import io.github.james5635.chafgram.identity.utils.Validation;
 import io.github.james5635.chafgram.identity.Role;
@@ -38,15 +41,18 @@ public class MemberService {
 	private final WorkspaceSettingsRepository settings;
 	private final MediaValidation mediaValidation;
 	private final Views views;
+	private final UserSkillRepository userSkills;
 
 	public MemberService(UserRepository users, MemberAccess access, PasswordEncoder passwordEncoder,
-			WorkspaceSettingsRepository settings, MediaValidation mediaValidation, Views views) {
+			WorkspaceSettingsRepository settings, MediaValidation mediaValidation, Views views,
+			UserSkillRepository userSkills) {
 		this.users = users;
 		this.access = access;
 		this.passwordEncoder = passwordEncoder;
 		this.settings = settings;
 		this.mediaValidation = mediaValidation;
 		this.views = views;
+		this.userSkills = userSkills;
 	}
 
 	@Transactional(readOnly = true)
@@ -109,16 +115,39 @@ public class MemberService {
 	}
 
 	@Transactional
-	public MemberDto updateProfile(String username, String displayName, String bio, Long avatarMediaId) {
+	public MemberDto updateProfile(String username, String displayName, String bio, Long avatarMediaId,
+			String location, String link, List<String> skills) {
 		User actor = access.requireWriteable(username);
 		if (displayName != null) {
 			actor.setDisplayName(Validation.requireDisplayName(displayName));
 		}
 		if (bio != null) {
-			if (bio.length() > 160) {
-				throw new ApiException(HttpStatus.BAD_REQUEST, "Bio is limited to 160 characters");
+			String trimmed = bio.trim();
+			if (trimmed.length() > 160) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "Bio is limited to 160 characters", ErrorCode.VALIDATION_FAILED);
 			}
-			actor.setBio(bio);
+			actor.setBio(trimmed.isEmpty() ? null : trimmed);
+		}
+		String normalizedLocation = Validation.normalizeLocation(location);
+		if (normalizedLocation != null) {
+			actor.setLocation(normalizedLocation.isEmpty() ? null : normalizedLocation);
+		}
+		String normalizedLink = Validation.normalizeLink(link);
+		if (normalizedLink != null) {
+			actor.setLink(normalizedLink.isEmpty() ? null : normalizedLink);
+		}
+		List<String> normalizedSkills = Validation.normalizeSkills(skills);
+		if (normalizedSkills != null) {
+			userSkills.deleteAllForUser(actor.getId());
+			List<UserSkill> rows = new ArrayList<>();
+			for (int i = 0; i < normalizedSkills.size(); i++) {
+				UserSkill row = new UserSkill();
+				row.setUserId(actor.getId());
+				row.setPosition(i);
+				row.setSkill(normalizedSkills.get(i));
+				rows.add(row);
+			}
+			userSkills.saveAll(rows);
 		}
 		if (avatarMediaId != null) {
 			actor.setAvatarMediaId(mediaValidation

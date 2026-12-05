@@ -3,6 +3,9 @@ import { HeadContent, Scripts, createRootRoute, useLocation } from '@tanstack/re
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import BootSkeleton from '../components/BootSkeleton'
+import LeftRail from '../components/LeftRail'
+import { useHydrated } from '../hooks/useHydrated'
+import { Toaster } from '../components/ui/toast'
 import { I18nProvider } from '../i18n'
 
 import appCss from '../styles.css?url'
@@ -59,11 +62,12 @@ export function BootGate({
   pathname: string
 }) {
   if (isPublic || booted) return <>{children}</>
-  return <BootSkeleton pathname={pathname} />
+  return <BootSkeleton pathname={pathname} withRail={!isPublic} />
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   const location = useLocation()
+  const hydrated = useHydrated()
   const isPublic = isPublicPath(location.pathname)
   // SSR always renders the public shell: no authenticated data is fetched on
   // the server. Route content is revealed only after the client-side silent
@@ -79,6 +83,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <body className="font-sans antialiased [overflow-wrap:anywhere] selection:bg-[rgba(79,184,178,0.24)]">
         <AppProviders>
           <I18nProvider>
+            <Toaster />
+            {/* Keep the rail (and the avatar initial from the local identity
+                cache) visible while the silent refresh runs — the boot skeleton
+                must not replace it with a solid-colour block. */}
+            {!isPublic && !booted && hydrated && <LeftRail booted={false} />}
             <BootGate isPublic={isPublic} booted={booted} pathname={location.pathname}>
               {children}
             </BootGate>

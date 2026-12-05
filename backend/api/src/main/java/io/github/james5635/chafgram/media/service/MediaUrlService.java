@@ -28,6 +28,9 @@ public class MediaUrlService {
 
 	private static final String URL_PREFIX = "/api/media/";
 
+	/** Matches the bytes route's `Cache-Control: private, max-age=300`. */
+	private static final long CACHE_BUCKET_SECONDS = 300;
+
 	private final byte[] secret;
 
 	@Value("${chafgram.media.url-ttl:${CHAFGRAM_MEDIA_URL_TTL:1h}}")
@@ -49,8 +52,15 @@ public class MediaUrlService {
 		if (mediaId == null || viewerId == null) {
 			throw invalid();
 		}
-		Instant expiresAt = Instant.now().plus(ttl);
-		long exp = expiresAt.getEpochSecond();
+		// Round the expiry out to a cache bucket: the same media + viewer then
+		// gets the identical URL (and signature) during that window, so the
+		// browser serves <img>/<video> from cache on a refresh instead of
+		// flashing the avatar's initials while the bytes reload. Expiry is
+		// never earlier than the configured TTL, at most one bucket later.
+		long ttlSeconds = Math.max(1, ttl.toSeconds());
+		long exp = Math.ceilDiv(Instant.now().getEpochSecond() + ttlSeconds,
+				CACHE_BUCKET_SECONDS) * CACHE_BUCKET_SECONDS;
+		Instant expiresAt = Instant.ofEpochSecond(exp);
 		String sig = signature(mediaId, exp, viewerId);
 		return new SignedUrl(URL_PREFIX + mediaId + "?exp=" + exp
 				+ "&uid=" + viewerId + "&sig=" + sig, expiresAt);

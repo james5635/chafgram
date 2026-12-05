@@ -106,7 +106,8 @@
 - **Rendering strategy** — SSR for shell and public surface; client interactivity for
   feed/compose/watch/messages; route loaders for data.
 - **Styling** — Tailwind v4 (CSS-first via `@tailwindcss/vite`) + token system in
-  `styles.css` (`--sea-ink`, `--lagoon`, `--avatar-tint-*`, …); theming
+  `styles.css` (`--sea-ink`, `--lagoon`, …); avatar fallback colours are computed from
+  the username in `src/lib/avatar.ts`; theming
   (light/dark/auto) resolved pre-paint by the inline `THEME_INIT_SCRIPT`; see
   [`design.md`](../design.md). `tw-animate-css` supplies Tailwind animations.
 - **UI primitives** — shadcn/ui components in `src/components/ui/` built on
@@ -196,7 +197,8 @@ io.github.james5635.chafgram
 - `POST /api/v1/register` — self-serve signup (only when `signup_mode=open`); issues a token pair
 - `POST /api/v1/invites/accept` — invite claim; creates account + token pair
 - `POST /api/v1/media` — multipart media upload (image/video)
-- `GET /api/v1/media/{id}/signed-url` — bearer-protected; issues a 1-hour signed bytes URL
+- `GET /api/v1/media/{id}/signed-url` — bearer-protected; issues a signed bytes URL valid for
+  at least an hour, rounded out to a 5-minute cache bucket (stable URL across refreshes)
 - `POST /api/v1/messages` — multipart message send (image attachments inline)
 - `GET /api/v1/media/{id}/bytes` — authorized byte streaming; also accepts signed `exp`/`uid`/`sig` query params without a bearer
 - `GET /actuator/health` — public liveness/readiness probe (status only, no details)

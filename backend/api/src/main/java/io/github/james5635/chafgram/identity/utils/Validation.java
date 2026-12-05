@@ -4,7 +4,11 @@ import io.github.james5635.chafgram.common.ApiException;
 import io.github.james5635.chafgram.common.utils.ErrorCode;
 import org.springframework.http.HttpStatus;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 import io.github.james5635.chafgram.identity.Role;
 
@@ -15,6 +19,7 @@ public final class Validation {
 	static final Pattern SLUG = Pattern.compile("^[a-z0-9][a-z0-9-]{1,78}[a-z0-9]$");
 	static final Pattern PRIMARY_COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
 	private static final int MIN_PASSWORD_LENGTH = 12;
+	private static final Pattern HTTP_URL = Pattern.compile("^https?://\\S+$", Pattern.CASE_INSENSITIVE);
 
 	private Validation() {
 	}
@@ -79,6 +84,73 @@ public final class Validation {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Primary color must be a hex color like #4fb8b2", ErrorCode.VALIDATION_FAILED);
 		}
 		return color;
+	}
+
+	/**
+	 * Normalizes an optional free-text location. Null means "not provided",
+	 * a blank string clears the stored value, otherwise it must fit the column.
+	 */
+	public static String normalizeLocation(String location) {
+		if (location == null) {
+			return null;
+		}
+		String trimmed = location.trim();
+		if (trimmed.length() > 100) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Location is limited to 100 characters", ErrorCode.VALIDATION_FAILED);
+		}
+		return trimmed;
+	}
+
+	/**
+	 * Normalizes an optional profile link. Null keeps the current value, blank
+	 * clears it, otherwise it must be an http(s) URL of at most 2048 characters.
+	 */
+	public static String normalizeLink(String link) {
+		if (link == null) {
+			return null;
+		}
+		String trimmed = link.trim();
+		if (trimmed.isEmpty()) {
+			return "";
+		}
+		if (trimmed.length() > 2048 || !HTTP_URL.matcher(trimmed).matches()) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Link must be an http(s) URL of at most 2048 characters",
+					ErrorCode.VALIDATION_FAILED);
+		}
+		return trimmed;
+	}
+
+	/**
+	 * Normalizes a skill list: trims, drops blanks, de-duplicates case-insensitively
+	 * (keeping the first occurrence), enforces ≤ 30 chars per skill and ≤ 20 skills.
+	 * Returns null when the argument itself is null (meaning "leave unchanged").
+	 */
+	public static List<String> normalizeSkills(List<String> skills) {
+		if (skills == null) {
+			return null;
+		}
+		List<String> out = new ArrayList<>();
+		Set<String> seen = new HashSet<>();
+		for (String raw : skills) {
+			if (raw == null) {
+				continue;
+			}
+			String trimmed = raw.trim();
+			if (trimmed.isEmpty()) {
+				continue;
+			}
+			if (trimmed.length() > 30) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "Each skill is limited to 30 characters", ErrorCode.VALIDATION_FAILED);
+			}
+			if (!seen.add(trimmed.toLowerCase(Locale.ROOT))) {
+				continue;
+			}
+			out.add(trimmed);
+			if (out.size() > 20) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "You can add at most 20 skills", ErrorCode.VALIDATION_FAILED);
+			}
+		}
+		return out;
 	}
 
 	public static Role parseRole(String raw) {

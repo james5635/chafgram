@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useApolloClient } from '@apollo/client/react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Card } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -6,14 +7,16 @@ import { useQuery } from '@apollo/client/react'
 import { createFileRoute, Link, useParams } from '@tanstack/react-router'
 import { MapPin, Calendar, Settings, Link as LinkIcon, Code2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import AppShell from '@/components/AppShell'
+import EditProfileDialog from '@/components/EditProfileDialog'
 import PostCard from '@/components/PostCard'
 import FollowButton from '@/components/FollowButton'
 import { profileCoverPlaceholder } from '@/lib/placeholders'
 import { toPostCardData } from '@/lib/post-mappers'
 import { MemberDocument, MeDocument, MemberPostsDocument } from '@/generated/graphql'
+import type { MemberQuery } from '../generated/graphql'
 import { useI18n } from '../i18n'
 
 export const Route = createFileRoute('/profile/$username')({
@@ -22,34 +25,56 @@ export const Route = createFileRoute('/profile/$username')({
 
 const COVER = profileCoverPlaceholder()
 
-function ProfilePanels() {
-  const { t } = useI18n()
+function ProfilePanels({ member }: { member?: NonNullable<MemberQuery['member']> }) {
+  const { t, language } = useI18n()
+  const joined = member?.createdAt
+    ? new Intl.DateTimeFormat(language === 'ja' ? 'ja-JP' : 'en', { month: 'long', year: 'numeric' }).format(
+        new Date(member.createdAt),
+      )
+    : null
+  const skills = member?.skills ?? []
   return (
     <aside className="hidden w-72 flex-shrink-0 space-y-4 py-6 pr-4 xl:block" aria-label={t('profile.details')}>
       <Card className="rounded-xl p-5">
         <h3 className="m-0 mb-4 text-base font-bold text-[var(--sea-ink)]">{t('profile.about')}</h3>
         <ul className="m-0 space-y-3 p-0 list-none">
-          <li className="flex items-center gap-2.5 text-sm text-[var(--sea-ink-soft)]">
-            <MapPin className="h-4 w-4" aria-hidden="true" /> {t('profile.location')}
-          </li>
-          <li className="flex items-center gap-2.5 text-sm text-[var(--sea-ink-soft)]">
-            <LinkIcon className="h-4 w-4" aria-hidden="true" /> <span className="text-[var(--brand-dark)]">github.com/james5635</span>
-          </li>
-          <li className="flex items-center gap-2.5 text-sm text-[var(--sea-ink-soft)]">
-            <Calendar className="h-4 w-4" aria-hidden="true" /> {t('profile.joined')}
-          </li>
+          {member?.location && (
+            <li className="flex items-center gap-2.5 text-sm text-[var(--sea-ink-soft)]">
+              <MapPin className="h-4 w-4" aria-hidden="true" /> {member.location}
+            </li>
+          )}
+          {member?.link && (
+            <li className="flex items-center gap-2.5 text-sm">
+              <LinkIcon className="h-4 w-4 text-[var(--sea-ink-soft)]" aria-hidden="true" />
+              <a
+                href={member.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="break-all text-[var(--brand-dark)] no-underline hover:underline"
+              >
+                {member.link}
+              </a>
+            </li>
+          )}
+          {joined && (
+            <li className="flex items-center gap-2.5 text-sm text-[var(--sea-ink-soft)]">
+              <Calendar className="h-4 w-4" aria-hidden="true" /> {t('profile.joinedLabel')} {joined}
+            </li>
+          )}
         </ul>
       </Card>
-      <Card className="rounded-xl p-5">
-        <h3 className="m-0 mb-4 flex items-center gap-2 text-base font-bold text-[var(--sea-ink)]">
-          <Code2 className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" /> {t('profile.skills')}
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          {['Python', 'TypeScript', 'Java', 'React'].map((skill) => (
-            <Badge key={skill} variant="secondary">{skill}</Badge>
-          ))}
-        </div>
-      </Card>
+      {skills.length > 0 && (
+        <Card className="rounded-xl p-5">
+          <h3 className="m-0 mb-4 flex items-center gap-2 text-base font-bold text-[var(--sea-ink)]">
+            <Code2 className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" /> {t('profile.skills')}
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {skills.map((skill) => (
+              <Badge key={skill} variant="secondary">{skill}</Badge>
+            ))}
+          </div>
+        </Card>
+      )}
     </aside>
   )
 }
@@ -58,6 +83,8 @@ export function Profile() {
   const { t, te, language } = useI18n()
   const params = useParams({ from: '/profile/$username' })
   const username = params.username
+  const apollo = useApolloClient()
+  const [editOpen, setEditOpen] = useState(false)
   const { data, loading, error } = useQuery(MemberDocument, {
     variables: { username },
     skip: !username || username === 'me',
@@ -81,8 +108,10 @@ export function Profile() {
   // is not an empty result.
   const postsPending = !member?.username || postsLoading
 
+  const memberName = member?.displayName ?? username ?? t('profile.member')
+
   return (
-    <AppShell rightRail={<ProfilePanels />}>
+    <AppShell rightRail={<ProfilePanels member={member ?? undefined} />}>
       <div className="page-wrap px-4 pb-8 pt-6">
         <Card className="rise-in overflow-hidden rounded-xl">
           <div className="relative h-28 sm:h-32">
@@ -93,9 +122,10 @@ export function Profile() {
             <div className="-mt-8 mb-1 inline-block rounded-full border-4 border-white bg-white shadow-md">
               <Avatar
                 className="h-14 w-14"
-                aria-label={member?.displayName ?? username ?? t('profile.member')}
+                aria-label={memberName}
               >
-                <AvatarFallback name={member?.displayName ?? username ?? t('profile.member')} />
+                {member?.avatarUrl && <AvatarImage src={member.avatarUrl} alt={memberName} />}
+                <AvatarFallback name={memberName} seed={member?.username} />
               </Avatar>
             </div>
 
@@ -129,8 +159,11 @@ export function Profile() {
               </div>
               <div className="flex flex-shrink-0 items-start gap-2">
                 {isSelf ? (
-                  <Button className="rounded-full bg-[var(--brand)] border border-[var(--brand)] px-4 py-2 text-sm font-semibold !text-white shadow-lg shadow-[var(--brand)]/30 transition hover:bg-[var(--brand-dark)]" asChild>
-                    <span>{t('profile.editProfile')}</span>
+                  <Button
+                    className="rounded-full bg-[var(--brand)] border border-[var(--brand)] px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-[var(--brand)]/30 transition hover:bg-[var(--brand-dark)]"
+                    onClick={() => setEditOpen(true)}
+                  >
+                    {t('profile.editProfile')}
                   </Button>
                 ) : member ? (
                   <FollowButton
@@ -203,6 +236,30 @@ export function Profile() {
             )}
           </div>
         </section>
+        {isSelf && member && (
+          <EditProfileDialog
+            open={editOpen}
+            onOpenChange={setEditOpen}
+            initial={{
+              username: member.username,
+              displayName: member.displayName,
+              bio: member.bio ?? '',
+              location: member.location ?? '',
+              link: member.link ?? '',
+              skills: member.skills ?? [],
+              avatarMediaId: member.avatarMediaId ?? null,
+              avatarUrl: member.avatarUrl ?? null,
+              createdAt: member.createdAt,
+            }}
+            onSaved={(saved) => {
+              const merged = { ...member, ...saved }
+              if (username !== 'me') {
+                apollo.writeQuery({ query: MemberDocument, variables: { username }, data: { member: merged } })
+              }
+              apollo.writeQuery({ query: MeDocument, data: { me: merged } })
+            }}
+          />
+        )}
       </div>
     </AppShell>
   )

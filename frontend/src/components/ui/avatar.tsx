@@ -29,6 +29,10 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
+      // Keep the <img> mounted: Base UI otherwise unmounts it until the bytes
+      // load, so a failed or slow avatar never reaches the browser's loader.
+      // The fallback stays visible until the image reports "loaded".
+      keepMounted
       className={cn(
         "aspect-square size-full rounded-full object-cover",
         className
@@ -41,15 +45,18 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
 function AvatarFallback({
   className,
   name,
+  seed,
   children,
   style,
   ...props
-}: AvatarPrimitive.Fallback.Props & { name?: string }) {
+}: AvatarPrimitive.Fallback.Props & { name?: string; seed?: string }) {
   // With a name, fallbacks always show one initial on a stable, name-based tint.
   const content = name === undefined ? children : avatarInitial(name)
   const tintStyle = name === undefined ? style : {
-    backgroundColor: avatarTint(name),
-    color: "var(--sea-ink)",
+    // A stable identifier (the username) keeps the colour when the display
+    // name changes; surfaces without one fall back to the name.
+    backgroundColor: avatarTint(seed ?? name),
+    color: "var(--primary-foreground)",
     ...style,
   }
 

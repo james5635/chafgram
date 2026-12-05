@@ -4,12 +4,17 @@ query Me {
     username
     displayName
     bio
+    location
+    link
+    skills
     avatarMediaId
+    avatarUrl
     role
     status
   language
     followerCount
     followingCount
     isFollowing
+    createdAt
   }
 }

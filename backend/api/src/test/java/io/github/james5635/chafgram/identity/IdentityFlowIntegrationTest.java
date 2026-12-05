@@ -348,7 +348,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 		User alice = memberService.bootstrap(
 				"alice", "Alice", "alice@example.com", "a-very-strong-password");
 
-		MemberDto updated = memberService.updateProfile(alice.getUsername(), "Alice B", "hello bio", null);
+		MemberDto updated = memberService.updateProfile(alice.getUsername(), "Alice B", "hello bio", null, null, null, null);
 
 		assertThat(updated.displayName()).isEqualTo("Alice B");
 		assertThat(updated.bio()).isEqualTo("hello bio");
@@ -361,7 +361,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 				"alice", "Alice", "alice@example.com", "a-very-strong-password");
 
 		String bio = "x".repeat(161);
-		assertThatThrownBy(() -> memberService.updateProfile(alice.getUsername(), null, bio, null))
+		assertThatThrownBy(() -> memberService.updateProfile(alice.getUsername(), null, bio, null, null, null, null))
 				.isInstanceOf(ApiException.class)
 				.satisfies(e -> assertThat(((ApiException) e).getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
 	}
@@ -372,7 +372,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 				"alice", "Alice", "alice@example.com", "a-very-strong-password");
 		MediaAsset avatar = imageAsset(alice, MediaStatus.READY);
 
-		MemberDto updated = memberService.updateProfile(alice.getUsername(), null, null, avatar.getId());
+		MemberDto updated = memberService.updateProfile(alice.getUsername(), null, null, avatar.getId(), null, null, null);
 
 		assertThat(updated.avatarMediaId()).isEqualTo(avatar.getId());
 	}
@@ -385,7 +385,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 		video.setKind(MediaKind.VIDEO);
 		mediaAssets.save(video);
 
-		assertThatThrownBy(() -> memberService.updateProfile(alice.getUsername(), null, null, video.getId()))
+		assertThatThrownBy(() -> memberService.updateProfile(alice.getUsername(), null, null, video.getId(), null, null, null))
 				.isInstanceOf(ApiException.class)
 				.satisfies(e -> assertThat(((ApiException) e).getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
 	}
@@ -399,7 +399,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 				invite.token(), "bob", "Bob", "bob@example.com", "bob-strong-password");
 		MediaAsset bobsImage = imageAsset(bob, MediaStatus.READY);
 
-		assertThatThrownBy(() -> memberService.updateProfile(alice.getUsername(), null, null, bobsImage.getId()))
+		assertThatThrownBy(() -> memberService.updateProfile(alice.getUsername(), null, null, bobsImage.getId(), null, null, null))
 				.isInstanceOf(ApiException.class)
 				.satisfies(e -> assertThat(((ApiException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
 	}

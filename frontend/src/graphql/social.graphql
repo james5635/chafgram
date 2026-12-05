@@ -13,6 +13,7 @@ query Followers($username: String!, $first: Int = 50) {
     displayName
     bio
     avatarMediaId
+    avatarUrl
     followerCount
     followingCount
     isFollowing
@@ -26,6 +27,7 @@ query Following($username: String!, $first: Int = 50) {
     displayName
     bio
     avatarMediaId
+    avatarUrl
     followerCount
     followingCount
     isFollowing

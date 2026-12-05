@@ -73,7 +73,7 @@ type Mutation {
 
   # workspace & members ------------------------------------------------------
   updateWorkspace(name: String, slug: String, primaryColor: String, signupMode: String, logoMediaId: ID): Workspace!
-  updateProfile(displayName: String, bio: String, avatarMediaId: ID): Member!
+  updateProfile(displayName: String, bio: String, avatarMediaId: ID, location: String, link: String, skills: [String!]): Member!
   setLanguage(language: String!): Member!
   setMemberRole(id: ID!, role: String!): MemberDetail!
   suspendMember(id: ID!): MemberDetail!

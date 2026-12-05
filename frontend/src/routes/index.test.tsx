@@ -49,6 +49,7 @@ const MEMBER = {
   displayName: 'Rojame',
   bio: null,
   avatarMediaId: null,
+  avatarUrl: null,
   role: 'MEMBER',
   status: 'ACTIVE',
   followerCount: 1,
@@ -125,6 +126,18 @@ beforeEach(() => {
 })
 
 describe('Home', () => {
+  it('uses the cached identity for the composer avatar while me is pending', async () => {
+    window.localStorage.setItem('chafgram.viewer', JSON.stringify({ username: 'noface', displayName: 'No Face' }))
+    render(
+      <MockedProvider mocks={[FEED_MOCK]}>
+        <Home />
+      </MockedProvider>,
+    )
+
+    const composer = await screen.findByRole('button', { name: /No Face/ })
+    expect(composer.querySelector('[data-slot="avatar-fallback"]')).toHaveTextContent('N')
+  })
+
   it('shows the prompt card instead of an inline composer, and renders the feed', async () => {
     renderHome()
 

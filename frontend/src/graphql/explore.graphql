@@ -10,6 +10,7 @@ query ExploreFeed($first: Int = 20, $cursor: String) {
         username
         displayName
         avatarMediaId
+        avatarUrl
       }
     }
     nextCursor

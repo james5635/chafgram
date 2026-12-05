@@ -5,6 +5,7 @@ query SearchMembers($query: String!, $first: Int = 20) {
     displayName
     bio
     avatarMediaId
+    avatarUrl
     isFollowing
   }
 }
@@ -17,6 +18,7 @@ query MemberDirectory($query: String, $first: Int = 20, $cursor: String) {
       displayName
       bio
       avatarMediaId
+      avatarUrl
       role
       status
       isFollowing

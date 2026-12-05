@@ -5,6 +5,7 @@ import io.github.james5635.chafgram.media.service.MediaUrlService;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.UserStatus;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
+import io.github.james5635.chafgram.identity.repository.UserSkillRepository;
 import io.github.james5635.chafgram.social.Post;
 import io.github.james5635.chafgram.social.PostMedia;
 import io.github.james5635.chafgram.social.PostType;
@@ -45,6 +46,8 @@ class ViewsTest {
     private PostMediaRepository postMedia;
     @Mock
     private MediaUrlService mediaUrls;
+    @Mock
+    private UserSkillRepository userSkills;
 
     @InjectMocks
     private Views views;
@@ -59,6 +62,7 @@ class ViewsTest {
         when(post.getBody()).thenReturn("Team offsite");
         when(post.getCreatedAt()).thenReturn(Instant.parse("2026-11-21T10:00:00Z"));
         when(users.findById(1L)).thenReturn(Optional.of(author));
+        when(userSkills.findByUserIdOrderByPositionAsc(1L)).thenReturn(List.of());
         when(reactions.myPostReaction(author, 10L)).thenReturn(Optional.empty());
         when(posts.isSaved(author.getId(), 10L)).thenReturn(false);
 

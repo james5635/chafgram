@@ -136,7 +136,7 @@ export default function Composer({ member, onSubmit, bare = false }: ComposerPro
           <div className="flex items-center gap-3 px-5 py-4 sm:px-6 sm:py-5">
             <Avatar className="h-8 w-8" aria-label={member.name}>
               {member.avatar && <AvatarImage src={member.avatar} alt={member.name} />}
-              <AvatarFallback name={member.name} />
+              <AvatarFallback name={member.name} seed={member.username} />
             </Avatar>
             <Textarea
               value={body}

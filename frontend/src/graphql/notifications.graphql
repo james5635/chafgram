@@ -11,6 +11,7 @@ query MyNotifications($first: Int = 30) {
       username
       displayName
       avatarMediaId
+      avatarUrl
     }
   }
 }

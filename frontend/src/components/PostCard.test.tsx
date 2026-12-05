@@ -529,7 +529,35 @@ const author = {
   username: 'dara',
   displayName: 'Dara',
   avatarMediaId: null,
+  avatarUrl: null,
 }
+
+describe('PostCard avatar', () => {
+  it('renders the author image when the author has a signed avatar url', () => {
+    const { container } = renderPostCard(
+      <I18nProvider>
+        <PostCard
+          post={{ ...post, author: { ...post.author, avatar: '/api/media/42?exp=1&uid=1&sig=abc' } }}
+        />
+      </I18nProvider>,
+    )
+
+    const image = container.querySelector('img[src="/api/media/42?exp=1&uid=1&sig=abc"]')
+    expect(image).not.toBeNull()
+    expect(image).toHaveAttribute('alt', 'Dara')
+  })
+
+  it('falls back to the initials when the author has no avatar url', () => {
+    const { container } = renderPostCard(
+      <I18nProvider>
+        <PostCard post={post} />
+      </I18nProvider>,
+    )
+
+    expect(container.querySelector('img[alt="Dara"]')).toBeNull()
+    expect(container.querySelector('[data-slot="avatar-fallback"]')).toHaveTextContent('D')
+  })
+})
 
 describe('PostCard engagement', () => {
   it('unlikes a post when the liked button is clicked again', async () => {
@@ -699,6 +727,7 @@ describe('PostCard optimistic actions', () => {
             username: 'me',
             displayName: 'You',
             avatarMediaId: null,
+            avatarUrl: null,
           },
           reactionCount: 0,
           myReaction: null,

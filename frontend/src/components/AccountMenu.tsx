@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronRight, LogOut, Settings } from 'lucide-react'
 import { useI18n } from '../i18n'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -12,16 +12,18 @@ import {
 } from './ui/dropdown-menu'
 import { useBusy } from '../hooks/useBusy'
 import { clearAccessToken } from '../lib/auth-client'
+import { clearViewer } from '../lib/viewer-cache'
 import { logoutRequest } from '../lib/session-server'
 
 interface AccountMenuProps {
   displayName: string
   username: string
+  avatarUrl?: string | null
   collapsed?: boolean
 }
 
 /** The signed-in member's chip and its shadcn DropdownMenu (Settings / Sign out). */
-export default function AccountMenu({ displayName, username, collapsed = false }: AccountMenuProps) {
+export default function AccountMenu({ displayName, username, avatarUrl, collapsed = false }: AccountMenuProps) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const { busy, run } = useBusy()
@@ -40,6 +42,7 @@ export default function AccountMenu({ displayName, username, collapsed = false }
         // local token must go and the session guard navigates to /login.
       } finally {
         clearAccessToken()
+        clearViewer()
       }
     })
   }
@@ -56,7 +59,8 @@ export default function AccountMenu({ displayName, username, collapsed = false }
             className={`flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left no-underline ${collapsed ? 'justify-center' : ''}`}
           >
             <Avatar className="h-8 w-8" aria-label={displayName}>
-              <AvatarFallback name={displayName} />
+              {avatarUrl && <AvatarImage src={avatarUrl} alt={displayName} />}
+              <AvatarFallback name={displayName} seed={username} />
             </Avatar>
             {!collapsed && (
               <>

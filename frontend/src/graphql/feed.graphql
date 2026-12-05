@@ -18,6 +18,7 @@ query FollowingFeed($first: Int = 20, $cursor: String) {
         username
         displayName
         avatarMediaId
+        avatarUrl
       }
     }
     nextCursor
@@ -43,6 +44,7 @@ query MemberPosts($username: String!, $first: Int = 20) {
       username
       displayName
       avatarMediaId
+      avatarUrl
     }
   }
 }
@@ -61,6 +63,7 @@ query DiscoverFeed($first: Int = 20, $cursor: String) {
         username
         displayName
         avatarMediaId
+        avatarUrl
       }
     }
     nextCursor
@@ -104,6 +107,7 @@ mutation CreateComment($postId: ID!, $parentId: ID, $body: String!) {
       username
       displayName
       avatarMediaId
+      avatarUrl
     }
     reactionCount
     myReaction
@@ -119,6 +123,7 @@ query PostComments($postId: ID!, $first: Int = 50) {
       id
       username
       displayName
+      avatarUrl
     }
   }
 }

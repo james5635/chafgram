@@ -1,9 +1,9 @@
 import { MockedProvider } from '@apollo/client/testing/react'
 import type { MockedResponse } from '@apollo/client/testing'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { MemberDocument, MeDocument, MemberPostsDocument, FollowDocument, UnfollowDocument } from '../generated/graphql'
+import { MemberDocument, MeDocument, MemberPostsDocument, FollowDocument, UnfollowDocument, UpdateProfileDocument } from '../generated/graphql'
 
 const { navigate, params } = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -48,13 +48,17 @@ const MEMBER = {
   username: 'rojame',
   displayName: 'Rojame',
   bio: 'Software Engineer',
+  location: 'Phnom Penh',
+  link: 'https://example.com',
+  skills: ['Python', 'TypeScript'],
   avatarMediaId: null,
   role: 'MEMBER',
   status: 'ACTIVE',
+  language: 'en',
   followerCount: 128,
   followingCount: 320,
   isFollowing: false,
-  createdAt: '2024-03-01T00:00:00Z',
+  createdAt: '2024-03-15T12:00:00Z',
 }
 
 const MEMBER_POST = {
@@ -84,6 +88,23 @@ const memberMock = {
   result: { data: { member: { ...MEMBER } } },
 }
 const meMock = { request: { query: MeDocument }, result: { data: { me: { ...MEMBER } } } }
+
+function updateProfileMock(displayName: string) {
+  return {
+    request: {
+      query: UpdateProfileDocument,
+      variables: {
+        displayName,
+        bio: 'Software Engineer',
+        location: 'Phnom Penh',
+        link: 'https://example.com',
+        skills: ['Python', 'TypeScript'],
+        avatarMediaId: null,
+      },
+    },
+    result: { data: { updateProfile: { ...MEMBER, displayName } } },
+  }
+}
 
 function postsMock(result: unknown) {
   return {
@@ -127,12 +148,93 @@ describe('Profile screen', () => {
     expect(screen.getByRole('link', { name: /320 Following/ })).toHaveAttribute('href', '/profile/rojame/following')
   })
 
-  it('renders the About panel', () => {
+  it('renders the About panel with live member data', async () => {
     renderScreen(<Profile />)
     expect(screen.getByText('About')).toBeInTheDocument()
-    expect(screen.getByText(/Phnom Penh, Cambodia/)).toBeInTheDocument()
-    expect(screen.getByText(/github.com\/james5635/)).toBeInTheDocument()
+    expect(await screen.findByText(/Phnom Penh/)).toBeInTheDocument()
+    const link = await screen.findByRole('link', { name: /example.com/ })
+    expect(link).toHaveAttribute('href', 'https://example.com')
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
+    expect(screen.getByText('Python')).toBeInTheDocument()
+    expect(screen.getByText('TypeScript')).toBeInTheDocument()
     expect(screen.getByText(/Joined March 2024/)).toBeInTheDocument()
+  })
+
+  it('hides empty About rows but keeps Join date', async () => {
+    renderScreen(<Profile />, [
+      { ...memberMock, result: { data: { member: { ...MEMBER, location: null, link: null, skills: [] } } } },
+      meMock,
+      postsMock([]),
+    ])
+
+    expect(await screen.findByText(/Joined March 2024/)).toBeInTheDocument()
+    expect(screen.queryByText('Phnom Penh')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /example.com/ })).not.toBeInTheDocument()
+  })
+
+  it('renders the member avatar from the signed url the backend provides', async () => {
+    const { container } = renderScreen(<Profile />, [
+      {
+        ...memberMock,
+        result: {
+          data: {
+            member: { ...MEMBER, avatarMediaId: '42', avatarUrl: '/api/media/42?exp=1&uid=1&sig=abc' },
+          },
+        },
+      },
+      meMock,
+      postsMock([MEMBER_POST]),
+    ])
+
+    expect(await screen.findByRole('heading', { name: 'Rojame' })).toBeInTheDocument()
+    const image = container.querySelector('img[src="/api/media/42?exp=1&uid=1&sig=abc"]')
+    expect(image).not.toBeNull()
+    expect(image).toHaveAttribute('alt', 'Rojame')
+  })
+
+  it('falls back to the initials when the member has no avatar url', async () => {
+    const { container } = renderScreen(<Profile />, [
+      { ...memberMock, result: { data: { member: { ...MEMBER, avatarUrl: null } } } },
+      meMock,
+      postsMock([MEMBER_POST]),
+    ])
+
+    expect(await screen.findByRole('heading', { name: 'Rojame' })).toBeInTheDocument()
+    expect(container.querySelector('img[alt="Rojame"]')).toBeNull()
+    expect(container.querySelector('[data-slot="avatar-fallback"]')).toHaveTextContent('R')
+  })
+
+  it('opens Edit Profile with the current member values', async () => {
+    params.username = 'me'
+    renderScreen(<Profile />, [meMock, postsMock([MEMBER_POST])])
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Profile' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Edit Profile' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Display name')).toHaveValue('Rojame')
+    expect(screen.getByLabelText('Bio')).toHaveValue('Software Engineer')
+    expect(screen.getByLabelText('Location')).toHaveValue('Phnom Penh')
+    expect(screen.getByLabelText('Link')).toHaveValue('https://example.com')
+  })
+
+  it('saves a second edit after a first save closed the dialog', async () => {
+    params.username = 'me'
+    renderScreen(<Profile />, [
+      meMock,
+      postsMock([MEMBER_POST]),
+      updateProfileMock('Rojame II'),
+      updateProfileMock('Rojame III'),
+    ])
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Profile' }))
+    fireEvent.change(await screen.findByLabelText('Display name'), { target: { value: 'Rojame II' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Profile' }))
+    fireEvent.change(await screen.findByLabelText('Display name'), { target: { value: 'Rojame III' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('shows the members posts on the Posts tab', async () => {

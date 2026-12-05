@@ -22,6 +22,7 @@ import LeftRail from './LeftRail'
 import AppShell from './AppShell'
 import { RailProvider, useRail } from '../hooks/useRail'
 import { MeDocument } from '../generated/graphql'
+import { saveViewer } from '../lib/viewer-cache'
 import { I18nProvider } from '../i18n'
 
 function CollapseControl() {
@@ -36,6 +37,7 @@ const MEMBER = {
   displayName: 'Rojame',
   bio: null,
   avatarMediaId: null,
+  avatarUrl: null,
   role: 'MEMBER',
   status: 'ACTIVE',
   followerCount: 1,
@@ -73,6 +75,36 @@ describe('LeftRail', () => {
     for (const label of ['Home', 'Search', 'Explore', 'Messages', 'Notifications', 'Profile']) {
       expect(screen.getByText(label)).toBeInTheDocument()
     }
+  })
+
+  it('shows the cached initial instead of "You" while me is pending', () => {
+    saveViewer({ username: 'noface', displayName: 'No Face' })
+    render(
+      <RailProvider>
+        <MockedProvider mocks={[]}>
+          <LeftRail />
+        </MockedProvider>
+      </RailProvider>,
+    )
+
+    expect(screen.getByRole('button', { name: 'Account menu' })).toHaveTextContent('No Face')
+    expect(screen.getByRole('button', { name: 'Account menu' }).querySelector('[data-slot="avatar-fallback"]'))
+      .toHaveTextContent('N')
+    expect(screen.queryByText('You')).not.toBeInTheDocument()
+  })
+
+  it('skips the me query during boot and renders the cached identity', () => {
+    saveViewer({ username: 'noface', displayName: 'No Face' })
+    render(
+      <RailProvider>
+        <MockedProvider mocks={[]}>
+          <LeftRail booted={false} />
+        </MockedProvider>
+      </RailProvider>,
+    )
+
+    expect(screen.getByRole('button', { name: 'Account menu' })).toHaveTextContent('No Face')
+    expect(screen.queryByText('You')).not.toBeInTheDocument()
   })
 
   it('collapses the rail to labelled icons', async () => {

@@ -23,6 +23,7 @@ function post(overrides: Partial<FeedPost> = {}): FeedPost {
       username: 'rojame',
       displayName: 'Rojame Serey',
       avatarMediaId: null,
+      avatarUrl: null,
     },
     ...overrides,
   }
@@ -37,6 +38,7 @@ describe('toPostCardData', () => {
     expect(data.author.name).toBe('Rojame Serey')
     expect(data.author.username).toBe('rojame')
     expect(data.author.initials).toBe('RS')
+    expect(data.author.avatar).toBeUndefined()
     expect(data.body).toBe('Hello team')
     expect(data.reactions.count).toBe(12)
     expect(data.reactions.myReaction).toBeNull()
@@ -47,6 +49,20 @@ describe('toPostCardData', () => {
 
   it('passes the viewer reaction through so Like can render as Unlike', () => {
     expect(toPostCardData(post({ myReaction: 'LIKE' })).reactions.myReaction).toBe('LIKE')
+  })
+
+  it('maps the signed avatar url of the author', () => {
+    const data = toPostCardData(post({
+      author: {
+        id: '1',
+        username: 'rojame',
+        displayName: 'Rojame Serey',
+        avatarMediaId: '42',
+        avatarUrl: '/api/media/42?exp=1791000000&uid=7&sig=abc123',
+      },
+    }))
+
+    expect(data.author.avatar).toBe('/api/media/42?exp=1791000000&uid=7&sig=abc123')
   })
 
   it('leaves the body empty when the post has none', () => {

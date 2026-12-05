@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useQuery } from '@apollo/client/react'
 import { Home, Search, Compass, MessageSquare, Bell, User, PanelLeft, PanelLeftOpen } from 'lucide-react'
@@ -5,6 +6,7 @@ import { MeDocument } from '@/generated/graphql'
 import { Button } from '@/components/ui/button'
 import AccountMenu from './AccountMenu'
 import { useHydrated } from '../hooks/useHydrated'
+import { readViewer, saveViewer } from '../lib/viewer-cache'
 import { useRail } from '../hooks/useRail'
 import { useI18n } from '../i18n'
 import type { TranslationKey } from '../i18n'
@@ -18,7 +20,7 @@ const navLinks = [
   { to: '/profile/$username', label: 'nav.profile', icon: User },
 ]
 
-export default function LeftRail() {
+export default function LeftRail({ booted = true }: { booted?: boolean }) {
   const location = useLocation()
   const { t } = useI18n()
   const { collapsed, toggle } = useRail()
@@ -26,10 +28,21 @@ export default function LeftRail() {
   const hydrated = useHydrated()
   // The signed-in member is the only source for the user chip — never a
   // hardcoded name, or it disagrees with /profile/me. Wait for hydration so
-  // SSR and the first client render agree on the placeholder.
-  const { data } = useQuery(MeDocument, { skip: !hydrated })
-  const displayName = hydrated ? (data?.me.displayName ?? t('rail.you')) : t('rail.you')
-  const username = hydrated ? (data?.me.username ?? '') : ''
+  // SSR and the first client render agree on the placeholder. During boot
+  // there is no bearer yet, so the identity comes from the local cache.
+  const { data } = useQuery(MeDocument, { skip: !hydrated || !booted })
+  const cached = hydrated ? readViewer() : null
+  const displayName = hydrated
+    ? (data?.me.displayName ?? cached?.displayName ?? t('rail.you'))
+    : t('rail.you')
+  const username = hydrated ? (data?.me.username ?? cached?.username ?? '') : ''
+  const avatarUrl = hydrated && booted ? (data?.me.avatarUrl ?? null) : null
+
+  useEffect(() => {
+    if (data?.me) {
+      saveViewer({ username: data.me.username, displayName: data.me.displayName })
+    }
+  }, [data?.me])
 
   return (
     <aside
@@ -87,7 +100,12 @@ export default function LeftRail() {
       </nav>
 
       <div className="mt-auto pt-6">
-        <AccountMenu displayName={displayName} username={username} collapsed={collapsed} />
+        <AccountMenu
+          displayName={displayName}
+          username={username}
+          avatarUrl={avatarUrl}
+          collapsed={collapsed}
+        />
       </div>
     </aside>
   )

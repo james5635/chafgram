@@ -5,6 +5,8 @@ import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.media.service.MediaUrlService;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
+import io.github.james5635.chafgram.identity.repository.UserSkillRepository;
+import io.github.james5635.chafgram.identity.UserSkill;
 import io.github.james5635.chafgram.notifications.Notification;
 import io.github.james5635.chafgram.notifications.NotificationType;
 import io.github.james5635.chafgram.social.Comment;
@@ -35,10 +37,11 @@ public class Views {
 	private final PostService posts;
 	private final PostMediaRepository postMedia;
 	private final MediaUrlService mediaUrls;
+	private final UserSkillRepository userSkills;
 
 	public Views(UserRepository users, FollowService follows, CommentService comments,
 			ReactionService reactions, PostService posts, PostMediaRepository postMedia,
-			MediaUrlService mediaUrls) {
+			MediaUrlService mediaUrls, UserSkillRepository userSkills) {
 		this.users = users;
 		this.follows = follows;
 		this.comments = comments;
@@ -46,6 +49,7 @@ public class Views {
 		this.posts = posts;
 		this.postMedia = postMedia;
 		this.mediaUrls = mediaUrls;
+		this.userSkills = userSkills;
 	}
 
 	public User findUser(Long id) {
@@ -61,8 +65,18 @@ public class Views {
 	}
 
 	public MemberDto member(User u, User viewer) {
+		List<String> skills = userSkills.findByUserIdOrderByPositionAsc(u.getId()).stream()
+				.map(UserSkill::getSkill)
+				.toList();
+		// Avatar bytes are viewer-bound, so the URL is signed for the viewer —
+		// the same treatment post media URLs get.
+		String avatarUrl = u.getAvatarMediaId() == null || viewer == null
+				? null
+				: mediaUrls.sign(u.getAvatarMediaId(), viewer.getId());
 		return new MemberDto(
-				u.getId(), u.getUsername(), u.getDisplayName(), u.getBio(), u.getAvatarMediaId(),
+				u.getId(), u.getUsername(), u.getDisplayName(), u.getBio(),
+				u.getLocation(), u.getLink(), skills,
+				u.getAvatarMediaId(), avatarUrl,
 				u.getRole().name().toLowerCase(), u.getStatus().name().toLowerCase(),
 				u.getLanguage().name().toLowerCase(),
 				u.getEmailVerifiedAt(), u.getLastSeenAt(), u.getCreatedAt(),

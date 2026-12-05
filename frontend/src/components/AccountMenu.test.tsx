@@ -52,6 +52,16 @@ function renderMenu() {
   return render(<AccountMenu displayName="Rojame" username="rojame" />)
 }
 
+function renderMenuWithAvatar() {
+  return render(
+    <AccountMenu
+      displayName="Rojame"
+      username="rojame"
+      avatarUrl="/api/media/42?exp=1&uid=1&sig=abc"
+    />,
+  )
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.location.pathname = '/'
@@ -66,6 +76,48 @@ describe('AccountMenu', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('menuitem', { name: /Settings/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: /Sign out/ })).not.toBeInTheDocument()
+  })
+
+  it('clears the cached identity on sign-out', async () => {
+    window.localStorage.setItem('chafgram.viewer', JSON.stringify({ username: 'noface', displayName: 'No Face' }))
+    mocks.logoutRequest.mockResolvedValue({ ok: true })
+    renderMenu()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Sign out/ }))
+
+    await waitFor(() => expect(window.localStorage.getItem('chafgram.viewer')).toBeNull())
+  })
+
+  it('renders the member avatar image when a signed url is available', () => {
+    const { container } = renderMenuWithAvatar()
+
+    const image = container.querySelector('img[src="/api/media/42?exp=1&uid=1&sig=abc"]')
+    expect(image).not.toBeNull()
+    expect(image).toHaveAttribute('alt', 'Rojame')
+  })
+
+  it('falls back to the initials without an avatar url', () => {
+    const { container } = renderMenu()
+
+    expect(container.querySelector('img[alt="Rojame"]')).toBeNull()
+    expect(container.querySelector('[data-slot="avatar-fallback"]')).toHaveTextContent('R')
+  })
+
+  it('keeps the same tint when the display name changes but the username does not', () => {
+    const { container, unmount } = render(<AccountMenu displayName="Old Name" username="noface" />)
+    const tint = (container.querySelector('[data-slot="avatar-fallback"]') as HTMLElement).style.backgroundColor
+    unmount()
+
+    const renamed = render(<AccountMenu displayName="New Name" username="noface" />)
+    const fallback = renamed.container.querySelector('[data-slot="avatar-fallback"]') as HTMLElement
+    expect(fallback.style.backgroundColor).toBe(tint)
+    expect(fallback).toHaveTextContent('N')
+
+    renamed.unmount()
+    const other = render(<AccountMenu displayName="New Name" username="dara" />)
+    const otherFallback = other.container.querySelector('[data-slot="avatar-fallback"]') as HTMLElement
+    expect(otherFallback.style.backgroundColor).not.toBe(tint)
   })
 
   it('opens the menu with only Settings and Sign out', () => {
