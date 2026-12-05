@@ -84,6 +84,7 @@ public class SecurityConfiguration {
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(HttpMethod.GET, "/api/v1/workspace").permitAll()
+				// The removed invite endpoint stays permitted so old bookmarks get a clean 404, not 401.
 				.requestMatchers("/api/v1/bootstrap", "/api/v1/register", "/api/v1/invites/accept")
 					.permitAll()
 				.requestMatchers("/api/v1/auth/**").permitAll()

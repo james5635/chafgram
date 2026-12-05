@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * Programmatically establishes a session-authenticated context for a member
- * (used by bootstrap / invite acceptance / open registration, where creating
+ * (used by bootstrap / open registration, where creating
  * the account happens outside the usual login flow).
  */
 @Component

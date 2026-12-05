@@ -27,7 +27,7 @@ import io.github.james5635.chafgram.common.utils.ErrorCode;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.UserStatus;
 
-/** Workspace, member lifecycle and invite mutations. Admin actions enforced per method. */
+/** Workspace and member lifecycle mutations. Admin actions enforced per method. */
 @Controller
 @PreAuthorize("isFullyAuthenticated()")
 public class IdentityMutationResolver {

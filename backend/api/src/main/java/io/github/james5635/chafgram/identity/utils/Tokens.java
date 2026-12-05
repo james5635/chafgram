@@ -6,7 +6,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 
-/** Bearer-token generation and hashing for invites. Raw tokens are never stored. */
+/** Bearer-token generation and hashing for account flows. Raw tokens are never stored. */
 public final class Tokens {
 
 	private static final SecureRandom RANDOM = new SecureRandom();
