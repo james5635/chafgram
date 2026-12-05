@@ -150,7 +150,9 @@ public class DevFixtureSeeder implements ApplicationRunner {
         User lena = join(admin, "lena", "Lena", "lena@chafgram.test");
 
         reusableDemoInvite(admin);
-        avatars(admin, maya, tao, lena);
+        // Demo users start without avatars so the initials fallback is visible.
+        // Avatars are uploaded through the app; the old generated flat-colour
+        // PNGs looked like broken images instead of a member without a picture.
         socialGraph(admin, maya, tao, lena);
         conversations(admin, maya, tao);
         notificationsAndModeration(admin, maya, lena);
@@ -169,20 +171,6 @@ public class DevFixtureSeeder implements ApplicationRunner {
         demo.setCreatedBy(admin.getId());
         demo.setExpiresAt(Instant.now().plus(Duration.ofDays(365)));
         inviteRepository.save(demo);
-    }
-
-    private void avatars(User admin, User maya, User tao, User lena) {
-        avatar(admin, "admin.png");
-        avatar(maya, "maya.png");
-        avatar(tao, "tao.png");
-        avatar(lena, "lena.png");
-    }
-
-    private void avatar(User owner, String filename) {
-        MediaAsset image = asset(owner, MediaKind.IMAGE, "demo/avatars/" + filename,
-                "image/png", 256, 256, null, 48_213);
-        owner.setAvatarMediaId(image.getId());
-        users.save(owner);
     }
 
     /** Five real photos shipped as classpath resources under images/. */
