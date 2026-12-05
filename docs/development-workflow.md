@@ -36,8 +36,7 @@ just dev               # backend :8080 + frontend :3000 (parallel; Ctrl-C stops 
 ```
 
 - Seeded users: `admin` (admin), `maya` / `tao` / `lena` (members) — all with the dev
-  password `chafgram-dev-password1` — plus a reusable demo invite
-  (`/join?token=demo-invite-token`). Details: [README](../README.md#quick-start).
+  password `chafgram-dev-password1`. Registration is open at `/register`. Details: [README](../README.md#quick-start).
 - `.env` is gitignored; `.env.example` is the committed template. The JVM does **not**
   read `.env` — the datasource/token defaults in `application.properties` are dev-only
   throwaway values; override with real environment variables for anything shared or

@@ -14,10 +14,11 @@
 
 ## 1. Identity, workspace & invites
 
-**FR-1.1 (M)** An admin creates/configures the workspace: name, slug, logo, primary
-color, signup mode (`invite_only` default | `open`).
-**FR-1.2 (M)** Admins invite members by email or by reusable link; invites carry a role,
-expire (`expires_at`), and are accepted at most once (`accepted_at` is written).
+**FR-1.1 (M)** An admin creates/configures the workspace: name, slug, logo and primary
+color.
+**FR-1.2 (M)** Self-serve registration is always open: any visitor creates an account with
+a username, email and password, and is signed in immediately. The first account in a
+fresh deployment becomes `admin`; later accounts are `member`.
 **FR-1.3 (M)** Members authenticate with a username or email plus password. Login
 issues a short-lived bearer access JWT and an opaque, rotating refresh token stored
 as a hash and carried in an HttpOnly cookie; no HTTP sessions are used.

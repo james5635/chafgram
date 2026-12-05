@@ -78,6 +78,8 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | Path | Auth | Screen | Primary action |
 |------|------|--------|----------------|
 | `/welcome` | No | Welcome / landing | Sign in or contact admin |
+| `/register` | Yes | Register | Open account creation (username, email, password, confirm) → auto sign-in → `/onboarding` |
+| `/onboarding` | After sign-in | Profile setup | Avatar, display name, bio and skills, then the home feed (skippable) |
 | `/login` | No | Login | Password sign in (username or email) |
 | `/` | Yes | Home feed | Click the prompt card to compose in a modal; scroll following-feed |
 | `/explore` | Yes | Explore | Browse For You / Following / Trending / Nearby |

@@ -89,7 +89,7 @@ just db-reset       # drop all objects in the dev DB schema (Flyway clean)
 
 `just seed` populates an empty, migrated dev database with a demo workspace:
 users `admin` (admin) and `maya` / `tao` / `lena` (members) — all with the dev password
-`chafgram-dev-password1` — plus a reusable demo invite (`/join?token=demo-invite-token`),
+`chafgram-dev-password1`,
 a follows graph, 19 posts (notes, photos, five videos and nine photo posts from
 `backend/seed/src/main/resources/images`, plus one admin-tombstoned post), comments
 (with a reply), reactions, saved posts, a block, 2 direct chats + a group chat with
@@ -101,7 +101,7 @@ Garage bucket; video posts also have short generated MP4 blobs and play inline i
 
 The API is GraphQL-first (see `docs/architecture.md`): all operations go through
 `POST /graphql` — social data (feed, watch feed, posts, comments, reactions, follows),
-identity (members, workspace, profile), invites, account flows (email
+identity (members, workspace, profile), account flows (email
 verification, password reset), messaging, reports, audit log, and media metadata.
 Explore it with GraphiQL at `http://localhost:8080/graphiql` (dev). Requests carry
 `Authorization: Bearer <accessToken>`; with **no** `Authorization` header at all, a
@@ -113,8 +113,8 @@ except explicitly-public operations. There are no HTTP sessions and no CSRF toke
 
 REST exists only for what GraphQL cannot express — the keep-list lives in
 `docs/architecture.md`: auth (`POST /api/v1/auth/login`, `/refresh`, `/logout`),
-first-admin bootstrap / signup / invite claim (`POST /api/v1/bootstrap`,
-`/api/v1/register`, `/api/v1/invites/accept`, all issuing token pairs), media upload
+first-admin bootstrap / signup (`POST /api/v1/bootstrap`, `/api/v1/register`,
+both issuing token pairs), media upload
 (`POST /api/v1/media`), signed media URL creation (`GET /api/v1/media/{id}/signed-url`)
 and byte serving (`GET /api/v1/media/{id}/bytes`), multipart message sends
 (`POST /api/v1/messages`, image attachments inline — videos are uploaded first and
@@ -208,8 +208,7 @@ Every step below was verified against a fresh `just seed` on a local MySQL.
    You can sign in with **either the username or the email**. A successful sign-in
    redirects to `/` (the feed). If sign-in fails, run `just seed` and try again.
 
-   There's also a reusable demo invite token: `demo-invite-token` (use at
-   `/join?token=demo-invite-token`).
+   Open registration is available at `/register`; the first account in a fresh database becomes admin.
 2. **Query the API after sign-in.** GraphiQL is served at
    http://localhost:8080/graphiql (dev only). Sign in through the app (or call
    `POST /api/v1/auth/login`) and copy the `accessToken` from the JSON response into
@@ -246,8 +245,8 @@ Every step below was verified against a fresh `just seed` on a local MySQL.
    signed URLs.
 5. **Token auth:** the BFF keeps the access JWT in memory, silently refreshes it on
    `401`, and sends the visitor to `/login` if refresh fails. Passkeys are removed.
-6. **Invite flow:** accept the seeded reusable demo invite via
-   `POST /api/v1/invites/accept` (REST keep-list) — `demo-invite-token`.
+6. **Open registration:** create an account at `/register` (or `POST /api/v1/register`) and
+   continue to the `/onboarding` profile setup.
 
 ## Documentation
 

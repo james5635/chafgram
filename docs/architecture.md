@@ -166,7 +166,7 @@ No seed SQL script is shipped.
 ```
 io.github.james5635.chafgram
 ├── config           Security, CORS, GraphQL scalars, JPA auditing, Actuator
-├── identity         users, invites, auth token pairs (access JWT + opaque refresh
+├── identity         users, workspace, auth token pairs (access JWT + opaque refresh
 │                    tokens), workspace_settings, roles & member lifecycle  ← implemented
 ├── social           posts, comments, reactions, follows, saved_posts, feed,
 │                    user_blocks, search (FULLTEXT)  ← implemented
@@ -183,7 +183,7 @@ io.github.james5635.chafgram
 
 | Surface | Used for | Notes |
 |---------|----------|-------|
-| **GraphQL** (Spring GraphQL) | **Every API operation** — social data, identity, invites, workspace, messaging, moderation, media metadata | Single endpoint `POST /graphql`. Class-level `@PreAuthorize("isFullyAuthenticated()")` on every resolver class; `permitAll()` only on the public `workspace` branding query and the account-flow mutations (`requestPasswordReset`, `resetPassword`, `verifyEmail`). Authorization failures return HTTP 200 with `errors[]` and `extensions.classification` (`UNAUTHORIZED` for anonymous, `FORBIDDEN` for an authenticated member without the role, `BAD_REQUEST`/`NOT_FOUND` for validation and lookup failures); assert on `$.errors`, never the HTTP status. |
+| **GraphQL** (Spring GraphQL) | **Every API operation** — social data, identity, workspace, messaging, moderation, media metadata | Single endpoint `POST /graphql`. Class-level `@PreAuthorize("isFullyAuthenticated()")` on every resolver class; `permitAll()` only on the public `workspace` branding query and the account-flow mutations (`requestPasswordReset`, `resetPassword`, `verifyEmail`). Authorization failures return HTTP 200 with `errors[]` and `extensions.classification` (`UNAUTHORIZED` for anonymous, `FORBIDDEN` for an authenticated member without the role, `BAD_REQUEST`/`NOT_FOUND` for validation and lookup failures); assert on `$.errors`, never the HTTP status. |
 | **REST** | Auth endpoints, media upload/bytes/signed URLs, Actuator | The keep-list below — mandated by the fact that a GraphQL operation cannot set the refresh cookie a login needs, cannot receive multipart bodies, and cannot stream bytes. |
 | **Actuator** | `/actuator/health` for probes; `/actuator/info` + `/actuator/metrics` for ops | Own security chain (`SecurityConfiguration.actuatorFilterChain`): health is public, info and metrics are admin-only. HTTP Basic is the only entry point, so anonymous requests get `401` + `WWW-Authenticate` instead of the member-facing login redirect. |
 | **WebSocket/SSE** *(proposal)* | Messaging delivery (see §6) | Transport decision pending |
@@ -195,7 +195,6 @@ io.github.james5635.chafgram
 - `POST /api/v1/auth/logout` — bearer + refresh cookie → revoke row + clear cookie
 - `POST /api/v1/bootstrap` — first-run setup; creates the first admin and issues a token pair
 - `POST /api/v1/register` — self-serve signup (only when `signup_mode=open`); issues a token pair
-- `POST /api/v1/invites/accept` — invite claim; creates account + token pair
 - `POST /api/v1/media` — multipart media upload (image/video)
 - `GET /api/v1/media/{id}/signed-url` — bearer-protected; issues a signed bytes URL valid for
   at least an hour, rounded out to a 5-minute cache bucket (stable URL across refreshes)
