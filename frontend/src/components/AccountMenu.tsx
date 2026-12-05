@@ -122,7 +122,7 @@ export default function AccountMenu({ displayName, username, avatarUrl, collapse
       </DropdownMenuContent>
     </DropdownMenu>
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="flex h-[100dvh] w-full max-w-none flex-col gap-4 overflow-hidden rounded-none p-5 sm:h-[34rem] sm:w-[46rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-xl">
           <DialogHeader>
             <DialogTitle>{t('settings.title')}</DialogTitle>
             <DialogDescription className="sr-only">{t('settings.title')}</DialogDescription>

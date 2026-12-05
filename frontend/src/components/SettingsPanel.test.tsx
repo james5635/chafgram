@@ -56,6 +56,15 @@ describe('SettingsPanel', () => {
     expect(screen.getByText('admin')).toBeInTheDocument()
   })
 
+  it('gives every section nav item an icon', () => {
+    renderPanel()
+
+    for (const tab of screen.getAllByRole('tab')) {
+      expect(tab.querySelector('svg')).not.toBeNull()
+      expect(tab.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    }
+  })
+
   it('shows the theme control under Appearance', async () => {
     renderPanel()
 

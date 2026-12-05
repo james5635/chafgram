@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@apollo/client/react'
 import { useState } from 'react'
+import { Bell, Languages, Palette, UserRound } from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
 import { MeDocument, SetLanguageDocument } from '../generated/graphql'
 import { useI18n } from '../i18n'
@@ -13,6 +14,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 /** Settings content, shown in the account-menu dialog with a section nav. */
+const navItem =
+  'h-auto flex-none justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-medium data-active:bg-[var(--brand-light)] data-active:text-[var(--brand-dark)]'
+
 export default function SettingsPanel() {
   const { t, language, setLanguage } = useI18n()
   const { data, loading } = useQuery(MeDocument)
@@ -34,15 +38,27 @@ export default function SettingsPanel() {
   }
 
   return (
-    <Tabs defaultValue="general" orientation="vertical" className="flex flex-col gap-5 sm:flex-row">
-      <TabsList className="w-full justify-start overflow-x-auto sm:w-40 sm:shrink-0">
-        <TabsTrigger value="general">{t('settings.general')}</TabsTrigger>
-        <TabsTrigger value="appearance">{t('settings.appearance')}</TabsTrigger>
-        <TabsTrigger value="language">{t('settings.language')}</TabsTrigger>
-        <TabsTrigger value="notifications">{t('settings.notifications')}</TabsTrigger>
+    <Tabs defaultValue="general" orientation="vertical" className="flex min-h-0 flex-1 flex-col gap-5 sm:flex-row">
+      <TabsList className="h-fit w-full justify-start gap-1 bg-transparent p-0 sm:w-48 sm:shrink-0">
+        <TabsTrigger value="general" className={navItem}>
+          <UserRound aria-hidden="true" />
+          {t('settings.general')}
+        </TabsTrigger>
+        <TabsTrigger value="appearance" className={navItem}>
+          <Palette aria-hidden="true" />
+          {t('settings.appearance')}
+        </TabsTrigger>
+        <TabsTrigger value="language" className={navItem}>
+          <Languages aria-hidden="true" />
+          {t('settings.language')}
+        </TabsTrigger>
+        <TabsTrigger value="notifications" className={navItem}>
+          <Bell aria-hidden="true" />
+          {t('settings.notifications')}
+        </TabsTrigger>
       </TabsList>
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 overflow-y-auto">
         <TabsContent value="general">
           {loading || !me ? (
             <div className="flex items-center gap-3" aria-busy="true">
