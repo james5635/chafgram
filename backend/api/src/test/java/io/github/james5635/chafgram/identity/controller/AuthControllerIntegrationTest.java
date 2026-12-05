@@ -4,10 +4,8 @@ import com.jayway.jsonpath.JsonPath;
 import io.github.james5635.chafgram.AbstractIntegrationTest;
 import io.github.james5635.chafgram.config.JwtConfig;
 import io.github.james5635.chafgram.identity.User;
-import io.github.james5635.chafgram.identity.dto.CreateInviteResponse;
 import io.github.james5635.chafgram.identity.dto.UpdateWorkspaceRequest;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.service.WorkspaceService;
 import jakarta.servlet.http.Cookie;
@@ -48,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Token issuance on the REST auth endpoints and on every account-creation flow. */
 class AuthControllerIntegrationTest extends AbstractIntegrationTest {
 
-	private static final String PASSWORD = "a-very-strong-password";
+	private static final String PASSWORD = "a-very-strong-password1!";
 	private static final String REFRESH_COOKIE = "chafgram_refresh";
 
 	@Autowired
@@ -56,9 +54,6 @@ class AuthControllerIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private MemberService memberService;
-
-	@Autowired
-	private InviteService inviteService;
 
 	@Autowired
 	private WorkspaceService workspaceService;
@@ -79,7 +74,6 @@ class AuthControllerIntegrationTest extends AbstractIntegrationTest {
 	void clean() {
 		jdbc.update("DELETE FROM refresh_tokens");
 		wipeSocial();
-		jdbc.update("UPDATE workspace_settings SET signup_mode = 'invite_only' WHERE id = 1");
 	}
 
 	@Test
@@ -215,8 +209,6 @@ class AuthControllerIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void registerIssuesTokenPairAndRefreshCookie() throws Exception {
 		User alice = memberService.bootstrap("alice", "Alice", "alice@example.com", PASSWORD);
-		workspaceService.update(alice.getUsername(),
-				new UpdateWorkspaceRequest(null, null, null, "open", null));
 
 		MvcResult result = mockMvc.perform(post("/api/v1/register")
 						.with(csrf())
@@ -234,25 +226,37 @@ class AuthControllerIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
-	void inviteAcceptIssuesTokenPairAndRefreshCookie() throws Exception {
-		User alice = memberService.bootstrap("alice", "Alice", "alice@example.com", PASSWORD);
-		CreateInviteResponse invite = inviteService.create(null, null, alice);
-
-		MvcResult result = mockMvc.perform(post("/api/v1/invites/accept")
+	void registerReportsDuplicateCodesInTheProblemDetail() throws Exception {
+		memberService.bootstrap("alice", "Alice", "alice@example.com", PASSWORD);
+		mockMvc.perform(post("/api/v1/register")
 						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"token\":\"" + invite.token() + "\",\"username\":\"bob\","
-								+ "\"displayName\":\"Bob\",\"email\":\"bob@example.com\","
-								+ "\"password\":\"" + PASSWORD + "\"}"))
-				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.username", is("bob")))
-				.andExpect(jsonPath("$.tokenType", is("Bearer")))
-				.andExpect(jsonPath("$.expiresIn", is(900)))
-				.andReturn();
+						.content(accountJson("bob", "Bob", "bob@example.com")))
+				.andExpect(status().isCreated());
 
-		assertThat(jwtDecoder.decode(accessToken(result)).getSubject())
-				.isEqualTo(String.valueOf(users.findByUsername("bob").orElseThrow().getId()));
-		assertRefreshCookie(result, false);
+		mockMvc.perform(post("/api/v1/register")
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(accountJson("bob", "Bob 2", "bob2@example.com")))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code", is("USERNAME_TAKEN")));
+
+		mockMvc.perform(post("/api/v1/register")
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(accountJson("bobby", "Bobby", "bob@example.com")))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code", is("EMAIL_TAKEN")));
+	}
+
+	@Test
+	void theInviteAcceptanceEndpointIsGone() throws Exception {
+		mockMvc.perform(post("/api/v1/invites/accept")
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"token\":\"any\",\"username\":\"bob\",\"displayName\":\"Bob\","
+								+ "\"email\":\"bob@example.com\",\"password\":\"Passw0rd!\"}"))
+				.andExpect(status().isNotFound());
 	}
 
 	@Test

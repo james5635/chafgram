@@ -22,7 +22,6 @@ import io.github.james5635.chafgram.identity.repository.WorkspaceSettingsReposit
 import io.github.james5635.chafgram.identity.utils.Validation;
 import io.github.james5635.chafgram.identity.Role;
 import io.github.james5635.chafgram.identity.Language;
-import io.github.james5635.chafgram.identity.SignupMode;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.UserStatus;
 import io.github.james5635.chafgram.identity.WorkspaceSettings;
@@ -86,23 +85,42 @@ public class MemberService {
 	/** First-run bootstrap: valid only while the workspace has zero members. */
 	@Transactional
 	public User bootstrap(String username, String displayName, String email, String password) {
+		lockWorkspace();
 		if (users.count() > 0) {
 			throw new ApiException(HttpStatus.CONFLICT, "Workspace already has members");
 		}
+		requireRegistrationPassword(password);
 		return createUser(username, displayName, email, password, Role.ADMIN);
 	}
 
-	/** Self-serve registration, only when the workspace signup mode is `open`. */
+	/**
+	 * Self-serve registration: always open. The first account in a fresh
+	 * deployment is the admin (same rule as bootstrap); everyone else joins as
+	 * a member.
+	 */
 	@Transactional
 	public User registerOpen(String username, String displayName, String email, String password) {
-		WorkspaceSettings workspace = settings.findById(WorkspaceSettings.SINGLETON_ID)
+		lockWorkspace();
+		requireRegistrationPassword(password);
+		Role role = users.count() == 0 ? Role.ADMIN : Role.MEMBER;
+		return createUser(username, displayName, email, password, role);
+	}
+
+	/**
+	 * Serializes account creation on the workspace row, so two concurrent
+	 * first registrations cannot both observe an empty members table and both
+	 * become admin.
+	 */
+	private void lockWorkspace() {
+		settings.findByIdForUpdate(WorkspaceSettings.SINGLETON_ID)
 				.orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,
 						"workspace_settings singleton (id=1) is missing"));
-		if (workspace.getSignupMode() != SignupMode.OPEN) {
-			throw new ApiException(HttpStatus.FORBIDDEN,
-					"Self-service registration is disabled for this workspace");
+	}
+
+	private void requireRegistrationPassword(String password) {
+		if (password == null || password.isBlank()) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Password is required", ErrorCode.VALIDATION_FAILED);
 		}
-		return createUser(username, displayName, email, password, Role.MEMBER);
 	}
 
 	/** Self-service profile edit (FR-2.1/FR-2.4). Suspended members blocked. */
@@ -194,10 +212,10 @@ public class MemberService {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Email is required");
 		}
 		if (users.existsByUsername(normalizedUsername)) {
-			throw new ApiException(HttpStatus.CONFLICT, "Username is already taken");
+			throw new ApiException(HttpStatus.CONFLICT, "Username is already taken", ErrorCode.USERNAME_TAKEN);
 		}
 		if (users.existsByEmail(normalizedEmail)) {
-			throw new ApiException(HttpStatus.CONFLICT, "Email is already registered");
+			throw new ApiException(HttpStatus.CONFLICT, "Email is already registered", ErrorCode.EMAIL_TAKEN);
 		}
 
 		User user = new User();

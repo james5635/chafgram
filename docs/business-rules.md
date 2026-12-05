@@ -11,7 +11,7 @@
 >
 > Roles: `member`, `admin` — one workspace per deployment.
 
-## 1. Identity, workspace & invites
+## 1. Identity & workspace
 
 **BR-1.1** A deployment serves exactly one workspace; there is no cross-workspace data,
 identity, or discovery.
@@ -20,8 +20,9 @@ case-insensitive (collation); emails/usernames are stored lowercased.
 **BR-1.3** Bootstrap: the first account created in a fresh deployment becomes `admin`.
 **(proposal)**
 **BR-1.4** Only an `admin` may grant/revoke `admin`.
-**BR-1.5** `invite_only` is the default signup mode; `open` remains bounded by whoever can
-reach the instance (private network/proxy) — it never means internet-public signup.
+**BR-1.5** Signup is always open; the boundary is whoever can reach the instance
+(private network/proxy) — it never means internet-public signup. The first account is
+`admin` (BR-1.3), later accounts are `member`.
 **BR-1.6** Workspace slug and name changes never rewrite member content.
 **BR-1.7** A purged (hard-deleted) member's content is removed (FK cascades) and their
 `email`/`username` become reusable; an export must be offered before purge. *(proposal)*
@@ -152,7 +153,6 @@ retention policy is configured; it is never user-deletable.
 
 1. Message edit window after send (unlimited vs. 15 min vs. never).
 2. Discover feed on/off by default for new workspaces.
-3. Is `open` signup mode ever used, or always `invite_only` in practice?
 4. Group chat semantics: simple titled groups vs. channels.
 5. Retention/legal-hold policy and e-discovery export format.
 6. Whether profile deactivation for members is self-service or admin-mediated.

@@ -56,6 +56,13 @@ describe('Login screen without passkeys', () => {
     expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument()
   })
 
+  it('links to registration and no longer mentions invites', () => {
+    render(<LoginScreen />)
+
+    expect(screen.getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/register')
+    expect(screen.queryByText(/invite/i)).not.toBeInTheDocument()
+  })
+
   it('stores the returned access token in memory and navigates home on success', async () => {
     mocks.loginRequest.mockResolvedValue({
       ok: true,

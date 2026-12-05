@@ -3,7 +3,6 @@ query Workspace {
     name
     slug
     primaryColor
-    signupMode
     logoMediaId
   }
 }

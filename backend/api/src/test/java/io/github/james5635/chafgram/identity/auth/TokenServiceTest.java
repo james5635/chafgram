@@ -5,9 +5,7 @@ import io.github.james5635.chafgram.common.ApiException;
 import io.github.james5635.chafgram.identity.Role;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.UserStatus;
-import io.github.james5635.chafgram.identity.dto.CreateInviteResponse;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.utils.Tokens;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,9 +43,6 @@ class TokenServiceTest extends AbstractIntegrationTest {
 	private MemberService memberService;
 
 	@Autowired
-	private InviteService inviteService;
-
-	@Autowired
 	private JwtDecoder jwtDecoder;
 
 	@BeforeEach
@@ -59,7 +54,7 @@ class TokenServiceTest extends AbstractIntegrationTest {
 	@Test
 	void issueSignsAccessJwtAndStoresOnlyARefreshHash() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		Instant before = Instant.now();
 
 		TokenPair pair = tokenService.issue(alice);
@@ -93,7 +88,7 @@ class TokenServiceTest extends AbstractIntegrationTest {
 	@Test
 	void rotatedTokenReplayIsRejectedWithoutForkingTheSession() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 
 		TokenPair first = tokenService.issue(alice);
 		TokenPair second = tokenService.refresh(first.refreshToken());
@@ -124,7 +119,7 @@ class TokenServiceTest extends AbstractIntegrationTest {
 	@Test
 	void replayAfterRevokeAllForUserIsRejectedEvenWhenAncestorWasRotated() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 
 		TokenPair first = tokenService.issue(alice);
 		TokenPair second = tokenService.refresh(first.refreshToken());
@@ -146,7 +141,7 @@ class TokenServiceTest extends AbstractIntegrationTest {
 	@Test
 	void concurrentRefreshWithSameTokenMintsExactlyOneLiveSuccessor() throws Exception {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		TokenPair first = tokenService.issue(alice);
 
 		CountDownLatch gate = new CountDownLatch(1);
@@ -187,7 +182,7 @@ class TokenServiceTest extends AbstractIntegrationTest {
 	@Test
 	void revokedTokenReuseRevokesAllUserTokens() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		TokenPair revoked = tokenService.issue(alice);
 		TokenPair other = tokenService.issue(alice);
 
@@ -208,8 +203,8 @@ class TokenServiceTest extends AbstractIntegrationTest {
 	@Test
 	void wrongUserTokenCannotRefresh() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
-		User bob = inviteMember(alice, "bob", "Bob", "bob@example.com");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
+		User bob = addMember("bob", "Bob", "bob@example.com");
 
 		TokenPair alicePair = tokenService.issue(alice);
 		TokenPair refreshed = tokenService.refresh(alicePair.refreshToken());
@@ -225,7 +220,7 @@ class TokenServiceTest extends AbstractIntegrationTest {
 	@Test
 	void deactivatedUserCannotRefresh() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		TokenPair pair = tokenService.issue(alice);
 
 		alice.setStatus(UserStatus.DEACTIVATED);
@@ -242,7 +237,7 @@ class TokenServiceTest extends AbstractIntegrationTest {
 	@Test
 	void expiredAndUnknownRefreshTokensAreRejected() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		RefreshToken expired = new RefreshToken();
 		expired.setUserId(alice.getId());
 		expired.setTokenHash(Tokens.sha256Hex("expired-refresh-token"));
@@ -263,8 +258,8 @@ class TokenServiceTest extends AbstractIntegrationTest {
 	@Test
 	void revokeAllForUserLeavesOtherMembersUntouched() {
 		User alice = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
-		User bob = inviteMember(alice, "bob", "Bob", "bob@example.com");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
+		User bob = addMember("bob", "Bob", "bob@example.com");
 		TokenPair alicePair = tokenService.issue(alice);
 		TokenPair bobPair = tokenService.issue(bob);
 
@@ -285,9 +280,8 @@ class TokenServiceTest extends AbstractIntegrationTest {
 		assertThat(all).isEmpty();
 	}
 
-	/** Only the first member can bootstrap; everyone else joins by invite. */
-	private User inviteMember(User admin, String username, String displayName, String email) {
-		CreateInviteResponse invite = inviteService.create(null, null, admin);
-		return inviteService.accept(invite.token(), username, displayName, email, "a-very-strong-password");
+	/** Direct member fixture; registration has its own tests. */
+	private User addMember(String username, String displayName, String email) {
+		return insertUser(username, displayName, Role.MEMBER);
 	}
 }

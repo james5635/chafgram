@@ -2,12 +2,10 @@ package io.github.james5635.chafgram.social;
 
 import io.github.james5635.chafgram.AbstractIntegrationTest;
 import io.github.james5635.chafgram.common.ApiException;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.Role;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.repository.WorkspaceSettingsRepository;
-import io.github.james5635.chafgram.identity.dto.CreateInviteResponse;
 import io.github.james5635.chafgram.social.dto.Views;
 import io.github.james5635.chafgram.common.service.AuditService;
 import io.github.james5635.chafgram.common.repository.AuditLogRepository;
@@ -54,7 +52,6 @@ import io.github.james5635.chafgram.social.service.ReactionService;
 class SocialFlowIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired MemberService memberService;
-	@Autowired InviteService inviteService;
 	@Autowired WorkspaceSettingsRepository settings;
 
 	@Autowired PostService posts;
@@ -79,10 +76,8 @@ class SocialFlowIntegrationTest extends AbstractIntegrationTest {
 	void setUp() {
 		wipeSocial();
 		admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
-		CreateInviteResponse invite = inviteService.create(null, Role.MEMBER, admin);
-		member = inviteService.accept(
-				invite.token(), "bob", "Bob", "bob@example.com", "bob-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
+		member = insertUser("bob", "Bob", Role.MEMBER);
 	}
 
 	@Test
@@ -210,9 +205,7 @@ class SocialFlowIntegrationTest extends AbstractIntegrationTest {
 
 	@Test
 	void exploreFeedShowsPublicPhotosFromAllMembers() {
-		CreateInviteResponse carolInvite = inviteService.create(null, Role.MEMBER, admin);
-		User carol = inviteService.accept(carolInvite.token(), "carol", "Carol", "carol@example.com",
-				"carol-very-strong-password");
+		User carol = insertUser("carol", "Carol", Role.MEMBER);
 
 		Post followed = posts.create(member, PostType.PHOTO, "Followed public photo",
 				List.of(readyMedia(member.getId(), MediaKind.IMAGE).getId()), PostVisibility.PUBLIC);

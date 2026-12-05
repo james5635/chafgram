@@ -1,11 +1,9 @@
 package io.github.james5635.chafgram.messaging;
 
 import io.github.james5635.chafgram.AbstractIntegrationTest;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.Role;
 import io.github.james5635.chafgram.identity.User;
-import io.github.james5635.chafgram.identity.dto.CreateInviteResponse;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
 import io.github.james5635.chafgram.media.MediaKind;
@@ -65,9 +63,6 @@ class MessagingIntegrationTest extends AbstractIntegrationTest {
 	private MemberService memberService;
 
 	@Autowired
-	private InviteService inviteService;
-
-	@Autowired
 	private MediaAssetRepository mediaAssets;
 
 	@Autowired
@@ -86,10 +81,8 @@ class MessagingIntegrationTest extends AbstractIntegrationTest {
 	void setUp() {
 		wipeSocial();
 		admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
-		CreateInviteResponse invite = inviteService.create(null, Role.MEMBER, admin);
-		member = inviteService.accept(
-				invite.token(), "bob", "Bob", "bob@example.com", "bob-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
+		member = insertUser("bob", "Bob", Role.MEMBER);
 	}
 
 	@Test
@@ -229,10 +222,7 @@ class MessagingIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	@WithMockUser(username = "alice", roles = "ADMIN")
 	void directMessageWithAnotherMembersMediaFails() throws Exception {
-		// Create carol via invite
-		CreateInviteResponse invite = inviteService.create(null, Role.MEMBER, admin);
-		User carol = inviteService.accept(
-				invite.token(), "carol", "Carol", "carol@example.com", "carol-very-strong-password");
+		User carol = insertUser("carol", "Carol", Role.MEMBER);
 		MediaAsset carolsImage = imageAsset(carol);
 		mediaAssets.save(carolsImage);
 

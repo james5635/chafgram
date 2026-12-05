@@ -2,12 +2,10 @@ package io.github.james5635.chafgram.notifications;
 
 import io.github.james5635.chafgram.AbstractIntegrationTest;
 import io.github.james5635.chafgram.common.ApiException;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.Role;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.repository.WorkspaceSettingsRepository;
-import io.github.james5635.chafgram.identity.dto.CreateInviteResponse;
 import io.github.james5635.chafgram.social.service.PostService;
 import io.github.james5635.chafgram.social.Post;
 import io.github.james5635.chafgram.social.repository.PostRepository;
@@ -45,9 +43,6 @@ class NotificationFlowIntegrationTest extends AbstractIntegrationTest {
 	private MemberService memberService;
 
 	@Autowired
-	private InviteService inviteService;
-
-	@Autowired
 	private PostService posts;
 
 	@Autowired
@@ -66,10 +61,8 @@ class NotificationFlowIntegrationTest extends AbstractIntegrationTest {
 	void setUp() {
 		wipeSocial();
 		admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
-		CreateInviteResponse invite = inviteService.create(null, Role.MEMBER, admin);
-		member = inviteService.accept(
-				invite.token(), "bob", "Bob", "bob@example.com", "bob-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
+		member = insertUser("bob", "Bob", Role.MEMBER);
 	}
 
 	private Long notifyAndGetId(User recipient, User actor, NotificationType type,

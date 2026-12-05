@@ -77,7 +77,7 @@ just db-reset              # drop all objects in the dev DB schema via Flyway cl
   touched — no `just seed` afterwards. Test-only config lives in
   `backend/api/src/test/resources/application-test.properties` (profile `test`); never add a
   test-scoped `application.properties`, it shadows the main one on the classpath.
-- Identity Backend modules implemented: `identity` (users/invites/workspace/auth token pairs/account
+- Identity Backend modules implemented: `identity` (users/workspace/auth token pairs/account
   flows, REST `/api/v1`), `social` (posts/comments/reactions/follows/feed/search + GraphQL at
   `/graphql`), `messaging` (1:1 + groups, REST), `notifications`, `moderation`
   (reports + audit log), `media` (upload/bytes + in-app async video pipeline), `mail`
@@ -113,12 +113,11 @@ just db-reset              # drop all objects in the dev DB schema via Flyway cl
   5-minute browser-cache bucket so a refresh reuses the cached bytes); `GET /api/v1/media/{id}/bytes?…`
   validates it without a bearer. Signing never touches the refresh token.
 - Public endpoints by design: `GET /api/v1/workspace`, `POST /api/v1/bootstrap`
-  (first admin only, no members yet), `POST /api/v1/register` (only when
-  `signup_mode=open`), `POST /api/v1/invites/accept`, `/api/v1/auth/**`, and
-  signed media bytes. `/graphql` and `/graphiql` are public at the HTTP boundary:
+  (first admin only, no members yet), `POST /api/v1/register` (open
+  registration), `/api/v1/auth/**`, and signed media bytes. `/graphql` and `/graphiql` are public at the HTTP boundary:
   GraphQL authorization stays in resolvers (HTTP 200 + `errors[]`); token
   validity failures are filter-level 401. Admin-only: member role/status
-  actions, invite create/list/revoke. Method security (`@PreAuthorize`) + service
+  actions. Method security (`@PreAuthorize`) + service
   layer checks; suspended members can sign in but cannot write (`MemberAccess`).
 - GraphQL client codegen (DGS) runs on `generate` against
   `src/main/resources/graphql-client/` → `build/generated/sources`, package
@@ -206,7 +205,7 @@ pnpm run preview           # serve the production build
   `repository/`, `utils/` and `dto/`; JPA entities/enums stay in the module root.
   Put new classes in the matching layer — do not flatten them back into the root.
 - **API surface:** GraphQL-first — everything goes through `/graphql` (social, identity,
-  invites, workspace, messaging, moderation). REST only for the documented keep-list in
+  workspace, messaging, moderation). REST only for the documented keep-list in
   `docs/architecture.md` (auth endpoints, media upload/bytes/signed URLs, multipart
   message sends, Actuator).
   Resolver classes carry class-level `@PreAuthorize("isFullyAuthenticated()")`; only

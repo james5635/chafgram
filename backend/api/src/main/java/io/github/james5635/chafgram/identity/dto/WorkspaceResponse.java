@@ -4,6 +4,5 @@ public record WorkspaceResponse(
 		String name,
 		String slug,
 		String primaryColor,
-		String signupMode,
 		Long logoMediaId) {
 }

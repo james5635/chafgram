@@ -77,7 +77,9 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 
 | Path | Auth | Screen | Primary action |
 |------|------|--------|----------------|
-| `/welcome` | No | Welcome / landing | Sign in or contact admin |
+| `/welcome` | No | Welcome / landing | Sign in or create an account |
+| `/register` | No | Register | Open account creation (username, email, password, confirm) → auto sign-in → `/onboarding` |
+| `/onboarding` | After sign-in | Profile setup | Avatar, display name, bio and skills, then the home feed (skippable) |
 | `/login` | No | Login | Password sign in (username or email) |
 | `/` | Yes | Home feed | Click the prompt card to compose in a modal; scroll following-feed |
 | `/explore` | Yes | Explore | Browse For You / Following / Trending / Nearby |
@@ -90,7 +92,7 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/messages` | Yes | Direct messages (list) | Open a conversation |
 | `/messages/:conversationId` | Redirect | Legacy thread URL | Redirects to `/messages` |
 | `/admin/members` | Admin | Admin: members | List/search/filter/role/suspend/deactivate |
-| `/admin/settings` | Admin | Admin: workspace settings | Name/slug/logo/color/signup mode |
+| `/admin/settings` | Admin | Admin: workspace settings | Name/slug/logo/color |
 | `/admin/audit` | Admin | Admin: audit log | Filter by actor/action/target/date |
 | `/admin/reports` | Admin | Admin: reports queue | Review/action/dismiss reports |
 | `/settings` | Yes | Member settings | Theme, Language (`English`/`日本語`), notification prefs |
@@ -265,7 +267,7 @@ Three-column layout: **left rail / content column / right rail**. Content column
 
 **Left rail** (`LeftRail` component): fixed `top-0 bottom-0 left-0`, `border-r`, `bg-[var(--surface)] backdrop-blur-md`, `w-64` expanded or `w-16` collapsed. The top row holds the brand chip + "Chafgram" wordmark (`Link to="/"` labelled "Chafgram home") and the panel-left collapse button right-aligned with `ml-auto`; when collapsed the whole brand link is hidden and only the expand icon remains. Nav links: Home · Search (`/search`) · Explore · Watch (`/watch`) · Messages · Notifications · Profile, with no unread badges in the rail. Active link: `bg-[var(--brand-light)] text-[var(--brand-dark)] font-semibold`. Inactive: `text-[var(--sea-ink-soft)] hover:bg-[var(--brand-light)]/50`. Bottom: the `AccountMenu` avatar trigger (Settings / Sign out) using `me`. Collapsed controls keep `aria-label`s. `AppShell` offsets content by `pl-64` / collapsed `pl-16` at every breakpoint with `pt-6` spacing. The choice persists in `localStorage['rail-collapsed']`.
 
-**Right rail** (`RightRail` component): `w-80`, hidden below `lg` breakpoint. "Who to follow" (kicker + member list + "See all →"), "Trending" (numbered list + external arrows), "Join Chafgram Today" card (kicker + line + blue "Sign Up" pill). **Note:** private/invite-only default (BR-1.5) — copy confirmed with owner.
+**Right rail** (`RightRail` component): `w-80`, hidden below `lg` breakpoint. "Who to follow" (kicker + member list + "See all →"), "Trending" (numbered list + external arrows), "Join Chafgram Today" card (kicker + line + blue "Sign Up" pill). **Note:** signup is open; the boundary is who can reach the instance (BR-1.5).
 
 **Responsive:** Desktop ≥ 1024px: three columns. Tablet 641–1023px: left rail collapses to icons or hides behind menu; right rail hidden; content full width. Mobile ≤ 640px: see Part III of this document.
 
@@ -286,10 +288,10 @@ Full-bleed ambient background (hero washes, `design.md` §5). Centered island-sh
 | Lead paragraph | Below h1 | `max-w-lg text-base leading-8 text-[var(--sea-ink-soft)] sm:text-lg`, `m-0` |
 | Illustration | Below lead | `relative h-64 sm:h-80 rounded-xl overflow-hidden border border-[var(--line)] bg-[color-mix(in_oklab,var(--surface-strong)80%,white_20%)]` with radial-gradient overlay + centered speech-bubble glyph SVG (`text-[var(--sea-ink-soft)] h-32 w-32`) |
 | [Sign in] | Primary CTA | `flex-1 rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)] transition hover:bg-[color-mix(in_oklab,var(--brand)30%,var(--surface-strong))] sm:flex-none sm:w-48` → `/login` |
-| [Contact your admin] | Secondary | `flex-1 rounded-full border border-[var(--line)] bg-transparent px-6 py-3 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] sm:flex-none sm:w-48` → `/welcome` |
-| Footer note | Bottom | `mt-8 text-[0.75rem] text-[var(--sea-ink-soft)]`: "New to Chafgram? Your admin creates your account via invite. Signup is invite-only by default." |
+| [Create account] | Secondary | `flex-1 rounded-full border border-[var(--line)] bg-transparent px-6 py-3 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] sm:flex-none sm:w-48` → `/register` |
+| Footer note | Bottom | `mt-8 text-[0.75rem] text-[var(--sea-ink-soft)]`: "New to Chafgram? Create an account." with a link to `/register`. |
 
-**Flow:** [Sign in] → `/login`. [Contact your admin] → info alert: signup is `invite_only` by default (BR-1.5); accepts at `POST /api/v1/invites/accept`. No public "Create account" unless `signup_mode=open`.
+**Flow:** [Sign in] → `/login`. [Create account] → `/register` (open signup, BR-1.5) → auto sign-in → `/onboarding`.
 
 Traceability: FR-1.1, FR-1.3, BR-1.3, BR-1.5.
 
@@ -306,7 +308,7 @@ Full-bleed ambient background, centered island-shell card max ~480px. No rails/n
 | Email/username input | Below heading | `.demo-input`: `w-full border border-[var(--line)] rounded-full bg-[color-mix(in_oklab,var(--surface-strong)88%,white_12%)] text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none transition focus:border-[color-mix(in_oklab,var(--brand)58%,var(--line))] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--brand)24%,transparent)]` |
 | Password input | Below email | Same `.demo-input`, `type="password"` |
 | [Continue] | Below inputs | `w-full rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)] transition disabled:opacity-55 disabled:transform-none hover:!bg-[color-mix(in_oklab,var(--brand)30%,var(--surface-strong))]`; disabled until email + password filled |
-| "Don't have an account? Contact your admin" | Below inputs | `mb-3 text-sm text-[var(--sea-ink-soft)]` + `font-semibold` "Contact your admin" |
+| "Don't have an account?" + [Create account] | Below inputs | `mb-3 text-sm text-[var(--sea-ink-soft)]` + `font-semibold` link to `/register` |
 | [← Back to welcome] | Link | `text-sm font-semibold text-[var(--brand-dark)] no-underline transition hover:text-[var(--brand)]` → `/welcome` |
 | `.demo-alert` | Error state | `rounded-lg border border-[rgba(196,71,71,0.3)] bg-[rgba(196,71,71,0.1)] p-3 text-sm text-[#9f3030]` (never shown by default) |
 
@@ -491,7 +493,7 @@ Traceability: FR-6.2, FR-6.3, FR-6.4, FR-6.6, BR-6.3–BR-6.6.
 | Member directory | On mount, before any typing | Single-column `<ul>` of `.island-shell` rows; each row has a profile `Link` with `Avatar` size 40, display name, `@username` and optional bio, plus a sibling `FollowButton` driven by `isFollowing`. Typing filters the same directory in place; clearing restores it |
 | Status rows | Directory | Deactivated members render as a plain (non-link) row reading "Deactivated member" with no follow control; suspended members keep their identity with a "Suspended" badge and a disabled `FollowButton` (BR-2.4) |
 | Load more | Below the list | Shown while `nextCursor` is non-null; `fetchMore` appends the next cursor page, merging unique members by `id` |
-| Empty / error | Query states | Empty workspace: "You're the only member of this workspace — invite colleagues!"; filtered to nothing: "No people found."; failures: `role="alert"` with a path forward; loading: `island-shell h-16 animate-pulse` skeletons |
+| Empty / error | Query states | Empty workspace: "You're the only member of this workspace yet."; filtered to nothing: "No people found."; failures: `role="alert"` with a path forward; loading: `island-shell h-16 animate-pulse` skeletons |
 | Data source | GraphQL | `memberDirectory(query: String, first: Int = 20, cursor: String): MemberDirectoryPage!` ordered by username; empty `query` lists the whole directory, a prefix narrows the same list; self and both-way blocked members are excluded, deactivated/suspended members are included with their `status` |
 
 ### Followers and Following (`/profile/$username/followers`, `/profile/$username/following`)
@@ -513,7 +515,7 @@ Access: staff-only routes enforce `ROLE_ADMIN` (architecture.md §10). Auth fail
 | Sub-screen | Path | Components |
 |------------|------|------------|
 | Members | `/admin/members` | `.demo-table-shell` overflow-x table; header `chip-bg`; row hover `lagoon` 8%; columns: avatar, username, display name, role, status, last action; role change buttons; suspend/deactivate/reactivate |
-| Workspace settings | `/admin/settings` | Workspace name, slug, logo, primary color, signup mode (`invite_only` default \| `open`); note slug/name changes never rewrite content (BR-1.6); `open` never internet-public (BR-1.5) |
+| Workspace settings | `/admin/settings` | Workspace name, slug, logo, primary color; note slug/name changes never rewrite content (BR-1.6); signup is open but bounded by instance reachability (BR-1.5) |
 | Audit log | `/admin/audit` | Filter: actor, action, target type, date range; append-only entries; admin-visible only (BR-9.1) |
 | Reports queue | `/admin/reports` | List reports (reason: spam\|harassment\|nsfw\|violence\|impersonation\|other); take ownership (`reviewing`), action (`actioned`) or dismiss (`dismissed`); rate limit 1 per member per target per 24h (BR-9.3, proposal) |
 
@@ -556,10 +558,10 @@ Single column, full viewport height, safe-area insets. Centered. Matches referen
 | Lead paragraph | Below h1 | `max-w-lg text-base leading-8 text-[var(--sea-ink-soft)] sm:text-lg`, `m-0` |
 | Illustration | Below lead | `relative h-64 sm:h-80 rounded-xl overflow-hidden border border-[var(--line)] bg-[color-mix(in_oklab,var(--surface-strong)80%,white_20%)]` with radial-gradient overlay + centered speech-bubble glyph |
 | [Sign in] | Primary CTA | `flex-1 rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)] transition hover:bg-[color-mix(in_oklab,var(--brand)30%,var(--surface-strong))] sm:flex-none sm:w-48` → `/login` |
-| [Contact your admin] | Secondary | `flex-1 rounded-full border border-[var(--line)] bg-transparent px-6 py-3 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] sm:flex-none sm:w-48` → `/welcome` |
-| Footer note | Bottom | `text-[0.75rem] text-[var(--sea-ink-soft)]`: "New to Chafgram? Your admin creates your account via invite. Signup is invite-only by default." |
+| [Create account] | Secondary | `flex-1 rounded-full border border-[var(--line)] bg-transparent px-6 py-3 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] sm:flex-none sm:w-48` → `/register` |
+| Footer note | Bottom | `text-[0.75rem] text-[var(--sea-ink-soft)]`: "New to Chafgram? Create an account." with a link to `/register`. |
 
-**Flow:** [Sign in] → `/login`. [Contact your admin] → info alert: signup is `invite_only` by default (BR-1.5); accepts at `POST /api/v1/invites/accept`. No public "Create account" unless `signup_mode=open`.
+**Flow:** [Sign in] → `/login`. [Create account] → `/register` (open signup, BR-1.5) → auto sign-in → `/onboarding`.
 
 Traceability: FR-1.1, FR-1.3, BR-1.3, BR-1.5.
 
@@ -576,7 +578,7 @@ Single column, full viewport height, safe-area insets. The collapsible rail is h
 | Email/username input | Below heading | `.demo-input`: `w-full border border-[var(--line)] rounded-full bg-[color-mix(in_oklab,var(--surface-strong)88%,white_12%)] text-sm text-[var(--sea-ink)] placeholder-[var(--sea-ink-soft)] outline-none transition focus:border-[color-mix(in_oklab,var(--brand)58%,var(--line))] focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--brand)24%,transparent)]` |
 | Password input | Below email | Same `.demo-input`, `type="password"` |
 | [Continue] | Below inputs | `w-full rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)] transition disabled:opacity-55 disabled:transform-none hover:!bg-[color-mix(in_oklab,var(--brand)30%,var(--surface-strong))]` |
-| "Don't have an account? Contact your admin" | Below inputs | `mb-3 text-sm text-[var(--sea-ink-soft)]` + `font-semibold` "Contact your admin" |
+| "Don't have an account?" + [Create account] | Below inputs | `mb-3 text-sm text-[var(--sea-ink-soft)]` + `font-semibold` link to `/register` |
 | [← Back to welcome] | Link | `text-sm font-semibold text-[var(--brand-dark)] no-underline transition hover:text-[var(--brand)]` → `/welcome` |
 | `.demo-alert` | Error state | tinted red, never a bare code — always a path forward |
 | [Need help?] | Footer area | link |
@@ -695,7 +697,7 @@ from `design.md` §8, `.demo-table-shell`).
 | Sub-screen | Components |
 |------------|------------|
 | Members | `/admin/members`: list/search/filter · avatar · username · role · status · last activity. Role change (only `admin` grants/revokes `admin`, BR-1.4). Suspend / deactivate / reactivate (FR-1.4, FR-1.5). |
-| Workspace settings | `/admin/settings`: name, slug, logo, primary color, signup mode (`invite_only` default \| `open`, FR-1.1). Slug/name changes never rewrite member content (BR-1.6). `open` never means internet-public (BR-1.5). |
+| Workspace settings | `/admin/settings`: name, slug, logo, primary color (FR-1.1). Slug/name changes never rewrite member content (BR-1.6). Signup is open but never means internet-public (BR-1.5). |
 | Audit log | `/admin/audit`: filter actor/action/target/date; append-only; admin-visible only (BR-9.1, BR-9.2, BR-11.3). |
 | Reports queue | `/admin/reports`: list reports (reason: spam\|harassment\|nsfw\|violence\|impersonation\|other); take ownership (`reviewing`), action (`actioned`) or dismiss (`dismissed`); rate limit 1 per member per target per 24h (BR-9.3, proposal). |
 
@@ -752,7 +754,7 @@ Part III. Tablet IA (icon rail or hidden menu) is still to be confirmed.
 
 1. Final IA: left rail vs top tabs for Feed · Watch · Messages · Notifications — resolved for web (rail) per design.md §13 #1; still open for tablet.
 2. Right rail ("Who to follow"/"Trending") ships in v1 or behind a flag — discover feed on/off default (BR-12 #2).
-3. "Join Chafgram today" card copy: private/invite-only default (BR-1.5) conflicts with public signup framing — confirm copy.
+3. "Join Chafgram today" card copy now matches open signup (BR-1.5).
 4. Brand mark for Chafgram (the rail's white "C" disc is a placeholder; design.md §14 #2).
 5. ~~Watch: vertical shorts vs 16:9 inline player vs both (design.md §14 #1).~~ **Resolved 2026-12-05:** vertical shorts feed at `/watch` (full-viewport theater); long videos stay inline in the home feed (§5.2.1).
 6. ~~Dark-mode watch view: pure `--bg-base` theater or lifted surface (design.md §14 #5).~~ **Resolved 2026-12-05:** the watch theater is always dark — `.watch-theater` scopes the dark token set locally (§5.2.1).

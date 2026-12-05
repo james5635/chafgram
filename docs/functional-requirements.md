@@ -12,12 +12,13 @@
 >
 > Roles: `member`, `admin` — one workspace per deployment.
 
-## 1. Identity, workspace & invites
+## 1. Identity & workspace
 
-**FR-1.1 (M)** An admin creates/configures the workspace: name, slug, logo, primary
-color, signup mode (`invite_only` default | `open`).
-**FR-1.2 (M)** Admins invite members by email or by reusable link; invites carry a role,
-expire (`expires_at`), and are accepted at most once (`accepted_at` is written).
+**FR-1.1 (M)** An admin creates/configures the workspace: name, slug, logo and primary
+color.
+**FR-1.2 (M)** Self-serve registration is always open: any visitor creates an account with
+a username, email and password, and is signed in immediately. The first account in a
+fresh deployment becomes `admin`; later accounts are `member`.
 **FR-1.3 (M)** Members authenticate with a username or email plus password. Login
 issues a short-lived bearer access JWT and an opaque, rotating refresh token stored
 as a hash and carried in an HttpOnly cookie; no HTTP sessions are used.
@@ -138,12 +139,12 @@ or deactivate any member and change roles.
 ## 10. Workspace administration & ops
 
 **FR-10.1 (M)** Admin console: members (list/search/filter/role/suspend/deactivate),
-workspace settings (name/slug/logo/color/signup mode).
+workspace settings (name/slug/logo/color).
 **FR-10.2 (S)** Audit log viewer with filter (actor, action, target type, date range).
 **FR-10.3 (S)** Backup/export: admin-triggered full export of workspace data.
 *(proposal — format TBD; GDPR-style member export per member)*
 **FR-10.4 (S)** Instance health: actuator endpoints for uptime/metrics (admin-only).
-**FR-10.5 (C)** Scheduled retention jobs (e.g., purge `processing` media, expired invites).
+**FR-10.5 (C)** Scheduled retention jobs (e.g., purge `processing` media).
 *(proposal)*
 
 See also: [`product.md`](../product.md) (intent), [`business-rules.md`](business-rules.md)

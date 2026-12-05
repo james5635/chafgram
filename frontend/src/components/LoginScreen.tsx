@@ -107,7 +107,12 @@ export default function LoginScreen() {
             <div className="mt-6 border-t border-[var(--line)] pt-6">
               <p className="mb-3 text-sm text-[var(--sea-ink-soft)]">
                 {t('auth.noAccount')}{' '}
-                <span className="font-semibold">{t('auth.contactAdmin')}</span> {t('auth.toReceiveInvite')}
+                <Link
+                  to="/register"
+                  className="font-semibold text-[var(--lagoon-deep)] no-underline transition hover:text-[var(--lagoon)]"
+                >
+                  {t('auth.createAccount')}
+                </Link>
               </p>
               <Link
                 to="/welcome"

@@ -51,11 +51,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class TokenSecurityIntegrationTest extends AbstractIntegrationTest {
 
-	private static final String PASSWORD = "a-very-strong-password";
+	private static final String PASSWORD = "a-very-strong-password1!";
 
 	private static final String ME = "{ me { username role } }";
 
-	private static final String ADMIN_ONLY = "{ invites { email } }";
+	private static final String ADMIN_ONLY = "{ members(first: 1) { id } }";
 
 	private static final String WRITE =
 			"mutation { createPost(type: NOTE, body: \\\"suspended write\\\") { id } }";
@@ -192,7 +192,7 @@ class TokenSecurityIntegrationTest extends AbstractIntegrationTest {
 		mockMvc.perform(graphql(tokenService.issue(alice()).accessToken(), ADMIN_ONLY))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.errors").doesNotExist())
-				.andExpect(jsonPath("$.data.invites").isArray());
+				.andExpect(jsonPath("$.data.members").isArray());
 
 		mockMvc.perform(graphql(tokenService.issue(user("bob")).accessToken(), ADMIN_ONLY))
 				.andExpect(status().isOk())

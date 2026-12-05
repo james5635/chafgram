@@ -32,7 +32,7 @@ class ActuatorSecurityIntegrationTest extends AbstractIntegrationTest {
 	@Autowired
 	private MemberService memberService;
 
-	private static final String ADMIN_PASSWORD = "a-very-strong-password";
+	private static final String ADMIN_PASSWORD = "a-very-strong-password1!";
 
 	@BeforeEach
 	void setUp() {

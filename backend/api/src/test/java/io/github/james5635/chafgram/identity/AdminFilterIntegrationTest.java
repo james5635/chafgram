@@ -3,7 +3,6 @@ package io.github.james5635.chafgram.identity;
 import io.github.james5635.chafgram.AbstractIntegrationTest;
 import io.github.james5635.chafgram.common.AuditLog;
 import io.github.james5635.chafgram.common.service.AuditService;
-import io.github.james5635.chafgram.identity.dto.CreateInviteResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +20,6 @@ import static org.hamcrest.Matchers.is;import static org.springframework.securit
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberService;
 
 /**
@@ -37,9 +35,6 @@ class AdminFilterIntegrationTest extends AbstractIntegrationTest {
 	private MemberService memberService;
 
 	@Autowired
-	private InviteService inviteService;
-
-	@Autowired
 	private AuditService audit;
 
 	User admin;
@@ -50,19 +45,11 @@ class AdminFilterIntegrationTest extends AbstractIntegrationTest {
 	void setUp() {
 		wipeSocial();
 		admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password");
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 
-		CreateInviteResponse memberInvite = inviteService.create(null, Role.MEMBER, admin);
-		member = inviteService.accept(memberInvite.token(),
-				"bob", "Bob", "bob@example.com", "bob-very-strong-password");
-
-		CreateInviteResponse adminInvite = inviteService.create(null, Role.ADMIN, admin);
-		secondAdmin = inviteService.accept(adminInvite.token(),
-				"maya", "Maya", "maya@example.com", "maya-very-strong-password");
-
-		CreateInviteResponse taoInvite = inviteService.create(null, Role.MEMBER, admin);
-		inviteService.accept(taoInvite.token(),
-				"tao", "Tao", "tao@example.com", "tao-very-strong-password");
+		member = insertUser("bob", "Bob", Role.MEMBER);
+		secondAdmin = insertUser("maya", "Maya", Role.ADMIN);
+		insertUser("tao", "Tao", Role.MEMBER);
 	}
 
 	// ── members: staff-only (FR-10.1) ───────────────────────────────────────

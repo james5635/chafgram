@@ -15,6 +15,14 @@ import { Textarea } from './ui/textarea'
 import { toast } from './ui/toast'
 import { UpdateProfileDocument } from '../generated/graphql'
 import { uploadMedia } from '../lib/media-upload-client'
+import {
+  MAX_BIO,
+  MAX_LOCATION,
+  MAX_SKILLS,
+  LINK_PATTERN,
+  addSkill as appendSkill,
+  removeSkill as removeSkillFrom,
+} from '../lib/profile-form'
 
 export interface EditProfileInitial {
   username?: string
@@ -28,11 +36,6 @@ export interface EditProfileInitial {
   createdAt?: string
 }
 
-const LINK_PATTERN = /^https?:\/\/\S+$/i
-const MAX_BIO = 160
-const MAX_LOCATION = 100
-const MAX_SKILLS = 20
-const MAX_SKILL_LENGTH = 30
 
 export default function EditProfileDialog({
   open,
@@ -83,27 +86,22 @@ export default function EditProfileDialog({
   }, [open, initial])
 
   function addSkill(raw: string) {
-    const trimmed = raw.trim()
-    if (!trimmed) return
-    if (trimmed.length > MAX_SKILL_LENGTH) {
+    const result = appendSkill(skills, raw)
+    if (result.error === 'length') {
+      setSkillError(t('profile.skillLength'))
+      return
+    }
+    if (result.error === 'limit') {
       setSkillError(t('profile.skillLimit'))
       return
     }
-    if (skills.length >= MAX_SKILLS) {
-      setSkillError(t('profile.skillLimit'))
-      return
-    }
-    if (skills.some((existing) => existing.toLowerCase() === trimmed.toLowerCase())) {
-      setSkillInput('')
-      return
-    }
-    setSkills([...skills, trimmed])
+    setSkills(result.skills)
     setSkillInput('')
     setSkillError(null)
   }
 
   function removeSkill(skill: string) {
-    setSkills((current) => current.filter((item) => item !== skill))
+    setSkills((current) => removeSkillFrom(current, skill))
     setSkillError(null)
   }
 

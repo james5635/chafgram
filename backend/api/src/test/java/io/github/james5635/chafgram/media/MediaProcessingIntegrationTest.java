@@ -81,7 +81,7 @@ class MediaProcessingIntegrationTest extends AbstractIntegrationTest {
 	void clean() {
 		mediaAssets.deleteAll();
 		wipeSocial();
-		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password");
+		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 	}
 
 	@Test
