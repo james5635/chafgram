@@ -18,20 +18,25 @@ const MEMBER = {
   username: 'alice',
   displayName: 'Alice Admin',
   bio: null,
+  location: null,
+  link: null,
+  skills: [],
   avatarMediaId: null,
-  role: 'ADMIN',
+  avatarUrl: null,
+  role: 'admin',
   status: 'ACTIVE',
   language: 'en',
   followerCount: 0,
   followingCount: 0,
   isFollowing: false,
+  createdAt: '2024-03-01T00:00:00Z',
 }
 
 const meMock = { request: { query: MeDocument }, result: { data: { me: MEMBER } } }
 
 function renderPanel(extraMocks: unknown[] = []) {
   return render(
-    <MockedProvider mocks={[meMock, meMock, ...(extraMocks as never[])]}>
+    <MockedProvider mocks={[meMock, meMock, meMock, ...(extraMocks as never[])]}>
       <I18nProvider>
         <SettingsPanel />
       </I18nProvider>
@@ -40,12 +45,30 @@ function renderPanel(extraMocks: unknown[] = []) {
 }
 
 describe('SettingsPanel', () => {
-  it('renders appearance, language and three labelled notification toggles', () => {
+  it('opens on General with the member identity and the section nav', async () => {
     renderPanel()
 
-    expect(screen.getByText('Appearance')).toBeInTheDocument()
-    expect(screen.getByText('Language')).toBeInTheDocument()
+    for (const name of ['General', 'Appearance', 'Language', 'Notifications']) {
+      expect(screen.getByRole('tab', { name })).toBeInTheDocument()
+    }
+    expect(await screen.findByText('Alice Admin')).toBeInTheDocument()
+    expect(screen.getByText('@alice')).toBeInTheDocument()
+    expect(screen.getByText('admin')).toBeInTheDocument()
+  })
+
+  it('shows the theme control under Appearance', async () => {
+    renderPanel()
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Appearance' }))
+
     expect(screen.getByRole('button', { name: 'Theme mode' })).toBeInTheDocument()
+  })
+
+  it('keeps three labelled notification toggles under Notifications', async () => {
+    renderPanel()
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Notifications' }))
+
     const checkboxes = screen.getAllByRole('checkbox')
     expect(checkboxes).toHaveLength(3)
     for (const checkbox of checkboxes) {
@@ -53,7 +76,7 @@ describe('SettingsPanel', () => {
     }
   })
 
-  it('has no passkeys section', () => {
+  it('does not show a passkeys section', () => {
     renderPanel()
 
     expect(screen.queryByText('Passkeys')).not.toBeInTheDocument()
@@ -66,6 +89,7 @@ describe('SettingsPanel', () => {
       result: { data: { setLanguage: { __typename: 'Member', language: 'ja' } } },
     }])
 
+    await userEvent.click(screen.getByRole('tab', { name: 'Language' }))
     await userEvent.click(await screen.findByRole('button', { name: '日本語' }))
 
     await waitFor(() => expect(document.documentElement.lang).toBe('ja'))
@@ -79,6 +103,7 @@ describe('SettingsPanel', () => {
       error: new Error('offline'),
     }])
 
+    await userEvent.click(screen.getByRole('tab', { name: 'Language' }))
     await userEvent.click(await screen.findByRole('button', { name: '日本語' }))
 
     await waitFor(() => expect(document.documentElement.lang).toBe('en'))
