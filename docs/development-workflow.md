@@ -54,8 +54,9 @@ just dev               # backend :8080 + frontend :3000 (parallel; Ctrl-C stops 
   with no `CHAFGRAM_API_URL`, the BFF calls its own origin at `/_backend/...`; Vite's
   reverse proxy (`vite.config.ts`) forwards that prefix to `http://localhost:8080`, so
   visiting `http://localhost:3000/` is enough and the backend host is declared in one
-  place. Export `CHAFGRAM_API_URL` before `just dev` to target another backend; in
-  production the BFF uses that URL (or the host's reverse proxy).
+  place. `CHAFGRAM_API_URL` only sets Vite's dev proxy target. The BFF always calls
+  `<frontend-origin>/_backend` — in dev and production — so a deployed frontend's host
+  must reverse-proxy `/_backend` to Spring Boot.
 
 ## 2.1 GraphQL codegen (frontend)
 

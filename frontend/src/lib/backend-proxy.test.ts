@@ -15,7 +15,7 @@ import { backendBaseUrl, callBackend, refreshAccessToken } from './backend-proxy
 const ACCESS_TOKEN_HEADER = 'x-chafgram-access-token'
 const RELOGIN_HEADER = 'x-chafgram-relogin'
 const REFRESH_COOKIE = 'chafgram_refresh'
-const API = 'http://localhost:8080'
+const PROXY_BASE = 'http://localhost:3000/_backend'
 
 /** Minimal Response shape for the BFF's transport-level assertions. */
 function fakeResponse(
@@ -49,7 +49,7 @@ function authHeaders(callIndex: number): Headers {
 beforeEach(() => {
   vi.clearAllMocks()
   fetchMock.fetch.mockReset()
-  process.env.CHAFGRAM_API_URL = API
+  delete process.env.CHAFGRAM_API_URL
   vi.stubGlobal('fetch', fetchMock.fetch)
   serverMocks.getRequest.mockReturnValue(
     incomingRequest({
@@ -64,26 +64,18 @@ afterEach(() => {
 })
 
 describe('backendBaseUrl', () => {
-  it('uses the Vite reverse proxy on the incoming origin during dev', () => {
-    delete process.env.CHAFGRAM_API_URL
-
+  it('always uses the frontend origin reverse-proxy path', () => {
     expect(backendBaseUrl('localhost:3000')).toBe('http://localhost:3000/_backend')
-    expect(backendBaseUrl('127.0.0.1:3000')).toBe('http://127.0.0.1:3000/_backend')
+    expect(backendBaseUrl('frontend.internal:8080')).toBe('http://frontend.internal:8080/_backend')
     expect(backendBaseUrl(null)).toBe('http://localhost:3000/_backend')
   })
 
-  it('prefers an explicit backend URL over the dev proxy', () => {
+  it('ignores CHAFGRAM_API_URL and NODE_ENV', () => {
     process.env.CHAFGRAM_API_URL = 'http://backend:8080'
-
-    expect(backendBaseUrl('localhost:3000')).toBe('http://backend:8080')
-  })
-
-  it('uses a direct backend URL in production', () => {
     const previous = process.env.NODE_ENV
-    delete process.env.CHAFGRAM_API_URL
     process.env.NODE_ENV = 'production'
     try {
-      expect(backendBaseUrl('localhost:3000')).toBe('http://localhost:8080')
+      expect(backendBaseUrl('localhost:3000')).toBe('http://localhost:3000/_backend')
     } finally {
       process.env.NODE_ENV = previous
     }
@@ -125,7 +117,7 @@ describe('callBackend bearer + refresh retry', () => {
     expect(result.status).toBe(200)
     // 1 original + 1 refresh + 1 retry.
     expect(fetchMock.fetch).toHaveBeenCalledTimes(3)
-    expect(String(fetchMock.fetch.mock.calls[1][0])).toBe(`${API}/api/v1/auth/refresh`)
+    expect(String(fetchMock.fetch.mock.calls[1][0])).toBe(`${PROXY_BASE}/api/v1/auth/refresh`)
 
     const refreshHeaders = authHeaders(1)
     expect(refreshHeaders.get('cookie')).toBe(`${REFRESH_COOKIE}=old-refresh`)
@@ -215,7 +207,7 @@ describe('callBackend bearer + refresh retry', () => {
   it('cannot mint a new access token after logout revoked the forwarded refresh cookie', async () => {
     let revoked = false
     fetchMock.fetch.mockImplementation(async (url: string, init?: RequestInit) => {
-      const path = String(url).replace(API, '')
+      const path = String(url).replace(PROXY_BASE, '')
       if (path === '/api/v1/auth/logout') {
         revoked = new Headers(init?.headers).get('cookie') === `${REFRESH_COOKIE}=old-refresh`
         return fakeResponse(204)
@@ -248,7 +240,7 @@ describe('callBackend bearer + refresh retry', () => {
 
     expect(result.status).toBe(200)
     expect(fetchMock.fetch).toHaveBeenCalledTimes(3)
-    expect(String(fetchMock.fetch.mock.calls[1][0])).toBe(`${API}/api/v1/auth/refresh`)
+    expect(String(fetchMock.fetch.mock.calls[1][0])).toBe(`${PROXY_BASE}/api/v1/auth/refresh`)
     expect(authHeaders(2).get('authorization')).toBe('Bearer upload-access')
     const retryBody = fetchMock.fetch.mock.calls[2][1].body as FormData
     expect((retryBody.get('file') as File).name).toBe('photo.png')

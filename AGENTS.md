@@ -148,9 +148,9 @@ pnpm run preview           # serve the production build
 - **Backend access goes through the BFF.** `src/lib/backend-proxy.ts` is the only module
   that talks to the Spring Boot API; server functions (`graphqlRequest`,
   `loginRequest`, `logoutRequest`, `uploadMedia`) wrap it. Never `fetch` the backend
-  from a component, and never expose the backend URL to the browser. In dev the BFF
-  egresses through Vite's same-origin `/_backend` reverse proxy (`vite.config.ts`);
-  `CHAFGRAM_API_URL` overrides it.
+  from a component, and never expose the backend URL to the browser. The BFF always
+  egresses through the same-origin `/_backend` reverse proxy: Vite provides it in dev
+  (`vite.config.ts`, target from `CHAFGRAM_API_URL`), the deployment host in production.
 - **Bearer tokens and refresh are handled by the BFF.** The browser keeps the access
   token only in memory and attaches it to every server-function call; `backend-proxy.ts`
   forwards it as `Authorization` and never relays other browser cookies. On a backend
