@@ -3,6 +3,7 @@ package io.github.james5635.chafgram.messaging.controller;
 import io.github.james5635.chafgram.common.ApiException;
 import io.github.james5635.chafgram.messaging.dto.ConversationDto;
 import io.github.james5635.chafgram.messaging.dto.MessageDto;
+import io.github.james5635.chafgram.messaging.dto.MessageViews;
 import io.github.james5635.chafgram.social.utils.CurrentMember;
 import io.github.james5635.chafgram.identity.service.MemberAccess;
 import io.github.james5635.chafgram.media.dto.MediaAssetDto;
@@ -32,28 +33,28 @@ public class MessagingMutationResolver {
 	private final MessagingService messaging;
 	private final MemberAccess access;
 	private final CurrentMember current;
-	private final MediaAssetRepository mediaAssets;
-	private final MessageMediaRepository messageMedia;
+	private final MessageViews messageViews;
 
 	public MessagingMutationResolver(MessagingService messaging, MemberAccess access, CurrentMember current,
-			MediaAssetRepository mediaAssets, MessageMediaRepository messageMedia) {
+			MessageViews messageViews) {
 		this.messaging = messaging;
 		this.access = access;
 		this.current = current;
-		this.mediaAssets = mediaAssets;
-		this.messageMedia = messageMedia;
+		this.messageViews = messageViews;
 	}
 
 	@MutationMapping
 	public MessageDto sendDirectMessage(@Argument Long userId, @Argument String body, @Argument List<Long> mediaIds) {
 		var actor = access.requireWriteable(current.require().getUsername());
-		return toDto(messaging.send(actor, userId, body, mediaIds), mediaAssets, messageMedia);
+		return messageViews.toDto(messaging.send(actor, userId, body, mediaIds), actor);
 	}
 
 	@MutationMapping
-	public MessageDto sendMessage(@Argument Long conversationId, @Argument String body, @Argument List<Long> mediaIds) {
+	public MessageDto sendMessage(@Argument Long conversationId, @Argument String body,
+			@Argument List<Long> mediaIds, @Argument Long postId) {
 		var actor = access.requireWriteable(current.require().getUsername());
-		return toDto(messaging.sendToConversation(actor, conversationId, body, mediaIds), mediaAssets, messageMedia);
+		return messageViews.toDto(
+				messaging.sendToConversation(actor, conversationId, body, mediaIds, postId), actor);
 	}
 
 	@MutationMapping
@@ -114,17 +115,5 @@ public class MessagingMutationResolver {
 		return new ConversationDto(c.getId(), c.getType().name().toLowerCase(), c.getTitle(), c.getUpdatedAt());
 	}
 
-	private static MessageDto toDto(Message m, MediaAssetRepository mediaAssets, MessageMediaRepository messageMedia) {
-		Long senderId = m.getSenderId() == null ? -1L : m.getSenderId();
-		List<MediaAssetDto> media = messageMedia.findByMessageId(m.getId()).stream()
-				.map(mm -> mediaAssets.findById(mm.getMediaId()).orElse(null))
-				.filter(Objects::nonNull)
-				.map(ma -> new MediaAssetDto(ma.getId(), ma.getKind().name().toLowerCase(), ma.getStatus().name().toLowerCase(),
-						ma.getOwnerUserId(), ma.getMimeType(), ma.getWidth(), ma.getHeight(),
-						ma.getDurationMs(), ma.getBlurhash(), ma.getThumbnailKey() != null,
-						ma.getSizeBytes() == null ? null : ma.getSizeBytes().toString(),
-						ma.getCreatedAt()))
-				.collect(Collectors.toList());
-		return new MessageDto(m.getId(), m.getConversationId(), senderId, m.getType().name().toLowerCase(), m.getBody(), media, m.getCreatedAt());
-	}
+
 }

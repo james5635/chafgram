@@ -100,6 +100,7 @@ mutation CreateComment($postId: ID!, $parentId: ID, $body: String!) {
   createComment(postId: $postId, parentId: $parentId, body: $body) {
     id
     postId
+    parentId
     body
     createdAt
     author {
@@ -117,12 +118,41 @@ mutation CreateComment($postId: ID!, $parentId: ID, $body: String!) {
 query PostComments($postId: ID!, $first: Int = 50) {
   postComments(postId: $postId, first: $first) {
     id
+    parentId
     body
     createdAt
     author {
       id
       username
       displayName
+      avatarUrl
+    }
+  }
+}
+
+mutation DeletePost($id: ID!) {
+  deletePost(id: $id)
+}
+
+query PostById($id: ID!) {
+  post(id: $id) {
+    id
+    type
+    visibility
+    body
+    editedAt
+    createdAt
+    commentCount
+    reactionCount
+    myReaction
+    isSaved
+    mediaIds
+    mediaUrls
+    author {
+      id
+      username
+      displayName
+      avatarMediaId
       avatarUrl
     }
   }

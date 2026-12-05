@@ -301,7 +301,7 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 		var group = messaging.createGroup(admin, "Team", List.of(alice.getId()));
 		// the sender must own the asset — attaching someone else's media is rejected
 		MediaAsset asset = createMediaWithExplicitId(admin, FAR_ASSET_ID + 2);
-		messaging.sendToConversation(admin, group.getId(), "look at this", List.of(asset.getId()));
+		messaging.sendToConversation(admin, group.getId(), "look at this", List.of(asset.getId()), null);
 
 		// alice2 leaves the group — the retained membership row must not grant access
 		messaging.leave(alice, group.getId());

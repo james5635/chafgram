@@ -9,6 +9,12 @@ import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
 import io.github.james5635.chafgram.media.MediaKind;
 import io.github.james5635.chafgram.media.MediaStatus;
 import io.github.james5635.chafgram.social.utils.CurrentMember;
+import io.github.james5635.chafgram.social.Post;
+import io.github.james5635.chafgram.social.PostType;
+import io.github.james5635.chafgram.social.PostVisibility;
+import io.github.james5635.chafgram.messaging.dto.MessageViews;
+import io.github.james5635.chafgram.social.service.PostService;
+import io.github.james5635.chafgram.common.ApiException;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -73,6 +79,12 @@ class MessagingIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private ConversationRepository conversations;
+
+	@Autowired
+	private PostService posts;
+
+	@Autowired
+	private MessageViews messageViews;
 
 	User admin;
 	User member;
@@ -449,4 +461,77 @@ class MessagingIntegrationTest extends AbstractIntegrationTest {
 			throw new IllegalStateException(e);
 		}
 	}
+	// ── sharing a post into a conversation ─────────────────────────────────
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void sharingAPostStoresAPostReference() {
+		var conversation = messaging.send(admin, member.getId(), "hi", List.of());
+		Post post = posts.create(admin, PostType.NOTE, "share me", List.of());
+
+		Message shared = messaging.sendToConversation(
+				admin, conversation.getConversationId(), null, List.of(), post.getId());
+
+		assertThat(shared.getType()).isEqualTo(MessageType.POST);
+		assertThat(shared.getPostId()).isEqualTo(post.getId());
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void sharedPostIsResolvedForViewersWhoCanSeeIt() {
+		var conversation = messaging.send(admin, member.getId(), "hi", List.of());
+		Post post = posts.create(admin, PostType.NOTE, "share me", List.of());
+		Message shared = messaging.sendToConversation(
+				admin, conversation.getConversationId(), null, List.of(), post.getId());
+
+		assertThat(messageViews.toDto(shared, admin).sharedPost().id())
+				.isEqualTo(post.getId());
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void sharedPostDegradesToNullForPrivateOrDeletedPosts() {
+		var conversation = messaging.send(admin, member.getId(), "hi", List.of());
+		Post privatePost = posts.create(admin, PostType.NOTE, "private", List.of(), PostVisibility.PRIVATE);
+		Message privateShare = messaging.sendToConversation(
+				admin, conversation.getConversationId(), null, List.of(), privatePost.getId());
+
+		assertThat(messageViews.toDto(privateShare, member).sharedPost()).isNull();
+
+		Post deleted = posts.create(admin, PostType.NOTE, "gone soon", List.of());
+		Message deletedShare = messaging.sendToConversation(
+				admin, conversation.getConversationId(), null, List.of(), deleted.getId());
+		posts.delete(admin, deleted.getId());
+
+		assertThat(messageViews.toDto(deletedShare, admin).sharedPost()).isNull();
+	}
+
+	@Test
+	@WithMockUser(username = "bob", roles = "MEMBER")
+	void cannotShareAPostYouCannotView() {
+		var conversation = messaging.send(admin, member.getId(), "hi", List.of());
+		Post privatePost = posts.create(admin, PostType.NOTE, "private", List.of(), PostVisibility.PRIVATE);
+
+		assertThatThrownBy(() -> messaging.sendToConversation(
+				member, conversation.getConversationId(), null, List.of(), privatePost.getId()))
+				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void sendMessageMutationAcceptsAPostId() throws Exception {
+		var conversation = messaging.send(admin, member.getId(), "hi", List.of());
+		Post post = posts.create(admin, PostType.NOTE, "share me", List.of());
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"mutation { sendMessage(conversationId: \\\""
+								+ conversation.getConversationId() + "\\\", postId: \\\"" + post.getId()
+								+ "\\\") { type sharedPost { id } } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.sendMessage.type", is("post")))
+				.andExpect(jsonPath("$.data.sendMessage.sharedPost.id", is(String.valueOf(post.getId()))));
+	}
+
 }

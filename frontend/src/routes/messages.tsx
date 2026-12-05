@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Message, MessageContent } from '@/components/ui/message'
+import PostShareCard from '@/components/PostShareCard'
 import { Bubble, BubbleContent } from '@/components/ui/bubble'
 import {
   MessageScroller,
@@ -172,7 +173,11 @@ export function Messages() {
                               <MessageContent>
                                 <Bubble variant={mine ? 'default' : 'outline'} align={mine ? 'end' : 'start'} className="max-w-[75%] rounded-xl">
                                   <BubbleContent className={`rounded-xl px-3 py-2 text-sm ${mine ? '' : 'text-[var(--sea-ink)]'}`}>
-                                    <p className="m-0 leading-6">{message.body}</p>
+                                    {message.type === 'post' ? (
+                                      <PostShareCard post={message.sharedPost} />
+                                    ) : (
+                                      <p className="m-0 leading-6">{message.body}</p>
+                                    )}
                                     <p className={`m-0 mt-0.5 text-right text-[0.65rem] ${mine ? 'text-white/75' : 'text-[var(--sea-ink-soft)]'}`}>{message.createdAt}</p>
                                   </BubbleContent>
                                 </Bubble>

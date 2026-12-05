@@ -1,14 +1,24 @@
 import { Link } from '@tanstack/react-router'
-import { useMutation, useQuery } from '@apollo/client/react'
+import { useApolloClient, useMutation, useQuery } from '@apollo/client/react'
 import { useEffect, useRef, useState } from 'react'
-import { Heart, MessageSquare, Share2, Bookmark, MoreHorizontal } from 'lucide-react'
+import { Heart, MessageSquare, Share2, Bookmark, MoreHorizontal, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   CreateCommentDocument,
+  DeletePostDocument,
+  MeDocument,
   PostCommentsDocument,
   ReactToPostDocument,
   UnreactToPostDocument,
@@ -16,6 +26,7 @@ import {
 import type { PostCommentsQuery, ReactToPostMutation } from '@/generated/graphql'
 import { refreshMediaUrl } from '@/lib/media-server'
 import ImageLightbox from './ImageLightbox'
+import SharePostSheet from './SharePostSheet'
 import { formatCreatedAt } from '../lib/post-mappers'
 import { useI18n } from '../i18n'
 
@@ -102,6 +113,7 @@ export default function PostCard({ post }: PostCardProps) {
           const added = {
             __typename: 'Comment',
             id: comment.id,
+            parentId: comment.parentId,
             body: comment.body,
             createdAt: comment.createdAt,
             author: comment.author,
@@ -149,9 +161,22 @@ export default function PostCard({ post }: PostCardProps) {
   const [showCommentInput, setShowCommentInput] = useState(false)
   const [commentText, setCommentText] = useState('')
   const [postedComments, setPostedComments] = useState<ThreadComment[]>([])
+  const [replyingTo, setReplyingTo] = useState<string | null>(null)
+  const [replyText, setReplyText] = useState('')
+  const [collapsedReplies, setCollapsedReplies] = useState<Set<string>>(new Set())
+  const [shareOpen, setShareOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleted, setDeleted] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState(false)
+  const apollo = useApolloClient()
+  const { data: meData } = useQuery(MeDocument)
+  const me = meData?.me
+  const canDelete = !!me && (me.username === post.author.username || me.role === 'admin')
+  const [deletePost] = useMutation(DeletePostDocument)
   const { data: commentsData, loading: commentsLoading } = useQuery(PostCommentsDocument, {
     variables: { postId: post.id, first: 50 },
-    skip: !showComments,
+    skip: deleted || !showComments,
   })
   // Keep just-posted comments in local state as well as the cache: the cache
   // write can race the in-flight PostComments query and be overwritten by its
@@ -159,6 +184,15 @@ export default function PostCard({ post }: PostCardProps) {
   const comments = [...(commentsData?.postComments ?? []), ...postedComments].filter(
     (comment, index, all) => all.findIndex((other) => other.id === comment.id) === index,
   )
+  const topLevelComments = comments.filter((comment) => !comment.parentId)
+  const repliesFor = (id: string) => comments.filter((comment) => comment.parentId === id)
+  const toggleReplies = (id: string) =>
+    setCollapsedReplies((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
 
   const handleLike = async () => {
     if (reactionInFlight.current) return
@@ -182,31 +216,33 @@ export default function PostCard({ post }: PostCardProps) {
     }
   }
 
-  const handleCommentSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!commentText.trim() || commentInFlight.current) return
+  async function submitComment(bodyText: string, parentId: string | null): Promise<boolean> {
+    if (!bodyText.trim() || commentInFlight.current) return false
     commentInFlight.current = true
-    const body = commentText.trim()
+    const body = bodyText.trim()
     const optimisticId = `local-${Date.now()}`
     setPostedComments((current) => [
       ...current,
       {
         id: optimisticId,
+        parentId,
         body,
         createdAt: new Date().toISOString(),
         author: { id: 'me', username: 'me', displayName: 'You', avatarUrl: null },
       },
     ])
     try {
-      const { data } = await createComment({
-        variables: { postId: post.id, body },
-      })
+      const variables = parentId
+        ? { postId: post.id, parentId, body }
+        : { postId: post.id, body }
+      const { data } = await createComment({ variables })
       const created = data?.createComment
       if (created) {
         setPostedComments((current) => current.map((comment) =>
           comment.id === optimisticId
             ? {
                 id: created.id,
+                parentId: created.parentId ?? parentId,
                 body: created.body,
                 createdAt: created.createdAt,
                 author: {
@@ -220,15 +256,77 @@ export default function PostCard({ post }: PostCardProps) {
         ))
       } else {
         setPostedComments((current) => current.filter((comment) => comment.id !== optimisticId))
+        return false
       }
-      setCommentText('')
-      setShowCommentInput(false)
+      return true
     } catch (error) {
       setPostedComments((current) => current.filter((comment) => comment.id !== optimisticId))
       console.error('Failed to create comment:', error)
+      return false
     } finally {
       commentInFlight.current = false
     }
+  }
+
+  async function handleCommentSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (await submitComment(commentText, null)) {
+      setCommentText('')
+      setShowCommentInput(false)
+    }
+  }
+
+  async function handleReplySubmit(parentId: string) {
+    if (await submitComment(replyText, parentId)) {
+      setReplyingTo(null)
+      setReplyText('')
+    }
+  }
+
+  async function confirmDelete() {
+    setDeleting(true)
+    setDeleteError(false)
+    setDeleted(true)
+    setDeleteOpen(false)
+    try {
+      await deletePost({ variables: { id: post.id } })
+      apollo.cache.evict({ id: apollo.cache.identify({ __typename: 'Post', id: post.id }) })
+      apollo.cache.gc()
+    } catch (error) {
+      setDeleted(false)
+      setDeleteError(true)
+      console.error('Failed to delete post:', error)
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const renderComment = (comment: ThreadComment) => (
+    <div className="flex gap-2">
+      <Avatar size="sm" aria-label={comment.author.displayName}>
+        {comment.author.avatarUrl && (
+          <AvatarImage src={comment.author.avatarUrl} alt={comment.author.displayName} />
+        )}
+        <AvatarFallback name={comment.author.displayName} seed={comment.author.username} />
+      </Avatar>
+      <div className="min-w-0">
+        <p className="m-0 text-xs font-semibold text-[var(--sea-ink)]">
+          {comment.author.displayName}
+          <span className="ml-2 font-normal text-[var(--sea-ink-soft)]">
+            {formatCreatedAt(comment.createdAt, language)}
+          </span>
+        </p>
+        <p className="m-0 text-sm leading-6 text-[var(--sea-ink)]">{comment.body}</p>
+      </div>
+    </div>
+  )
+
+  if (deleted) {
+    return (
+      <Card className="island-shell rise-in rounded-xl p-5">
+        <p className="m-0 text-sm text-[var(--sea-ink-soft)]">{t('post.deleted')}</p>
+      </Card>
+    )
   }
 
   return (
@@ -247,10 +345,40 @@ export default function PostCard({ post }: PostCardProps) {
           </Link>
         </div>
 
-        <Button variant="ghost" size="icon" className="ml-auto text-[var(--sea-ink-soft)]" aria-label={t('post.moreOptions')}>
-          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-        </Button>
+        {canDelete && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="ghost" size="icon" className="ml-auto text-[var(--sea-ink-soft)]" aria-label={t('post.moreOptions')}>
+                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-start gap-2 text-destructive"
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    <Trash2 aria-hidden="true" />
+                    {t('post.delete')}
+                  </Button>
+                }
+              />
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
+
+      {deleteError && (
+        <Alert variant="destructive" className="mx-4 my-2">
+          <AlertDescription>{t('post.deleteFailed')}</AlertDescription>
+        </Alert>
+      )}
 
       {post.body && (
         <div className="px-4 sm:px-5 pt-1 sm:pt-0 pb-3">
@@ -365,6 +493,7 @@ export default function PostCard({ post }: PostCardProps) {
             size="sm"
             className="gap-1.5 text-sm font-medium text-[var(--sea-ink-soft)] transition hover:text-[var(--brand-dark)]"
             aria-label={t('post.share')}
+            onClick={() => setShareOpen(true)}
           >
             <Share2 className="h-4 w-4" aria-hidden="true" />
             Share
@@ -386,25 +515,76 @@ export default function PostCard({ post }: PostCardProps) {
               <p className="m-0 text-sm text-[var(--sea-ink-soft)]">{t('post.noComments')}</p>
             )}
             <ul className="m-0 list-none space-y-3 p-0">
-              {comments.map((comment) => (
-                <li key={comment.id} className="flex gap-2">
-                  <Avatar size="sm" aria-label={comment.author.displayName}>
-                    {comment.author.avatarUrl && (
-                      <AvatarImage src={comment.author.avatarUrl} alt={comment.author.displayName} />
+              {topLevelComments.map((comment) => {
+                const replies = repliesFor(comment.id)
+                const collapsed = collapsedReplies.has(comment.id)
+                return (
+                  <li key={comment.id} className="space-y-2">
+                    {renderComment(comment)}
+
+                    <div className="flex items-center gap-2 pl-10">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs font-semibold text-[var(--sea-ink-soft)]"
+                        aria-label={t('post.replyTo', { name: comment.author.displayName })}
+                        onClick={() => {
+                          setReplyingTo(comment.id)
+                          setReplyText(`@${comment.author.username} `)
+                        }}
+                      >
+                        {t('post.reply')}
+                      </Button>
+                      {replies.length > 0 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs font-semibold text-[var(--sea-ink-soft)]"
+                          aria-expanded={!collapsed}
+                          onClick={() => toggleReplies(comment.id)}
+                        >
+                          {replies.length === 1 ? t('post.oneReply') : t('post.replies', { n: replies.length })}
+                        </Button>
+                      )}
+                    </div>
+
+                    {replyingTo === comment.id && (
+                      <form
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          void handleReplySubmit(comment.id)
+                        }}
+                        className="ml-12 flex gap-2"
+                      >
+                        <Input
+                          value={replyText}
+                          onChange={(event) => setReplyText(event.target.value)}
+                          placeholder={t('post.replyPlaceholder')}
+                          autoFocus
+                          disabled={creatingComment}
+                          className="flex-1"
+                        />
+                        <Button
+                          type="submit"
+                          size="sm"
+                          aria-label={t('post.sendReply')}
+                          disabled={creatingComment || !replyText.trim()}
+                        >
+                          {t('post.reply')}
+                        </Button>
+                      </form>
                     )}
-                    <AvatarFallback name={comment.author.displayName} seed={comment.author.username} />
-                  </Avatar>
-                  <div className="min-w-0">
-                    <p className="m-0 text-xs font-semibold text-[var(--sea-ink)]">
-                      {comment.author.displayName}
-                      <span className="ml-2 font-normal text-[var(--sea-ink-soft)]">
-                        {formatCreatedAt(comment.createdAt, language)}
-                      </span>
-                    </p>
-                    <p className="m-0 text-sm leading-6 text-[var(--sea-ink)]">{comment.body}</p>
-                  </div>
-                </li>
-              ))}
+
+                    {!collapsed && replies.length > 0 && (
+                      <ul data-testid={`replies-${comment.id}`} className="m-0 ml-12 list-none space-y-3 border-l border-[var(--line)] p-0 pl-3">
+                        {replies.map((reply) => (
+                          <li key={reply.id}>{renderComment(reply)}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           </div>
         )}
@@ -439,6 +619,25 @@ export default function PostCard({ post }: PostCardProps) {
           if (originalIndex !== undefined) void handleMediaError(originalIndex)
         }}
       />
+
+      <SharePostSheet postId={post.id} open={shareOpen} onOpenChange={setShareOpen} />
+
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{t('post.deleteTitle')}</DialogTitle>
+            <DialogDescription>{t('post.deleteBody')}</DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setDeleteOpen(false)} disabled={deleting}>
+              {t('post.cancel')}
+            </Button>
+            <Button variant="destructive" onClick={() => void confirmDelete()} disabled={deleting}>
+              {deleting ? t('post.deleting') : t('post.delete')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   )
 }
