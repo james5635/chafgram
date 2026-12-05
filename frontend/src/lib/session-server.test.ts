@@ -24,13 +24,51 @@ vi.mock('./backend-proxy', () => ({
 }))
 
 import { RELOGIN_HEADER } from './auth-client'
-import { loginRequest, logoutRequest, refreshRequest } from './session-server'
+import { loginRequest, logoutRequest, refreshRequest, registerRequest } from './session-server'
 
 beforeEach(() => {
   vi.clearAllMocks()
 })
 
 describe('session server functions', () => {
+  it('returns the backend problem code from a rejected registration', async () => {
+    mocks.callBackend.mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: async () => ({ code: 'USERNAME_TAKEN' }),
+    })
+
+    const result = await registerRequest({
+      data: { username: 'bob', email: 'bob@example.com', password: 'Passw0rd!' },
+    })
+
+    expect(mocks.callBackend).toHaveBeenCalledWith({
+      path: '/api/v1/register',
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        username: 'bob',
+        displayName: 'bob',
+        email: 'bob@example.com',
+        password: 'Passw0rd!',
+      }),
+    })
+    expect(result).toEqual({ ok: false, code: 'USERNAME_TAKEN' })
+  })
+
+  it('returns the access token from a successful registration', async () => {
+    mocks.callBackend.mockResolvedValue({
+      ok: true,
+      json: async () => ({ accessToken: 'register-access' }),
+    })
+
+    const result = await registerRequest({
+      data: { username: 'bob', email: 'bob@example.com', password: 'Passw0rd!' },
+    })
+
+    expect(result).toEqual({ ok: true, accessToken: 'register-access' })
+  })
+
   it('returns only the access token from a successful login', async () => {
     mocks.callBackend.mockResolvedValue({
       ok: true,

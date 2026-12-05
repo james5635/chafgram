@@ -6,11 +6,13 @@ describe('isUsernameValid', () => {
     expect(isUsernameValid('rojame')).toBe(true)
     expect(isUsernameValid('ro-jame1')).toBe(true)
     expect(isUsernameValid('ROJAME')).toBe(true)
+    expect(isUsernameValid('ab-')).toBe(true) // backend allows a trailing hyphen
   })
 
   it('rejects short, leading-dash and too-long names', () => {
     expect(isUsernameValid('ab')).toBe(false)
     expect(isUsernameValid('-ab')).toBe(false)
+    expect(isUsernameValid('a'.repeat(30))).toBe(true)
     expect(isUsernameValid('a'.repeat(31))).toBe(false)
     expect(isUsernameValid('has space')).toBe(false)
   })

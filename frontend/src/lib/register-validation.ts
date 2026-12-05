@@ -1,6 +1,6 @@
 /** Client-side mirror of the backend registration rules (MemberService/Validation). */
 
-const USERNAME = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/
+const USERNAME = /^[a-z0-9][a-z0-9-]{2,29}$/
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const DIGIT = /\d/
 const SYMBOL = /[^A-Za-z0-9]/

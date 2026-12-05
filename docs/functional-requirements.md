@@ -12,7 +12,7 @@
 >
 > Roles: `member`, `admin` — one workspace per deployment.
 
-## 1. Identity, workspace & invites
+## 1. Identity & workspace
 
 **FR-1.1 (M)** An admin creates/configures the workspace: name, slug, logo and primary
 color.
@@ -139,12 +139,12 @@ or deactivate any member and change roles.
 ## 10. Workspace administration & ops
 
 **FR-10.1 (M)** Admin console: members (list/search/filter/role/suspend/deactivate),
-workspace settings (name/slug/logo/color/signup mode).
+workspace settings (name/slug/logo/color).
 **FR-10.2 (S)** Audit log viewer with filter (actor, action, target type, date range).
 **FR-10.3 (S)** Backup/export: admin-triggered full export of workspace data.
 *(proposal — format TBD; GDPR-style member export per member)*
 **FR-10.4 (S)** Instance health: actuator endpoints for uptime/metrics (admin-only).
-**FR-10.5 (C)** Scheduled retention jobs (e.g., purge `processing` media, expired invites).
+**FR-10.5 (C)** Scheduled retention jobs (e.g., purge `processing` media).
 *(proposal)*
 
 See also: [`product.md`](../product.md) (intent), [`business-rules.md`](business-rules.md)

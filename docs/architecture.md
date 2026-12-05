@@ -194,7 +194,7 @@ io.github.james5635.chafgram
 - `POST /api/v1/auth/refresh` — refresh cookie → rotated refresh cookie + new access JWT
 - `POST /api/v1/auth/logout` — bearer + refresh cookie → revoke row + clear cookie
 - `POST /api/v1/bootstrap` — first-run setup; creates the first admin and issues a token pair
-- `POST /api/v1/register` — self-serve signup (only when `signup_mode=open`); issues a token pair
+- `POST /api/v1/register` — self-serve signup (always open; the first account becomes admin); issues a token pair
 - `POST /api/v1/media` — multipart media upload (image/video)
 - `GET /api/v1/media/{id}/signed-url` — bearer-protected; issues a signed bytes URL valid for
   at least an hour, rounded out to a 5-minute cache bucket (stable URL across refreshes)
@@ -362,10 +362,11 @@ upload (REST multipart)            in-app async pipeline
 | Concern | Approach |
 |---------|----------|
 | Artifact | OCI image for backend + static assets via frontend build; `compose.yaml` for the full self-hosted stack (app + MySQL + volume) — dev compose exists today and doubles as the reference |
-| Migrations | Flyway via `:api:flywayMigrate` (`just migrate`), not at app boot; additive only; `V1__init.sql` baseline, `V2` media column alignment, `V3` `users.email_verified_at`, `V4` `media_assets.thumbnail_key`, `V5` `refresh_tokens`, `V6` drop WebAuthn tables, `V7` `posts.visibility` + `idx_posts_visibility_type_id`, `V8` remove the `moderator` role, `V9` `users.language` (migrations in `backend/api/src/main/resources/db/migration/`; `backend/api/src/main/resources/db` is the single source of truth for the schema) |
+| Migrations | Flyway via `:api:flywayMigrate` (`just migrate`), not at app boot; additive only; `V1__init.sql` baseline, `V2` media column alignment, `V3` `users.email_verified_at`, `V4` `media_assets.thumbnail_key`, `V5` `refresh_tokens`, `V6` drop WebAuthn tables, `V7` `posts.visibility` + `idx_posts_visibility_type_id`, `V8` remove the `moderator` role, `V9` `users.language`, `V10` profile location/link/skills, `V11` drop `workspace_settings.signup_mode` (migrations in `backend/api/src/main/resources/db/migration/`; `backend/api/src/main/resources/db` is the single source of truth for the schema) |
 | V7 restore | Forward-only by design. To roll back, drop `idx_posts_visibility_type_id` and the `visibility` column; all rows were default `public`, so no data is synthesized. |
 | V8 restore | Widen `users.role` and `invites.role` back to `ENUM('member','moderator','admin')`. Demoted rows cannot be identified, so their former `moderator` role is not recoverable; admins can re-grant deliberately. |
 | V9 restore | Drop `users.language`; every member returns to the default English UI. |
+| V11 restore | Restore `workspace_settings.signup_mode` from a database backup; the column is no longer read, so there is no synthetic value to recreate it with. |
 | Backups | `mysqldump`/volume snapshot, admin-facing docs; restore tested per release |
 | TLS | Terminated at company reverse proxy; app serves plain HTTP internally |
 | Observability | Actuator health/metrics; logs to stdout; **no** mandatory external telemetry |

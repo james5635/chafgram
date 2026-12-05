@@ -186,8 +186,8 @@ pre-push hook installed with `just bootstrap`. Docs-only changes are exempt from
 ## 6. API conventions (GraphQL-first)
 
 - Everything is GraphQL at `/graphql`. REST exists only for what GraphQL cannot
-  express — the keep-list (auth/login/refresh/logout, first-admin bootstrap/signup/invite
-  claim, media upload/`bytes`/signed URLs, multipart message sends, Actuator) is
+  express — the keep-list (auth/login/refresh/logout, first-admin bootstrap/signup,
+  media upload/`bytes`/signed URLs, multipart message sends, Actuator) is
   documented in [`architecture.md`](architecture.md).
 - Adding an API: new/extended `.graphqls` (one file per DTO) + resolver + DTO, then
   re-sync `build/generated-sources` via `./gradlew :api:generateJava` (DGS codegen).

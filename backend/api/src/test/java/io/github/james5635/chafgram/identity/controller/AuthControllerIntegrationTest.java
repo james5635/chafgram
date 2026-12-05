@@ -226,6 +226,30 @@ class AuthControllerIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void registerReportsDuplicateCodesInTheProblemDetail() throws Exception {
+		memberService.bootstrap("alice", "Alice", "alice@example.com", PASSWORD);
+		mockMvc.perform(post("/api/v1/register")
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(accountJson("bob", "Bob", "bob@example.com")))
+				.andExpect(status().isCreated());
+
+		mockMvc.perform(post("/api/v1/register")
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(accountJson("bob", "Bob 2", "bob2@example.com")))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code", is("USERNAME_TAKEN")));
+
+		mockMvc.perform(post("/api/v1/register")
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(accountJson("bobby", "Bobby", "bob@example.com")))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code", is("EMAIL_TAKEN")));
+	}
+
+	@Test
 	void theInviteAcceptanceEndpointIsGone() throws Exception {
 		mockMvc.perform(post("/api/v1/invites/accept")
 						.with(csrf())
