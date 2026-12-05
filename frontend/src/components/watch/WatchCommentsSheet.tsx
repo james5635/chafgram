@@ -80,6 +80,7 @@ export default function WatchCommentsSheet({ postId, open, onOpenChange }: Watch
         __typename: 'Comment',
         id: optimisticId,
         postId,
+        parentId: null,
         body,
         createdAt: new Date().toISOString(),
         reactionCount: 0,

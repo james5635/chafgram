@@ -824,3 +824,117 @@ describe('PostCard optimistic actions', () => {
     expect(screen.getByRole('button', { name: 'コメント' })).toBeInTheDocument()
   })
 })
+
+describe('PostCard replies', () => {
+  const alice = { __typename: 'Member' as const, id: 'a1', username: 'alice', displayName: 'Alice', avatarUrl: null }
+  const bob = { __typename: 'Member' as const, id: 'a2', username: 'bob', displayName: 'Bob', avatarUrl: null }
+
+  function commentsMock(comments: unknown[]) {
+    return {
+      request: { query: PostCommentsDocument, variables: { postId: '1', first: 50 } },
+      result: { data: { postComments: comments } },
+    }
+  }
+
+  const topLevel = {
+    __typename: 'Comment',
+    id: 'c1',
+    body: 'Top level',
+    parentId: null,
+    createdAt: '2026-11-25T10:00:00Z',
+    author: alice,
+  }
+
+  it('shows Reply only on top-level comments', async () => {
+    render(
+      <MockedProvider
+        mocks={[
+          feedMock(null, 248, 2),
+          commentsMock([
+            topLevel,
+            { __typename: 'Comment', id: 'c2', body: 'A reply', parentId: 'c1', createdAt: '2026-11-25T10:05:00Z', author: bob },
+          ]),
+        ]}
+      >
+        <FeedPostCard />
+      </MockedProvider>,
+    )
+
+    fireEvent.click(await screen.findByLabelText('Comment'))
+
+    expect(await screen.findByRole('button', { name: 'Reply to Alice' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reply to Bob' })).not.toBeInTheDocument()
+  })
+
+  it('sends parentId and renders the reply nested under its parent', async () => {
+    render(
+      <MockedProvider
+        mocks={[
+          feedMock(null, 248, 2),
+          commentsMock([topLevel]),
+          {
+            request: {
+              query: CreateCommentDocument,
+              variables: { postId: '1', parentId: 'c1', body: 'Nice' },
+            },
+            result: {
+              data: {
+                createComment: {
+                  __typename: 'Comment',
+                  id: 'c3',
+                  postId: '1',
+                  parentId: 'c1',
+                  body: 'Nice',
+                  createdAt: '2026-11-25T11:00:00Z',
+                  author: bob,
+                  reactionCount: 0,
+                  myReaction: null,
+                },
+              },
+            },
+          },
+        ]}
+      >
+        <FeedPostCard />
+      </MockedProvider>,
+    )
+
+    fireEvent.click(await screen.findByLabelText('Comment'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Reply to Alice' }))
+
+    const input = screen.getByPlaceholderText('Reply…')
+    expect(input).toHaveValue('@alice ')
+    fireEvent.change(input, { target: { value: 'Nice' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send reply' }))
+
+    const reply = await screen.findByText('Nice')
+    expect(reply.closest('ul')).toHaveClass('ml-12')
+    expect(await screen.findByRole('button', { name: '1 reply' })).toBeInTheDocument()
+  })
+
+  it('toggles a parent between expanded and collapsed replies', async () => {
+    render(
+      <MockedProvider
+        mocks={[
+          feedMock(null, 248, 3),
+          commentsMock([
+            topLevel,
+            { __typename: 'Comment', id: 'c4', body: 'First reply', parentId: 'c1', createdAt: '2026-11-25T10:05:00Z', author: bob },
+            { __typename: 'Comment', id: 'c5', body: 'Second reply', parentId: 'c1', createdAt: '2026-11-25T10:06:00Z', author: bob },
+          ]),
+        ]}
+      >
+        <FeedPostCard />
+      </MockedProvider>,
+    )
+
+    fireEvent.click(await screen.findByLabelText('Comment'))
+    expect(await screen.findByText('First reply')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '2 replies' }))
+    expect(screen.queryByText('First reply')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '2 replies' }))
+    expect(screen.getByText('First reply')).toBeInTheDocument()
+  })
+})

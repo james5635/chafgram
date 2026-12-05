@@ -102,6 +102,7 @@ export default function PostCard({ post }: PostCardProps) {
           const added = {
             __typename: 'Comment',
             id: comment.id,
+            parentId: comment.parentId,
             body: comment.body,
             createdAt: comment.createdAt,
             author: comment.author,
@@ -149,6 +150,9 @@ export default function PostCard({ post }: PostCardProps) {
   const [showCommentInput, setShowCommentInput] = useState(false)
   const [commentText, setCommentText] = useState('')
   const [postedComments, setPostedComments] = useState<ThreadComment[]>([])
+  const [replyingTo, setReplyingTo] = useState<string | null>(null)
+  const [replyText, setReplyText] = useState('')
+  const [collapsedReplies, setCollapsedReplies] = useState<Set<string>>(new Set())
   const { data: commentsData, loading: commentsLoading } = useQuery(PostCommentsDocument, {
     variables: { postId: post.id, first: 50 },
     skip: !showComments,
@@ -159,6 +163,15 @@ export default function PostCard({ post }: PostCardProps) {
   const comments = [...(commentsData?.postComments ?? []), ...postedComments].filter(
     (comment, index, all) => all.findIndex((other) => other.id === comment.id) === index,
   )
+  const topLevelComments = comments.filter((comment) => !comment.parentId)
+  const repliesFor = (id: string) => comments.filter((comment) => comment.parentId === id)
+  const toggleReplies = (id: string) =>
+    setCollapsedReplies((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
 
   const handleLike = async () => {
     if (reactionInFlight.current) return
@@ -182,31 +195,33 @@ export default function PostCard({ post }: PostCardProps) {
     }
   }
 
-  const handleCommentSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!commentText.trim() || commentInFlight.current) return
+  async function submitComment(bodyText: string, parentId: string | null): Promise<boolean> {
+    if (!bodyText.trim() || commentInFlight.current) return false
     commentInFlight.current = true
-    const body = commentText.trim()
+    const body = bodyText.trim()
     const optimisticId = `local-${Date.now()}`
     setPostedComments((current) => [
       ...current,
       {
         id: optimisticId,
+        parentId,
         body,
         createdAt: new Date().toISOString(),
         author: { id: 'me', username: 'me', displayName: 'You', avatarUrl: null },
       },
     ])
     try {
-      const { data } = await createComment({
-        variables: { postId: post.id, body },
-      })
+      const variables = parentId
+        ? { postId: post.id, parentId, body }
+        : { postId: post.id, body }
+      const { data } = await createComment({ variables })
       const created = data?.createComment
       if (created) {
         setPostedComments((current) => current.map((comment) =>
           comment.id === optimisticId
             ? {
                 id: created.id,
+                parentId: created.parentId ?? parentId,
                 body: created.body,
                 createdAt: created.createdAt,
                 author: {
@@ -220,16 +235,52 @@ export default function PostCard({ post }: PostCardProps) {
         ))
       } else {
         setPostedComments((current) => current.filter((comment) => comment.id !== optimisticId))
+        return false
       }
-      setCommentText('')
-      setShowCommentInput(false)
+      return true
     } catch (error) {
       setPostedComments((current) => current.filter((comment) => comment.id !== optimisticId))
       console.error('Failed to create comment:', error)
+      return false
     } finally {
       commentInFlight.current = false
     }
   }
+
+  async function handleCommentSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (await submitComment(commentText, null)) {
+      setCommentText('')
+      setShowCommentInput(false)
+    }
+  }
+
+  async function handleReplySubmit(parentId: string) {
+    if (await submitComment(replyText, parentId)) {
+      setReplyingTo(null)
+      setReplyText('')
+    }
+  }
+
+  const renderComment = (comment: ThreadComment) => (
+    <div className="flex gap-2">
+      <Avatar size="sm" aria-label={comment.author.displayName}>
+        {comment.author.avatarUrl && (
+          <AvatarImage src={comment.author.avatarUrl} alt={comment.author.displayName} />
+        )}
+        <AvatarFallback name={comment.author.displayName} seed={comment.author.username} />
+      </Avatar>
+      <div className="min-w-0">
+        <p className="m-0 text-xs font-semibold text-[var(--sea-ink)]">
+          {comment.author.displayName}
+          <span className="ml-2 font-normal text-[var(--sea-ink-soft)]">
+            {formatCreatedAt(comment.createdAt, language)}
+          </span>
+        </p>
+        <p className="m-0 text-sm leading-6 text-[var(--sea-ink)]">{comment.body}</p>
+      </div>
+    </div>
+  )
 
   return (
     <Card className="rise-in overflow-hidden border border-[var(--line)] bg-white shadow-sm" style={{ animationDelay: '80ms' }}>
@@ -386,25 +437,76 @@ export default function PostCard({ post }: PostCardProps) {
               <p className="m-0 text-sm text-[var(--sea-ink-soft)]">{t('post.noComments')}</p>
             )}
             <ul className="m-0 list-none space-y-3 p-0">
-              {comments.map((comment) => (
-                <li key={comment.id} className="flex gap-2">
-                  <Avatar size="sm" aria-label={comment.author.displayName}>
-                    {comment.author.avatarUrl && (
-                      <AvatarImage src={comment.author.avatarUrl} alt={comment.author.displayName} />
+              {topLevelComments.map((comment) => {
+                const replies = repliesFor(comment.id)
+                const collapsed = collapsedReplies.has(comment.id)
+                return (
+                  <li key={comment.id} className="space-y-2">
+                    {renderComment(comment)}
+
+                    <div className="flex items-center gap-2 pl-10">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs font-semibold text-[var(--sea-ink-soft)]"
+                        aria-label={t('post.replyTo', { name: comment.author.displayName })}
+                        onClick={() => {
+                          setReplyingTo(comment.id)
+                          setReplyText(`@${comment.author.username} `)
+                        }}
+                      >
+                        {t('post.reply')}
+                      </Button>
+                      {replies.length > 0 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs font-semibold text-[var(--sea-ink-soft)]"
+                          aria-expanded={!collapsed}
+                          onClick={() => toggleReplies(comment.id)}
+                        >
+                          {replies.length === 1 ? t('post.oneReply') : t('post.replies', { n: replies.length })}
+                        </Button>
+                      )}
+                    </div>
+
+                    {replyingTo === comment.id && (
+                      <form
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          void handleReplySubmit(comment.id)
+                        }}
+                        className="ml-12 flex gap-2"
+                      >
+                        <Input
+                          value={replyText}
+                          onChange={(event) => setReplyText(event.target.value)}
+                          placeholder={t('post.replyPlaceholder')}
+                          autoFocus
+                          disabled={creatingComment}
+                          className="flex-1"
+                        />
+                        <Button
+                          type="submit"
+                          size="sm"
+                          aria-label={t('post.sendReply')}
+                          disabled={creatingComment || !replyText.trim()}
+                        >
+                          {t('post.reply')}
+                        </Button>
+                      </form>
                     )}
-                    <AvatarFallback name={comment.author.displayName} seed={comment.author.username} />
-                  </Avatar>
-                  <div className="min-w-0">
-                    <p className="m-0 text-xs font-semibold text-[var(--sea-ink)]">
-                      {comment.author.displayName}
-                      <span className="ml-2 font-normal text-[var(--sea-ink-soft)]">
-                        {formatCreatedAt(comment.createdAt, language)}
-                      </span>
-                    </p>
-                    <p className="m-0 text-sm leading-6 text-[var(--sea-ink)]">{comment.body}</p>
-                  </div>
-                </li>
-              ))}
+
+                    {!collapsed && replies.length > 0 && (
+                      <ul className="m-0 ml-12 list-none space-y-3 border-l border-[var(--line)] p-0 pl-3">
+                        {replies.map((reply) => (
+                          <li key={reply.id}>{renderComment(reply)}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           </div>
         )}
