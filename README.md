@@ -165,7 +165,8 @@ generated thumbnail is kept and served through the byte endpoint
 #### Signed media URLs
 
 `<img>`/`<video>` cannot attach a bearer header, so GraphQL `Post.mediaUrls` carries
-backend-signed BFF URLs (`/api/media/{id}?exp=…&uid=…&sig=…`) valid for 1 hour. The BFF
+backend-signed BFF URLs (`/api/media/{id}?exp=…&uid=…&sig=…`) valid for at least 1 hour,
+with expiry rounded out to a 5-minute bucket so a page refresh reuses the browser cache. The BFF
 relays them to `GET /api/v1/media/{id}/bytes`, which validates the signature, expiry
 and viewer id without a bearer. On a media load error the client asks the BFF for one
 fresh signed URL (`GET /api/v1/media/{id}/signed-url`, bearer-protected) and swaps `src`

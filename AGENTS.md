@@ -109,7 +109,8 @@ just db-reset              # drop all objects in the dev DB schema via Flyway cl
   `CHAFGRAM_MEDIA_URL_TTL` (1h). Role claims can be up to one access TTL stale;
   domain services still re-check member status on writes.
 - Media bytes: `GET /api/v1/media/{id}/signed-url` (bearer) issues a URL with
-  `exp`/`sig` and the viewer id, valid for 1h; `GET /api/v1/media/{id}/bytes?…`
+  `exp`/`sig` and the viewer id, valid for at least 1h (expiry rounded out to a
+  5-minute browser-cache bucket so a refresh reuses the cached bytes); `GET /api/v1/media/{id}/bytes?…`
   validates it without a bearer. Signing never touches the refresh token.
 - Public endpoints by design: `GET /api/v1/workspace`, `POST /api/v1/bootstrap`
   (first admin only, no members yet), `POST /api/v1/register` (only when

@@ -197,7 +197,8 @@ io.github.james5635.chafgram
 - `POST /api/v1/register` — self-serve signup (only when `signup_mode=open`); issues a token pair
 - `POST /api/v1/invites/accept` — invite claim; creates account + token pair
 - `POST /api/v1/media` — multipart media upload (image/video)
-- `GET /api/v1/media/{id}/signed-url` — bearer-protected; issues a 1-hour signed bytes URL
+- `GET /api/v1/media/{id}/signed-url` — bearer-protected; issues a signed bytes URL valid for
+  at least an hour, rounded out to a 5-minute cache bucket (stable URL across refreshes)
 - `POST /api/v1/messages` — multipart message send (image attachments inline)
 - `GET /api/v1/media/{id}/bytes` — authorized byte streaming; also accepts signed `exp`/`uid`/`sig` query params without a bearer
 - `GET /actuator/health` — public liveness/readiness probe (status only, no details)

@@ -100,9 +100,21 @@ class MediaUrlServiceTest extends AbstractIntegrationTest {
 		long exp = Long.parseLong(query.get("exp"));
 
 		assertThat(url).startsWith("/api/media/41?");
-		assertThat(exp).isBetween(before + 3595, before + 3665);
+		// Rounded out to the 5-minute browser-cache bucket: never earlier than
+		// the one-hour TTL, at most one bucket later.
+		assertThat(exp).isBetween(before + 3595, before + 3905);
 		assertThat(query.get("uid")).isEqualTo(String.valueOf(alice.getId()));
 		assertThat(query.get("sig")).isEqualTo(expectedSig(41L, exp, alice.getId()));
+	}
+
+	@Test
+	void theSameMediaAndViewerGetASignedUrlThatIsStableAcrossRefreshes() {
+		String first = mediaUrls.issue(41L, alice.getId()).url();
+		String second = mediaUrls.issue(41L, alice.getId()).url();
+
+		assertThat(first).isEqualTo(second);
+		assertThat(mediaUrls.issue(41L, bob.getId()).url()).isNotEqualTo(first);
+		assertThat(mediaUrls.issue(42L, alice.getId()).url()).isNotEqualTo(first);
 	}
 
 	@Test

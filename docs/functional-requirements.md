@@ -43,7 +43,7 @@ transaction. The profile page About panel renders the live values (location, ext
 **FR-2.2 (M)** Follow/unfollow any member; view followers/following lists; browse the paginated member directory on `/search` (empty query lists all members, a prefix filters the same list).
 **FR-2.3 (M)** Block/unblock a member.
 **FR-2.4 (S)** Avatar upload via the media pipeline (`avatar_media_id`). `Member` carries
-`avatarUrl`: a viewer-bound signed URL (1h TTL) for the avatar bytes, so every surface
+`avatarUrl`: a viewer-bound signed URL (≥1h TTL, rounded to a 5-minute cache bucket) for the avatar bytes, so every surface
 (profile, post cards, comments, notifications, member directory, follow lists, the account
 chip) shows the real image with the initials as fallback.
 **FR-2.5 (S)** Last-seen presence (throttled client updates).
