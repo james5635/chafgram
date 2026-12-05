@@ -48,6 +48,15 @@ beforeEach(() => {
 })
 
 describe('Welcome screen', () => {
+  it('sends Get Started to registration and Sign In to login', () => {
+    renderScreen(<Welcome />)
+
+    for (const link of screen.getAllByRole('link', { name: /Get Started/ })) {
+      expect(link).toHaveAttribute('href', '/register')
+    }
+    expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/login')
+  })
+
   it('renders the marketing hero and CTAs', () => {
     renderScreen(<Welcome />)
 

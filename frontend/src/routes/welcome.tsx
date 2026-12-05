@@ -36,7 +36,7 @@ export function Welcome() {
             <Link to="/login" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'bg-white text-[var(--brand-dark)] sm:text-sm' })}>
               {t('welcome.signIn')}
             </Link>
-            <Link to="/login" className={buttonVariants({ size: 'sm', className: 'sm:text-sm' })}>
+            <Link to="/register" className={buttonVariants({ size: 'sm', className: 'sm:text-sm' })}>
               {t('welcome.getStarted')}
             </Link>
           </div>
@@ -51,7 +51,7 @@ export function Welcome() {
               {t('welcome.subtitle')}
             </p>
             <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
-              <Link to="/login" className={buttonVariants({ className: 'px-7 py-3' })}>
+              <Link to="/register" className={buttonVariants({ className: 'px-7 py-3' })}>
                 {t('welcome.getStarted')} <span aria-hidden="true">→</span>
               </Link>
               <a href="#about" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--sea-ink-soft)] no-underline transition hover:text-[var(--brand-dark)]">
