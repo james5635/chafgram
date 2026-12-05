@@ -31,9 +31,8 @@ type Query {
   unreadNotifications: Int!
   blockedMembers: [Member!]!
 
-  # workspace & invites (see WorkspaceDto.graphqls, InviteDto.graphqls)
+  # workspace (see WorkspaceDto.graphqls)
   workspace: Workspace!
-  invites: [Invite!]!
 
   # messaging (see ConversationDto.graphqls, MessageDto.graphqls)
   conversations(first: Int = 50): [Conversation!]!
@@ -80,9 +79,6 @@ type Mutation {
   deactivateMember(id: ID!): MemberDetail!
   reactivateMember(id: ID!): MemberDetail!
 
-  # invites -------------------------------------------------------------------
-  createInvite(email: String, role: String): CreateInvite!
-  revokeInvite(id: ID!): Boolean!
 
   # account flows (FR-1.7) ----------------------------------------------------
   requestEmailVerification: Boolean!

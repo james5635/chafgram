@@ -2,7 +2,6 @@ package io.github.james5635.chafgram.identity;
 
 import io.github.james5635.chafgram.AbstractIntegrationTest;
 import io.github.james5635.chafgram.common.ApiException;
-import io.github.james5635.chafgram.identity.dto.CreateInviteResponse;
 import io.github.james5635.chafgram.mail.service.ChafgramMailSender;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,7 +41,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.identity.service.AccountFlowService;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberService;
 
 /**
@@ -56,9 +54,6 @@ class EmailFlowsIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private MemberService memberService;
-
-	@Autowired
-	private InviteService inviteService;
 
 	@Autowired
 	private AccountFlowService accountFlows;
@@ -80,9 +75,7 @@ class EmailFlowsIntegrationTest extends AbstractIntegrationTest {
 		wipeSocial();
 		admin = memberService.bootstrap(
 				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
-		CreateInviteResponse invite = inviteService.create(null, Role.MEMBER, admin);
-		member = inviteService.accept(invite.token(),
-				"bob", "Bob", "bob@example.com", "bob-very-strong-password1!");
+		member = insertUser("bob", "Bob", Role.MEMBER);
 	}
 
 	// ── password reset ───────────────────────────────────────────────────────

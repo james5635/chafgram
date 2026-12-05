@@ -1,6 +1,5 @@
 package io.github.james5635.chafgram.identity.controller;
 
-import io.github.james5635.chafgram.identity.dto.CreateInviteDto;
 import io.github.james5635.chafgram.identity.dto.MemberDetailDto;
 import io.github.james5635.chafgram.identity.dto.MemberResponse;
 import io.github.james5635.chafgram.identity.dto.UpdateWorkspaceRequest;
@@ -17,7 +16,6 @@ import java.util.List;
 import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import io.github.james5635.chafgram.identity.service.AccountFlowService;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberAccess;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.service.WorkspaceService;
@@ -36,17 +34,14 @@ public class IdentityMutationResolver {
 
 	private final MemberService memberService;
 	private final WorkspaceService workspaceService;
-	private final InviteService invites;
 	private final AccountFlowService accountFlows;
 	private final MemberAccess access;
 	private final CurrentMember current;
 
 	public IdentityMutationResolver(MemberService memberService, WorkspaceService workspaceService,
-			InviteService invites, AccountFlowService accountFlows,
-			MemberAccess access, CurrentMember current) {
+			AccountFlowService accountFlows, MemberAccess access, CurrentMember current) {
 		this.memberService = memberService;
 		this.workspaceService = workspaceService;
-		this.invites = invites;
 		this.accountFlows = accountFlows;
 		this.access = access;
 		this.current = current;
@@ -119,23 +114,6 @@ public class IdentityMutationResolver {
 	@MutationMapping
 	public boolean requestEmailVerification() {
 		accountFlows.requestEmailVerification(current.require());
-		return true;
-	}
-
-	@MutationMapping
-	@PreAuthorize("hasRole('ADMIN')")
-	public CreateInviteDto createInvite(@Argument String email, @Argument String role) {		String username = current.require().getUsername();
-		User actor = access.requireWriteable(username);
-		Role parsedRole = role == null || role.isBlank() ? Role.MEMBER : Validation.parseRole(role);
-		return CreateInviteDto.from(invites.create(email, parsedRole, actor));
-	}
-
-	@MutationMapping
-	@PreAuthorize("hasRole('ADMIN')")
-	public boolean revokeInvite(@Argument Long id) {
-		String username = current.require().getUsername();
-		User actor = access.requireWriteable(username);
-		invites.revoke(id, actor);
 		return true;
 	}
 

@@ -1,6 +1,5 @@
 package io.github.james5635.chafgram.identity.controller;
 
-import io.github.james5635.chafgram.identity.dto.InviteDto;
 import io.github.james5635.chafgram.identity.dto.MemberDetailDto;
 import io.github.james5635.chafgram.identity.dto.MemberResponse;
 import io.github.james5635.chafgram.social.utils.CurrentMember;
@@ -12,7 +11,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 
 import java.util.List;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.User;
 
@@ -21,14 +19,11 @@ import io.github.james5635.chafgram.identity.User;
 public class IdentityQueryResolver {
 
 	private final MemberService memberService;
-	private final InviteService inviteService;
 	private final CurrentMember current;
 	private final Views views;
 
-	public IdentityQueryResolver(MemberService memberService, InviteService inviteService,
-			CurrentMember current, Views views) {
+	public IdentityQueryResolver(MemberService memberService, CurrentMember current, Views views) {
 		this.memberService = memberService;
-		this.inviteService = inviteService;
 		this.current = current;
 		this.views = views;
 	}
@@ -52,14 +47,6 @@ public class IdentityQueryResolver {
 		User viewer = current.require();
 		User target = memberService.findOrThrow(id);
 		return views.member(target, viewer);
-	}
-
-	@QueryMapping
-	@PreAuthorize("hasRole('ADMIN')")
-	public List<InviteDto> invites() {
-		return inviteService.list().stream()
-				.map(i -> new InviteDto(i.id(), i.email(), i.role(), i.createdAt(), i.expiresAt(), i.acceptedAt()))
-				.toList();
 	}
 
 	static MemberDetailDto toDetail(MemberResponse r) {

@@ -2,16 +2,12 @@ package io.github.james5635.chafgram.seed;
 
 import io.github.james5635.chafgram.common.service.AuditService;
 import io.github.james5635.chafgram.identity.AccountTokenType;
-import io.github.james5635.chafgram.identity.Invite;
 import io.github.james5635.chafgram.identity.Role;
 import io.github.james5635.chafgram.identity.User;
-import io.github.james5635.chafgram.identity.repository.InviteRepository;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.identity.service.AccountFlowService;
 import io.github.james5635.chafgram.identity.service.AccountTokenService;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberService;
-import io.github.james5635.chafgram.identity.utils.Tokens;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.MediaKind;
 import io.github.james5635.chafgram.media.MediaStatus;
@@ -50,8 +46,6 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -73,8 +67,6 @@ public class DevFixtureSeeder implements ApplicationRunner {
 
     private final PlatformTransactionManager transactionManager;
     private final MemberService members;
-    private final InviteService invites;
-    private final InviteRepository inviteRepository;
     private final UserRepository users;
     private final AccountTokenService accountTokens;
     private final AccountFlowService accountFlows;
@@ -93,8 +85,6 @@ public class DevFixtureSeeder implements ApplicationRunner {
     public DevFixtureSeeder(
             PlatformTransactionManager transactionManager,
             MemberService members,
-            InviteService invites,
-            InviteRepository inviteRepository,
             UserRepository users,
             AccountTokenService accountTokens,
             AccountFlowService accountFlows,
@@ -111,8 +101,6 @@ public class DevFixtureSeeder implements ApplicationRunner {
             AuditService audit) {
         this.transactionManager = transactionManager;
         this.members = members;
-        this.invites = invites;
-        this.inviteRepository = inviteRepository;
         this.users = users;
         this.accountTokens = accountTokens;
         this.accountFlows = accountFlows;
@@ -145,11 +133,10 @@ public class DevFixtureSeeder implements ApplicationRunner {
         }
 
         User admin = members.bootstrap("admin", "Dev Admin", "admin@chafgram.test", PASSWORD);
-        User maya = join(admin, "maya", "Maya", "maya@chafgram.test");
-        User tao = join(admin, "tao", "Tao", "tao@chafgram.test");
-        User lena = join(admin, "lena", "Lena", "lena@chafgram.test");
+        User maya = join("maya", "Maya", "maya@chafgram.test");
+        User tao = join("tao", "Tao", "tao@chafgram.test");
+        User lena = join("lena", "Lena", "lena@chafgram.test");
 
-        reusableDemoInvite(admin);
         // Demo users start without avatars so the initials fallback is visible.
         // Avatars are uploaded through the app; the old generated flat-colour
         // PNGs looked like broken images instead of a member without a picture.
@@ -159,18 +146,8 @@ public class DevFixtureSeeder implements ApplicationRunner {
         accountFlowsAndAudit(admin, maya);
     }
 
-    private User join(User admin, String username, String displayName, String email) {
-        var invite = invites.create(null, Role.MEMBER, admin);
-        return invites.accept(invite.token(), username, displayName, email, PASSWORD);
-    }
-
-    void reusableDemoInvite(User admin) {
-        Invite demo = new Invite();
-        demo.setTokenHash(Tokens.sha256Hex("demo-invite-token"));
-        demo.setRole(Role.MEMBER);
-        demo.setCreatedBy(admin.getId());
-        demo.setExpiresAt(Instant.now().plus(Duration.ofDays(365)));
-        inviteRepository.save(demo);
+    private User join(String username, String displayName, String email) {
+        return members.registerOpen(username, displayName, email, PASSWORD);
     }
 
     /** Five real photos shipped as classpath resources under images/. */

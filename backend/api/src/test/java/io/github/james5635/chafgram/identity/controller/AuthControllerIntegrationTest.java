@@ -4,10 +4,8 @@ import com.jayway.jsonpath.JsonPath;
 import io.github.james5635.chafgram.AbstractIntegrationTest;
 import io.github.james5635.chafgram.config.JwtConfig;
 import io.github.james5635.chafgram.identity.User;
-import io.github.james5635.chafgram.identity.dto.CreateInviteResponse;
 import io.github.james5635.chafgram.identity.dto.UpdateWorkspaceRequest;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.service.WorkspaceService;
 import jakarta.servlet.http.Cookie;
@@ -56,9 +54,6 @@ class AuthControllerIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private MemberService memberService;
-
-	@Autowired
-	private InviteService inviteService;
 
 	@Autowired
 	private WorkspaceService workspaceService;
@@ -234,25 +229,13 @@ class AuthControllerIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
-	void inviteAcceptIssuesTokenPairAndRefreshCookie() throws Exception {
-		User alice = memberService.bootstrap("alice", "Alice", "alice@example.com", PASSWORD);
-		CreateInviteResponse invite = inviteService.create(null, null, alice);
-
-		MvcResult result = mockMvc.perform(post("/api/v1/invites/accept")
+	void theInviteAcceptanceEndpointIsGone() throws Exception {
+		mockMvc.perform(post("/api/v1/invites/accept")
 						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"token\":\"" + invite.token() + "\",\"username\":\"bob\","
-								+ "\"displayName\":\"Bob\",\"email\":\"bob@example.com\","
-								+ "\"password\":\"" + PASSWORD + "\"}"))
-				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.username", is("bob")))
-				.andExpect(jsonPath("$.tokenType", is("Bearer")))
-				.andExpect(jsonPath("$.expiresIn", is(900)))
-				.andReturn();
-
-		assertThat(jwtDecoder.decode(accessToken(result)).getSubject())
-				.isEqualTo(String.valueOf(users.findByUsername("bob").orElseThrow().getId()));
-		assertRefreshCookie(result, false);
+						.content("{\"token\":\"any\",\"username\":\"bob\",\"displayName\":\"Bob\","
+								+ "\"email\":\"bob@example.com\",\"password\":\"Passw0rd!\"}"))
+				.andExpect(status().isNotFound());
 	}
 
 	@Test

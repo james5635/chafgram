@@ -14,7 +14,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import io.github.james5635.chafgram.identity.repository.InviteRepository;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.service.WorkspaceService;
@@ -35,14 +34,10 @@ class WorkspaceControllerTest extends AbstractIntegrationTest {
 	private WorkspaceService workspaceService;
 
 	@Autowired
-	private InviteRepository invites;
-
-	@Autowired
 	private UserRepository users;
 
 	@BeforeEach
 	void cleanAndBootstrap() {
-		invites.deleteAll();
 		users.deleteAll();
 		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password1!");
 		workspaceService.update("alice", new UpdateWorkspaceRequest(null, null, null, "invite_only", null));

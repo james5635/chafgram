@@ -3,11 +3,9 @@ package io.github.james5635.chafgram.identity.controller;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.auth.TokenPair;
 import io.github.james5635.chafgram.identity.auth.TokenService;
-import io.github.james5635.chafgram.identity.dto.AcceptInviteRequest;
 import io.github.james5635.chafgram.identity.dto.BootstrapRequest;
 import io.github.james5635.chafgram.identity.dto.MemberResponse;
 import io.github.james5635.chafgram.identity.dto.RegisterRequest;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,8 +20,8 @@ import java.time.Instant;
 
 /**
  * One-time first-run setup (`POST /api/v1/bootstrap`, valid only while the
- * workspace has no members), invite acceptance, and self-serve registration
- * (`POST /api/v1/register`, valid only when signup_mode is `open`).
+ * workspace has no members) and self-serve registration
+ * (`POST /api/v1/register`, always open).
  *
  * <p>Each flow creates the account and immediately issues the same token pair
  * as password login: identity fields stay at the top level of the response,
@@ -33,15 +31,13 @@ import java.time.Instant;
 public class OnboardingController {
 
 	private final MemberService memberService;
-	private final InviteService invites;
 	private final TokenService tokenService;
 	private final boolean cookieSecure;
 
-	public OnboardingController(MemberService memberService, InviteService invites,
+	public OnboardingController(MemberService memberService,
 			TokenService tokenService, Environment environment,
 			@Value("${chafgram.cookie.secure:${CHAFGRAM_COOKIE_SECURE:}}") String cookieSecure) {
 		this.memberService = memberService;
-		this.invites = invites;
 		this.tokenService = tokenService;
 		this.cookieSecure = AuthController.resolveCookieSecure(cookieSecure, environment);
 	}
@@ -52,19 +48,6 @@ public class OnboardingController {
 			HttpServletResponse response) {
 		User user = memberService.bootstrap(
 				request.username(), request.displayName(), request.email(), request.password());
-		return issueTokens(user, response);
-	}
-
-	@PostMapping("/api/v1/invites/accept")
-	@ResponseStatus(HttpStatus.CREATED)
-	public OnboardingResponse accept(@RequestBody AcceptInviteRequest request,
-			HttpServletResponse response) {
-		User user = invites.accept(
-				request.token(),
-				request.username(),
-				request.displayName(),
-				request.email(),
-				request.password());
 		return issueTokens(user, response);
 	}
 

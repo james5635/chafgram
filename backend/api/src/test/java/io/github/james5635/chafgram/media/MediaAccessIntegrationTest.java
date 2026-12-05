@@ -2,14 +2,12 @@ package io.github.james5635.chafgram.media;
 
 import io.github.james5635.chafgram.AbstractIntegrationTest;
 import io.github.james5635.chafgram.common.ApiException;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.Role;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.identity.UserStatus;
 import io.github.james5635.chafgram.identity.repository.WorkspaceSettingsRepository;
-import io.github.james5635.chafgram.identity.dto.CreateInviteResponse;
 import io.github.james5635.chafgram.messaging.Message;
 import io.github.james5635.chafgram.messaging.service.MessagingService;
 import io.github.james5635.chafgram.social.PostMedia;
@@ -60,9 +58,6 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 	private MemberService memberService;
 
 	@Autowired
-	private InviteService inviteService;
-
-	@Autowired
 	private PostService posts;
 
 	@Autowired
@@ -95,12 +90,8 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 		wipeSocial();
 		admin = memberService.bootstrap(
 				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
-		CreateInviteResponse invite = inviteService.create(null, Role.MEMBER, admin);
-		alice = inviteService.accept(
-				invite.token(), "alice2", "Alice2", "alice2@example.com", "alice2-very-strong-password");
-		CreateInviteResponse invite2 = inviteService.create(null, Role.MEMBER, admin);
-		bob = inviteService.accept(
-				invite2.token(), "bob", "Bob", "bob@example.com", "bob-very-strong-password1!");
+		alice = insertUser("alice2", "Alice2", Role.MEMBER);
+		bob = insertUser("bob", "Bob", Role.MEMBER);
 	}
 
 	private MediaAsset createAndSaveMedia(User owner) {
@@ -294,9 +285,7 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	@WithMockUser(username = "carol", roles = "MEMBER")
 	void messageAttachmentIs404ForMembersOutsideTheConversation() throws Exception {
-		CreateInviteResponse invite3 = inviteService.create(null, Role.MEMBER, admin);
-		User carol = inviteService.accept(
-				invite3.token(), "carol", "Carol", "carol@example.com", "carol-very-strong-password1!");
+		User carol = insertUser("carol", "Carol", Role.MEMBER);
 
 		MediaAsset asset = createMediaWithExplicitId(bob, FAR_ASSET_ID + 1);
 		messaging.send(bob, alice.getId(), "look at this", List.of(asset.getId()));

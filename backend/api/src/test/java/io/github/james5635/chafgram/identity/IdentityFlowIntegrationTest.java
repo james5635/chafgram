@@ -2,7 +2,6 @@ package io.github.james5635.chafgram.identity;
 
 import io.github.james5635.chafgram.AbstractIntegrationTest;
 import io.github.james5635.chafgram.common.ApiException;
-import io.github.james5635.chafgram.identity.dto.CreateInviteResponse;
 import io.github.james5635.chafgram.identity.dto.UpdateWorkspaceRequest;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
@@ -38,10 +37,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import io.github.james5635.chafgram.identity.repository.InviteRepository;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.identity.repository.WorkspaceSettingsRepository;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberAccess;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.service.MemberUserDetailsService;
@@ -49,16 +46,13 @@ import io.github.james5635.chafgram.identity.service.WorkspaceService;
 import io.github.james5635.chafgram.identity.utils.Tokens;
 
 /**
- * End-to-end identity flow against a real MySQL: bootstrap, invite lifecycle,
- * admin guards, and open registration policy.
+ * End-to-end identity flow against a real MySQL: bootstrap, open registration,
+ * admin guards and profile editing.
  */
 class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private MemberService memberService;
-
-	@Autowired
-	private InviteService inviteService;
 
 	@Autowired
 	private WorkspaceService workspaceService;
@@ -68,9 +62,6 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private UserRepository users;
-
-	@Autowired
-	private InviteRepository invites;
 
 	@Autowired
 	private WorkspaceSettingsRepository settings;
@@ -87,7 +78,6 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	/** Each test gets a clean slate (same Spring context and database within the class). */
 	@BeforeEach
 	void clean() {
-		invites.deleteAll();
 		mediaAssets.deleteAll();
 		users.deleteAll();
 	}
@@ -106,47 +96,6 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
-	void inviteLifecycleCreateAcceptReuseAndExpiry() {
-		User admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
-
-		// reusable link (no email on the invite): email must come from the request
-		CreateInviteResponse invite = inviteService.create(null, null, admin);
-		User member = inviteService.accept(
-				invite.token(), "bob", "Bob", "bob@example.com", "bob-strong-password1!");
-		assertThat(member.getRole()).isEqualTo(Role.MEMBER);
-		assertThat(member.getEmail()).isEqualTo("bob@example.com");
-
-		// email-bound invite: email from the request is ignored in favor of the invite's
-		CreateInviteResponse boundInvite = inviteService.create("carol@example.com", null, admin);
-		User carol = inviteService.accept(
-				boundInvite.token(), "carol", "Carol", "carol@different.example.com", null);
-		assertThat(carol.getEmail()).isEqualTo("carol@example.com");
-
-		// single-use
-		assertThatThrownBy(() -> inviteService.accept(
-				invite.token(), "carol", "Carol", "carol@example.com", null))
-				.isInstanceOf(ApiException.class);
-
-		// expired
-		Invite expired = new Invite();
-		expired.setTokenHash(Tokens.sha256Hex("expired-token"));
-		expired.setRole(Role.MEMBER);
-		expired.setExpiresAt(Instant.now().minusSeconds(60));
-		invites.save(expired);
-		assertThatThrownBy(() -> inviteService.accept(
-				"expired-token", "dave", "Dave", "dave@example.com", null))
-				.isInstanceOf(ApiException.class)
-				.satisfies(e -> assertThat(((ApiException) e).getStatus()).isEqualTo(HttpStatus.GONE));
-
-		// wrong token
-		assertThatThrownBy(() -> inviteService.accept(
-				"no-such-token", "erin", "Erin", "erin@example.com", null))
-				.isInstanceOf(ApiException.class)
-				.satisfies(e -> assertThat(((ApiException) e).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
-	}
-
-	@Test
 	void lastActiveAdminCannotBeDemotedOrSuspended() {
 		User admin = memberService.bootstrap(
 				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
@@ -160,10 +109,8 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 				.isInstanceOf(ApiException.class)
 				.satisfies(e -> assertThat(((ApiException) e).getStatus()).isEqualTo(HttpStatus.CONFLICT));
 
-		// second admin via invite, then alice can demote bob (alice remains an active admin)
-		CreateInviteResponse invite = inviteService.create(null, Role.ADMIN, admin);
-		User bob = inviteService.accept(
-				invite.token(), "bob", "Bob", "bob@example.com", "bob-strong-password1!");
+		// a second admin exists, so alice can demote bob (alice remains an active admin)
+		User bob = insertUser("bob", "Bob", Role.ADMIN);
 		memberService.updateRole("alice", bob.getId(), Role.MEMBER);
 
 		// now bob is a member, alice is the only admin; suspend-devoke on self is blocked
@@ -176,15 +123,12 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	void demotedAdminWithStaleJwtIsBlockedOnWrite() throws Exception {
 		User alice = memberService.bootstrap(
 				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
-		CreateInviteResponse adminInvite = inviteService.create(null, Role.ADMIN, alice);
-		inviteService.accept(adminInvite.token(),
-				"bob", "Bob", "bob@example.com", "bob-strong-password1!");
+		insertUser("bob", "Bob", Role.ADMIN);
 
 		// The JWT still carries ROLE_ADMIN; the database is authoritative.
 		memberService.updateRole("bob", alice.getId(), Role.MEMBER);
 		assertThat(users.findByUsername("alice").orElseThrow().getRole()).isEqualTo(Role.MEMBER);
 		String workspaceNameBefore = workspaceService.get().name();
-		long invitesBefore = invites.count();
 
 		mockMvc.perform(post("/graphql")
 						.with(csrf())
@@ -193,15 +137,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.errors[0].extensions.classification", is("FORBIDDEN")));
 
-		mockMvc.perform(post("/graphql")
-						.with(csrf())
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"query\":\"mutation { createInvite(email: \\\"recruit@example.com\\\") { token } }\"}"))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.errors[0].extensions.classification", is("FORBIDDEN")));
-
 		assertThat(workspaceService.get().name()).isEqualTo(workspaceNameBefore);
-		assertThat(invites.count()).isEqualTo(invitesBefore);
 	}
 
 	@Test
@@ -257,9 +193,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	void suspendedAccountsCannotAuthenticateButCanStillBeListed() {
 		User admin = memberService.bootstrap(
 				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
-		CreateInviteResponse invite = inviteService.create(null, null, admin);
-		User bob = inviteService.accept(
-				invite.token(), "bob", "Bob", "bob@example.com", "bob-strong-password1!");
+		User bob = insertUser("bob", "Bob", Role.MEMBER);
 
 		memberService.setStatus("alice", bob.getId(), UserStatus.SUSPENDED);
 
@@ -267,8 +201,8 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 		assertThat(userDetailsService.loadUserByUsername("bob").isEnabled()).isTrue();
 
 		// writes are rejected
-		assertThatThrownBy(() -> inviteService.create(null, null,
-				users.findByUsername("bob").orElseThrow()))
+		assertThatThrownBy(() -> memberService.updateProfile(
+				"bob", "New Name", null, null, null, null, null))
 				.isInstanceOf(ApiException.class)
 				.satisfies(e -> assertThat(((ApiException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
 
@@ -276,18 +210,6 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 		memberService.setStatus("alice", bob.getId(), UserStatus.DEACTIVATED);
 		assertThatThrownBy(() -> userDetailsService.loadUserByUsername("bob"))
 				.isInstanceOf(UsernameNotFoundException.class);
-	}
-
-	@Test
-	void inviteTokensAreStoredHashed() {
-		User admin = memberService.bootstrap(
-				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
-		CreateInviteResponse invite = inviteService.create(null, null, admin);
-		List<Invite> stored = invites.findAllByOrderByCreatedAtDesc();
-		assertThat(stored).hasSize(1);
-		assertThat(stored.get(0).getTokenHash())
-				.doesNotContain(invite.token())
-				.isEqualTo(Tokens.sha256Hex(invite.token()));
 	}
 
 	@Test
@@ -430,9 +352,7 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	void updateProfileRejectsAvatarOwnedByAnotherMember() {
 		User alice = memberService.bootstrap(
 				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
-		CreateInviteResponse invite = inviteService.create(null, null, alice);
-		User bob = inviteService.accept(
-				invite.token(), "bob", "Bob", "bob@example.com", "bob-strong-password1!");
+		User bob = insertUser("bob", "Bob", Role.MEMBER);
 		MediaAsset bobsImage = imageAsset(bob, MediaStatus.READY);
 
 		assertThatThrownBy(() -> memberService.updateProfile(alice.getUsername(), null, null, bobsImage.getId(), null, null, null))
@@ -487,20 +407,6 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 		asset.setMimeType("image/png");
 		asset.setSizeBytes(10L);
 		return mediaAssets.save(asset);
-	}
-
-	@Test
-	@WithMockUser(username = "alice", roles = "ADMIN")
-	void createInviteRejectsModeratorRole() throws Exception {
-		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password1!");
-
-		mockMvc.perform(post("/graphql")
-						.with(csrf())
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"query\":\"mutation { createInvite(email: \\\"new@example.com\\\", role: \\\"moderator\\\") { token } }\"}"))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.errors[0].extensions.classification", is("BAD_REQUEST")))
-				.andExpect(jsonPath("$.errors[0].message", containsString("Role must be one of: member, admin")));
 	}
 
 	@Test

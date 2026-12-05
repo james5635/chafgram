@@ -1,11 +1,9 @@
 package io.github.james5635.chafgram.media;
 
 import io.github.james5635.chafgram.AbstractIntegrationTest;
-import io.github.james5635.chafgram.identity.service.InviteService;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.Role;
 import io.github.james5635.chafgram.identity.User;
-import io.github.james5635.chafgram.identity.dto.CreateInviteResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,9 +35,6 @@ class MediaModerationIntegrationTest extends AbstractIntegrationTest {
 	private MemberService memberService;
 
 	@Autowired
-	private InviteService inviteService;
-
-	@Autowired
 	private MediaAssetRepository mediaAssets;
 
 	@Autowired
@@ -54,12 +49,8 @@ class MediaModerationIntegrationTest extends AbstractIntegrationTest {
 		wipeSocial();
 		admin = memberService.bootstrap(
 				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
-		CreateInviteResponse modInvite = inviteService.create(null, Role.MEMBER, admin);
-		secondMember = inviteService.accept(modInvite.token(),
-				"mod", "Mod", "mod@example.com", "mod-very-strong-password1!");
-		CreateInviteResponse memberInvite = inviteService.create(null, Role.MEMBER, admin);
-		member = inviteService.accept(memberInvite.token(),
-				"bob", "Bob", "bob@example.com", "bob-very-strong-password1!");
+		secondMember = insertUser("mod", "Mod", Role.MEMBER);
+		member = insertUser("bob", "Bob", Role.MEMBER);
 	}
 
 	@Test

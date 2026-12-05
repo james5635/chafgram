@@ -6,7 +6,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import io.github.james5635.chafgram.identity.Role;
+import io.github.james5635.chafgram.identity.User;
+import io.github.james5635.chafgram.identity.UserStatus;
+import io.github.james5635.chafgram.identity.repository.UserRepository;
 import org.testcontainers.mysql.MySQLContainer;
 
 /**
@@ -48,6 +53,27 @@ public abstract class AbstractIntegrationTest {
 
 	@Autowired
 	protected JdbcTemplate jdbc;
+
+	@Autowired
+	private UserRepository registeredUsers;
+
+	@Autowired
+	private PasswordEncoder testPasswordEncoder;
+
+	/**
+	 * Direct member fixture for tests that are not about registration: creates
+	 * an active user with a known password ({@code Passw0rd!}).
+	 */
+	protected User insertUser(String username, String displayName, Role role) {
+		User user = new User();
+		user.setUsername(username);
+		user.setDisplayName(displayName);
+		user.setEmail(username + "@example.com");
+		user.setRole(role);
+		user.setStatus(UserStatus.ACTIVE);
+		user.setPasswordHash(testPasswordEncoder.encode("Passw0rd!"));
+		return registeredUsers.save(user);
+	}
 
 	/** Wipes every domain table (FK-safe order). */
 	protected void wipeSocial() {
