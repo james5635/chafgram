@@ -128,7 +128,7 @@ This section lists every reusable component type used across web screens. Each e
 | Nav link | Rail navigation item | LeftRail | TanStack `Link` inside the thin `LeftRail` layout wrapper; active state via `--brand-light` |
 | Search input | People search | `/search`, `/messages` | `InputGroup` + `InputGroupAddon` + `InputGroupInput`; 250ms debounce on `/search`; Escape clears |
 | Theme / language controls | Mode and locale switchers | Settings | `Button` / `ToggleGroup` + `ToggleGroupItem` with `aria-pressed` |
-| Avatar | Circular profile image | Everywhere | `ui/avatar`: `Avatar`, `AvatarImage`, `AvatarFallback` (name-based initial + deterministic `--avatar-tint-*`). The image URL is the viewer-bound signed `Member.avatarUrl` the backend issues with the member payload — no per-surface fetch; the initials fallback stays until the image loads |
+| Avatar | Circular profile image | Everywhere | `ui/avatar`: `Avatar`, `AvatarImage`, `AvatarFallback` (white `--primary-foreground` initial on a deterministic solid `--avatar-tint-*`). The image URL is the viewer-bound signed `Member.avatarUrl` the backend issues with the member payload — no per-surface fetch; the initials fallback stays until the image loads |
 | Cards | Shells for all content | Every screen | `ui/card` (`Card`); its themed base carries `.island-shell` (gradient, `--line`, inset glint, soft shadow, blur, radius `0.75rem`) |
 | Composer | Post creation | Home modal | `Card` + `Field`/`FieldGroup`, `Textarea`, `InputGroup` file controls, `ToggleGroup` visibility, `Button`; `Dialog` when embedded in ComposerPost |
 | ComposerPost | Post prompt + composer modal | Home | `Button` prompt card + shadcn `Dialog`/`DialogContent` with `DialogTitle` |

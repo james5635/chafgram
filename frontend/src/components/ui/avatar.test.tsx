@@ -14,6 +14,7 @@ describe('AvatarFallback', () => {
     const fallback = screen.getByText('D')
     expect(fallback).toBeInTheDocument()
     expect(fallback.style.backgroundColor).toMatch(/^var\(--avatar-tint-[1-6]\)$/)
+    expect(fallback.style.color).toBe('var(--primary-foreground)')
   })
 
   it('keeps explicit children when no name is provided', () => {

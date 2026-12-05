@@ -53,7 +53,7 @@ function AvatarFallback({
   const content = name === undefined ? children : avatarInitial(name)
   const tintStyle = name === undefined ? style : {
     backgroundColor: avatarTint(name),
-    color: "var(--sea-ink)",
+    color: "var(--primary-foreground)",
     ...style,
   }
 
