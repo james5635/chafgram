@@ -1,12 +1,13 @@
 import { useMutation, useQuery } from '@apollo/client/react'
 import { useState } from 'react'
 import { Bell, Languages, Palette, UserRound } from 'lucide-react'
-import ThemeToggle from './ThemeToggle'
+import ThemePicker from './ThemePicker'
 import { MeDocument, SetLanguageDocument } from '../generated/graphql'
 import { useI18n } from '../i18n'
 import type { Language } from '../i18n'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -22,6 +23,7 @@ export default function SettingsPanel() {
   const { data, loading } = useQuery(MeDocument)
   const [saveLanguage] = useMutation(SetLanguageDocument)
   const [error, setError] = useState(false)
+  const [themeOpen, setThemeOpen] = useState(false)
   const me = data?.me
 
   async function chooseLanguage(next: Language) {
@@ -83,8 +85,14 @@ export default function SettingsPanel() {
           )}
         </TabsContent>
 
-        <TabsContent value="appearance">
-          <ThemeToggle />
+        <TabsContent value="appearance" className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="m-0 text-sm font-semibold text-[var(--sea-ink)]">{t('theme.label')}</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => setThemeOpen(true)}>
+              {t('theme.change')}
+            </Button>
+          </div>
+          <ThemePicker open={themeOpen} onOpenChange={setThemeOpen} />
         </TabsContent>
 
         <TabsContent value="language" className="space-y-4">

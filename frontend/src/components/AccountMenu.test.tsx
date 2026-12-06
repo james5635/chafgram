@@ -35,7 +35,6 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 })
 
 vi.mock('../lib/session-server', () => ({ logoutRequest: mocks.logoutRequest }))
-vi.mock('./ThemeToggle', () => ({ default: () => <button type="button">Theme mode</button> }))
 vi.mock('../lib/auth-client', () => ({ clearAccessToken: mocks.clearAccessToken }))
 
 import AccountMenu from './AccountMenu'

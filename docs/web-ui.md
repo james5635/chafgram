@@ -159,7 +159,7 @@ reason recorded in the spec. The three thin wrappers above are the documented ex
 - Contrast ≥ 4.5:1 text; large display ≥ 3:1 (`design.md` §10).
 - Visible focus: 3px `--lagoon` 24% ring on inputs; `:focus-visible` outline on all interactives — never `outline: none` without replacement.
 - Meaningful icons `aria-label`; decorative `aria-hidden`.
-- `lang="en"` on `<html>`; theme toggle announces current mode.
+- `lang="en"` on `<html>`; theme picker announces the current theme.
 - All interactives keyboard-navigable; respects `prefers-reduced-motion` (disable `rise-in`, instant state changes only).
 - Touch targets ≥ 44px; color never the only signal (status pills pair tint + text).
 
@@ -221,7 +221,7 @@ reason recorded in the spec. The three thin wrappers above are the documented ex
 | Admin | Admin pages | *(not yet implemented — placeholder routes)* |
 | Member settings | Settings dialog (account menu) | `src/components/SettingsPanel.tsx` |
 | Component library | Avatar | `src/components/Avatar.tsx` |
-| Component library | Theme toggle | `src/components/ThemeToggle.tsx` |
+| Component library | Theme picker | `src/components/ThemePicker.tsx` |
 | Component library | Utilities | `src/lib/utils.ts` |
 | Design tokens | Token definitions | `src/styles.css` |
 | — | Route tree (generated) | `src/routeTree.gen.ts` |
@@ -525,7 +525,7 @@ Traceability: FR-1.4, FR-1.5, FR-9.1–FR-9.6, FR-10.1–FR-10.5, BR-1.4–BR-1.
 **Components (what/where/how):**
 | Component | Where | How |
 |-----------|-------|-----|
-| Appearance section | `.island-shell rise-in rounded-2xl p-6 sm:p-8` | kicker "Appearance"; theme toggle `rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--sea-ink)] shadow shadow-[0_8px_22px_rgba(30,90,72,0.08)] transition hover:-translate-y-0.5` |
+| Appearance section | Inside the settings dialog | Theme row (`Theme` + current theme) with a `Change` button opening `ThemePicker`: a dialog with a vertical toggle list of Auto, Light, Dark and the four dark variants, each with a swatch and a check on the active item |
 | Notifications section | `.island-shell ...` | kicker "Notifications"; checkbox list `flex items-center justify-between px-4 py-3 cursor-pointer group`: label (title + helper `text-[0.75rem] text-[var(--sea-ink-soft)]`) + checkbox `rounded border-[var(--line)] text-[var(--brand)] focus:ring-[var(--brand)]` |
 
 Traceability: FR-1.7, FR-7.3, design.md §6.
@@ -706,7 +706,7 @@ Traceability: FR-1.4, FR-1.5, FR-9.1–FR-9.6, FR-10.1–FR-10.5, BR-1.4–BR-1.
 
 | Component | Where | How |
 |-----------|-------|-----|
-| Theme toggle | Top | light/dark/auto, persisted `localStorage["theme"]`, `design.md` §6 |
+| Theme picker | Top | Auto/Light/Dark/GitHub Dark/One Dark Pro/VS Code Dark+/Monokai, persisted `localStorage["theme"]`, cross-tab sync, `design.md` §6 |
 | Notification preferences | Below theme | Per-type mute (FR-7.3) |
 | Email verification / password reset | Below notifs | Via single-use tokens (FR-1.7, proposal) |
 
