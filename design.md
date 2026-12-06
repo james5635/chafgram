@@ -167,9 +167,12 @@ use blue for static text or decoration.
 
 - Modes: **light · dark · auto** (system). Persisted in `localStorage["theme"]`; resolved
   before paint by the inline `THEME_INIT_SCRIPT` in `__root.tsx` (no FOUC).
-- `data-theme="light|dark"` on `<html>` selects explicit mode; absent + `prefers-color-scheme`
-  drives auto. `colorScheme` is set on the root for form controls/scrollbars.
-- Toggle cycles light → dark → auto (`ThemeToggle.tsx`).
+- `data-theme="light|dark|github-dark|one-dark-pro|vscode-dark|monokai"` on `<html>`
+  selects an explicit theme; absent + `prefers-color-scheme` drives auto (Light or the
+  default Dark, never a variant). `colorScheme` is set on the root for form
+  controls/scrollbars.
+- `ThemePicker.tsx` lists Auto, Light, Dark, GitHub Dark, One Dark Pro, VS Code Dark+ and
+  Monokai; the choice persists in `localStorage["theme"]` and syncs across tabs.
 - **Language:** `en` (default) or `ja`, stored per user and selected in Settings between
   Appearance and Notifications. Typed `en`/`ja` dictionaries and `useI18n().t()` cover
   every frontend string; `<html lang>` is set before paint and updated on change. Backend
@@ -178,7 +181,7 @@ use blue for static text or decoration.
   errors carry `extensions.code`, mapped to localized messages with a classification
   fallback. Japanese uses a system CJK font stack; an offline-bundled font is still needed
   for air-gapped installs.
-- Every new component must be tested in all three modes; dark is a re-light, not a filter.
+- Every new component must be tested in light, dark, auto and one curated dark variant; dark is a re-light, not a filter.
 
 ## 7. Layout & composition
 
@@ -276,7 +279,7 @@ Per-component what/where/how detail lives in [`docs/web-ui.md`](docs/web-ui.md) 
 - Visible focus: 3px `--lagoon` 24% ring on legacy inputs; 3px `--brand` 24% ring on new
   inputs; equivalent `:focus-visible` outline on all interactive elements — never
   `outline: none` without a replacement.
-- Icons that carry meaning have `aria-label` (e.g. theme toggle announces current mode);
+- Icons that carry meaning have `aria-label` (e.g. the theme picker announces the current theme);
   decorative icons `aria-hidden`.
 - Touch targets ≥ 44px on mobile; nav wraps to a second row at ≤ 640px where a horizontal
   nav is used.
@@ -347,7 +350,7 @@ backend connection). It follows this system as follows:
 7. **Empty/loading/error states** follow §8; skeletons use `sand`/`foam` shimmer, never
    spinners for content regions. Indeterminate action overlays use the token surface +
    spinner instead (§8–§10), for explicit user mutations only.
-8. **What stays:** the token set, the flat canvas, `island-shell`, `rise-in`, theme toggle,
+8. **What stays:** the token set, the flat canvas, `island-shell`, `rise-in`, theme picker,
    Fraunces/Manrope pairing — these are the brand.
 
 Screen contracts: [`docs/web-ui.md`](docs/web-ui.md) and [`docs/mobile-app-ui.md`](docs/mobile-app-ui.md).

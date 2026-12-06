@@ -80,7 +80,7 @@ html[lang="ja"] {
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-:root[data-theme="dark"] {
+:root:is([data-theme="dark"], [data-theme="github-dark"], [data-theme="one-dark-pro"], [data-theme="vscode-dark"], [data-theme="monokai"]) {
   --sea-ink: #e3ebff;
   --sea-ink-soft: #b2c2e2;
   --lagoon: #78a9ff;
@@ -103,7 +103,7 @@ html[lang="ja"] {
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme]) {
     --sea-ink: #e3ebff;
     --sea-ink-soft: #b2c2e2;
     --lagoon: #78a9ff;
@@ -124,6 +124,76 @@ html[lang="ja"] {
     --hero-a: rgba(96, 165, 250, 0.18);
     --hero-b: rgba(37, 99, 235, 0.12);
   }
+}
+
+/* Curated dark variants. The shared block derives secondary tokens from each
+   variant's primitives with color-mix; the blocks below set the primitives. */
+:root:is([data-theme="github-dark"], [data-theme="one-dark-pro"], [data-theme="vscode-dark"], [data-theme="monokai"]) {
+  --palm: color-mix(in oklab, var(--lagoon) 55%, var(--sea-ink) 15%);
+  --sand: color-mix(in oklab, var(--surface-strong) 85%, var(--sea-ink) 15%);
+  --foam: color-mix(in oklab, var(--bg-base) 92%, var(--sea-ink) 8%);
+  --kicker: var(--palm);
+  --header-bg: color-mix(in srgb, var(--bg-base) 86%, transparent);
+  --chip-bg: color-mix(in srgb, var(--surface-strong) 90%, transparent);
+  --chip-line: color-mix(in srgb, var(--sea-ink-soft) 24%, transparent);
+  --link-bg-hover: color-mix(in srgb, var(--surface-strong) 82%, var(--sea-ink) 10%);
+  --inset-glint: color-mix(in srgb, white 12%, transparent);
+  --hero-a: color-mix(in srgb, var(--lagoon) 30%, transparent);
+  --hero-b: color-mix(in srgb, var(--brand) 14%, transparent);
+  --brand-dark: color-mix(in oklab, var(--brand) 84%, black);
+}
+
+:root[data-theme="github-dark"] {
+  --bg-base: #0d1117;
+  --surface: rgba(22, 27, 34, 0.82);
+  --surface-strong: #161b22;
+  --sea-ink: #e6edf3;
+  --sea-ink-soft: #8b949e;
+  --lagoon: #58a6ff;
+  --lagoon-deep: #1f6feb;
+  --brand: #238636;
+  --brand-light: rgba(35, 134, 54, 0.15);
+  --line: rgba(139, 148, 158, 0.15);
+  --chip-bg: rgba(22, 27, 34, 0.9);
+}
+
+:root[data-theme="one-dark-pro"] {
+  --bg-base: #282c34;
+  --surface: rgba(40, 44, 52, 0.82);
+  --surface-strong: #2c313a;
+  --sea-ink: #abb2bf;
+  --sea-ink-soft: #5c6370;
+  --lagoon: #61afef;
+  --lagoon-deep: #528bff;
+  --brand: #e06c75;
+  --brand-light: rgba(224, 108, 117, 0.15);
+  --line: rgba(92, 99, 112, 0.18);
+}
+
+:root[data-theme="vscode-dark"] {
+  --bg-base: #1e1e1e;
+  --surface: rgba(30, 30, 30, 0.82);
+  --surface-strong: #252526;
+  --sea-ink: #d4d4d4;
+  --sea-ink-soft: #858585;
+  --lagoon: #4ec9b0;
+  --lagoon-deep: #4ec9b0;
+  --brand: #4fc1ff;
+  --brand-light: rgba(79, 193, 255, 0.15);
+  --line: rgba(133, 133, 133, 0.18);
+}
+
+:root[data-theme="monokai"] {
+  --bg-base: #272822;
+  --surface: rgba(39, 40, 34, 0.82);
+  --surface-strong: #3e3d32;
+  --sea-ink: #f8f8f2;
+  --sea-ink-soft: #75715e;
+  --lagoon: #66d9ef;
+  --lagoon-deep: #66d9ef;
+  --brand: #f92672;
+  --brand-light: rgba(249, 38, 114, 0.15);
+  --line: rgba(117, 113, 94, 0.2);
 }
 
 * {

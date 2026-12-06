@@ -1,12 +1,7 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MockedProvider } from '@apollo/client/testing/react'
-
-// ThemeToggle reads localStorage/matchMedia; the panel test only checks composition.
-vi.mock('./ThemeToggle', () => ({
-  default: () => <button type="button">Theme mode</button>,
-}))
 
 import SettingsPanel from './SettingsPanel'
 import { MeDocument, SetLanguageDocument } from '../generated/graphql'
@@ -65,12 +60,15 @@ describe('SettingsPanel', () => {
     }
   })
 
-  it('shows the theme control under Appearance', async () => {
+  it('opens the theme picker from Appearance', async () => {
     renderPanel()
 
     await userEvent.click(screen.getByRole('tab', { name: 'Appearance' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Change' }))
 
-    expect(screen.getByRole('button', { name: 'Theme mode' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Theme' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Monokai' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'VS Code Dark+' })).toBeInTheDocument()
   })
 
   it('keeps three labelled notification toggles under Notifications', async () => {
