@@ -14,7 +14,7 @@ algorithmic feed for strangers, no phone-home.
 
 ## Why
 
-Companies want the engagement and culture density of public social media without the
+Companies/Customers want the engagement and culture density of public social media without the
 exposure. Work chat carries messages, not culture; public networks can't hold internal
 conversation. Chafgram is the internal social layer: familiar to use, private by default,
 open source under MIT. See **[product.md](product.md)** for the full product definition.
