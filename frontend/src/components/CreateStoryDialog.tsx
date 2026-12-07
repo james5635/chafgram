@@ -15,7 +15,6 @@ import { Field, FieldGroup, FieldLabel } from './ui/field'
 import { Textarea } from './ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
 
-const MAX_FILES = 10
 const MAX_CAPTION = 220
 
 interface Picked {
@@ -23,7 +22,7 @@ interface Picked {
   url: string
 }
 
-/** Multi-select story composer: media, caption and audience, one story per file. */
+/** Story composer: one image or video, caption and audience. */
 export default function CreateStoryDialog({
   open,
   onOpenChange,
@@ -35,7 +34,7 @@ export default function CreateStoryDialog({
   const client = useApolloClient()
   const fileInput = useRef<HTMLInputElement>(null)
   const objectUrls = useRef<Set<string>>(new Set())
-  const [files, setFiles] = useState<Picked[]>([])
+  const [picked, setPicked] = useState<Picked | null>(null)
   const [caption, setCaption] = useState('')
   const [audience, setAudience] = useState<StoryAudience>('FOLLOWERS')
   const [busy, setBusy] = useState(false)
@@ -53,61 +52,51 @@ export default function CreateStoryDialog({
     objectUrls.current.delete(url)
   }
 
-  function addFiles(selected: FileList | null) {
-    if (!selected) return
-    const room = MAX_FILES - files.length
-    const next = Array.from(selected).slice(0, room).map((file) => {
-      const url = URL.createObjectURL(file)
-      objectUrls.current.add(url)
-      return { file, url }
-    })
-    setFiles((current) => [...current, ...next])
+  function pick(selected: FileList | null) {
+    const file = selected?.[0]
+    if (!file) return
+    // One story carries one media item: a new pick replaces the old one.
+    if (picked) release(picked.url)
+    const url = URL.createObjectURL(file)
+    objectUrls.current.add(url)
+    setPicked({ file, url })
   }
 
-  function removeFile(index: number) {
-    const removed = files[index]
-    if (removed) release(removed.url)
-    setFiles((current) => current.filter((_, position) => position !== index))
+  function removePicked() {
+    if (picked) release(picked.url)
+    setPicked(null)
   }
 
   async function share(event: React.FormEvent) {
     event.preventDefault()
-    if (files.length === 0 || busy) return
+    if (!picked || busy) return
     setBusy(true)
     setError(null)
 
-    const mediaIds: string[] = []
-    const totalBytes = files.reduce((total, item) => total + item.file.size, 0)
-    let completedBytes = 0
+    let mediaId: string
     let processing = false
     try {
-      for (const item of files) {
-        const uploaded = await uploadMedia(item.file, {
-          onProgress: (progress) => {
-            const percentage = progress.percentage === null || totalBytes === 0
-              ? null
-              : Math.round((completedBytes + Math.min(item.file.size, progress.loaded)) / totalBytes * 100)
-            setUploadProgress({ label: t('composer.uploading', { name: item.file.name }), percentage })
-          },
-        })
-        completedBytes += item.file.size
-        const mediaId = String(uploaded.id)
-        // Videos keep transcoding after the upload response; only attach a ready asset.
-        if ((uploaded.status ?? 'ready').toLowerCase() !== 'ready') {
-          processing = true
-          await waitForMediaReady(async (id) => {
-            const result = await client.query({
-              query: MediaAssetStatusDocument,
-              variables: { id },
-              fetchPolicy: 'network-only',
-            })
-            const status = result.data?.mediaAsset.status
-            if (!status) throw new Error('Media status unavailable')
-            return status
-          }, mediaId)
-          processing = false
-        }
-        mediaIds.push(mediaId)
+      const uploaded = await uploadMedia(picked.file, {
+        onProgress: (progress) => setUploadProgress({
+          label: t('composer.uploading', { name: picked.file.name }),
+          percentage: progress.percentage,
+        }),
+      })
+      mediaId = String(uploaded.id)
+      // Videos keep transcoding after the upload response; only attach a ready asset.
+      if ((uploaded.status ?? 'ready').toLowerCase() !== 'ready') {
+        processing = true
+        await waitForMediaReady(async (id) => {
+          const result = await client.query({
+            query: MediaAssetStatusDocument,
+            variables: { id },
+            fetchPolicy: 'network-only',
+          })
+          const status = result.data?.mediaAsset.status
+          if (!status) throw new Error('Media status unavailable')
+          return status
+        }, mediaId)
+        processing = false
       }
     } catch {
       setError(t(processing ? 'stories.mediaNotReady' : 'stories.uploadFailed'))
@@ -117,27 +106,19 @@ export default function CreateStoryDialog({
       setUploadProgress(null)
     }
 
-    const posted = new Set<number>()
     try {
-      for (let index = 0; index < mediaIds.length; index++) {
-        await createStory({
-          variables: { mediaId: mediaIds[index], caption: caption.trim() || null, audience },
-          refetchQueries: [StoryTrayDocument],
-        })
-        posted.add(index)
-      }
-      files.forEach((item) => release(item.url))
-      setFiles([])
+      await createStory({
+        variables: { mediaId, caption: caption.trim() || null, audience },
+        refetchQueries: [StoryTrayDocument],
+      })
+      release(picked.url)
+      setPicked(null)
       setCaption('')
       setAudience('FOLLOWERS')
       onOpenChange(false)
     } catch {
+      // Keep the selection so a retry does not have to pick the file again.
       setError(t('stories.createFailed'))
-      // Keep only the unposted files so a retry cannot duplicate published stories.
-      if (posted.size > 0) {
-        files.forEach((item, index) => { if (posted.has(index)) release(item.url) })
-        setFiles(files.filter((_, index) => !posted.has(index)))
-      }
     } finally {
       setBusy(false)
     }
@@ -158,11 +139,10 @@ export default function CreateStoryDialog({
               ref={fileInput}
               type="file"
               accept="image/*,video/*"
-              multiple
               className="hidden"
               aria-label={t('stories.pickMedia')}
               onChange={(event) => {
-                addFiles(event.target.files)
+                pick(event.target.files)
                 event.target.value = ''
               }}
             />
@@ -170,7 +150,7 @@ export default function CreateStoryDialog({
               type="button"
               variant="outline"
               className="w-full justify-start gap-2"
-              disabled={busy || files.length >= MAX_FILES}
+              disabled={busy}
               onClick={() => fileInput.current?.click()}
             >
               <ImagePlus aria-hidden="true" />
@@ -178,26 +158,23 @@ export default function CreateStoryDialog({
             </Button>
             <p className="m-0 text-xs text-[var(--sea-ink-soft)]">{t('stories.pickHint')}</p>
 
-            {files.length > 0 && (
-              <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
-                {files.map((item, index) => (
-                  <li key={item.url} className="relative aspect-square overflow-hidden rounded-lg border border-[var(--line)]">
-                    {item.file.type.startsWith('video/') ? (
-                      <video src={item.url} muted className="h-full w-full object-cover" />
-                    ) : (
-                      <img src={item.url} alt="" className="h-full w-full object-cover" />
-                    )}
-                    <button
-                      type="button"
-                      aria-label={t('stories.remove', { name: item.file.name })}
-                      onClick={() => removeFile(index)}
-                      className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white"
-                    >
-                      <X className="size-3" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+            {picked && (
+              <div className="relative aspect-video overflow-hidden rounded-lg border border-[var(--line)]">
+                {picked.file.type.startsWith('video/') ? (
+                  <video src={picked.url} muted className="h-full w-full object-cover" />
+                ) : (
+                  <img src={picked.url} alt="" className="h-full w-full object-cover" />
+                )}
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  aria-label={t('stories.remove', { name: picked.file.name })}
+                  onClick={removePicked}
+                  className="absolute right-1 top-1 rounded-full bg-black/60 text-white hover:bg-black/70 hover:text-white"
+                >
+                  <X className="size-3" aria-hidden="true" />
+                </Button>
+              </div>
             )}
 
             <FieldGroup>
@@ -248,7 +225,7 @@ export default function CreateStoryDialog({
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
                 {t('profile.cancel')}
               </Button>
-              <Button type="submit" disabled={files.length === 0 || busy}>
+              <Button type="submit" disabled={!picked || busy}>
                 {busy ? t('stories.sharing') : t('stories.share')}
               </Button>
             </div>

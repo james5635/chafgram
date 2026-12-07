@@ -17,6 +17,11 @@ const createMock = (mediaId: string, caption: string | null, audience: string) =
   result: { data: { createStory: { __typename: 'Story', id: 's1' } } },
 })
 
+const createFailure = (mediaId: string) => ({
+  request: { query: CreateStoryDocument, variables: { mediaId, caption: null, audience: 'FOLLOWERS' } },
+  error: new Error('offline'),
+})
+
 function file(name: string) {
   return new File(['0123456789'], name, { type: 'image/png' })
 }
@@ -32,6 +37,12 @@ function renderDialog(mocks: unknown[] = [], onOpenChange = vi.fn()) {
   return { onOpenChange }
 }
 
+function choose(name: string) {
+  fireEvent.change(screen.getByLabelText('Choose a photo or video'), {
+    target: { files: [file(name)] },
+  })
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   waitForMediaReady.mockResolvedValue(undefined)
@@ -40,30 +51,34 @@ beforeEach(() => {
 })
 
 describe('CreateStoryDialog', () => {
-  it('uploads each file then posts one story per media', async () => {
-    uploadMedia.mockResolvedValueOnce({ id: 11 }).mockResolvedValueOnce({ id: 12 })
-    const { onOpenChange } = renderDialog([
-      createMock('11', 'Trip', 'FOLLOWERS'),
-      createMock('12', 'Trip', 'FOLLOWERS'),
-    ])
+  it('uploads the selected file then posts one story', async () => {
+    uploadMedia.mockResolvedValueOnce({ id: 11 })
+    const { onOpenChange } = renderDialog([createMock('11', 'Trip', 'FOLLOWERS')])
 
-    fireEvent.change(screen.getByLabelText('Choose photos or videos'), {
-      target: { files: [file('a.png'), file('b.png')] },
-    })
+    choose('a.png')
     fireEvent.change(screen.getByLabelText('Caption'), { target: { value: 'Trip' } })
     fireEvent.click(screen.getByRole('button', { name: 'Share to story' }))
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
-    expect(uploadMedia).toHaveBeenCalledTimes(2)
+    expect(uploadMedia).toHaveBeenCalledTimes(1)
+  })
+
+  it('replaces the selection when another file is chosen', () => {
+    renderDialog()
+
+    choose('a.png')
+    choose('b.png')
+
+    expect(screen.getByRole('button', { name: 'Remove b.png' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove a.png' })).not.toBeInTheDocument()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview')
   })
 
   it('posts with the only-me audience when selected', async () => {
     uploadMedia.mockResolvedValueOnce({ id: 21 })
     const { onOpenChange } = renderDialog([createMock('21', null, 'ONLY_ME')])
 
-    fireEvent.change(screen.getByLabelText('Choose photos or videos'), {
-      target: { files: [file('a.png')] },
-    })
+    choose('a.png')
     fireEvent.click(screen.getByRole('button', { name: 'Only me' }))
     fireEvent.click(screen.getByRole('button', { name: 'Share to story' }))
 
@@ -74,36 +89,30 @@ describe('CreateStoryDialog', () => {
     uploadMedia.mockRejectedValueOnce(new Error('offline'))
     const { onOpenChange } = renderDialog()
 
-    fireEvent.change(screen.getByLabelText('Choose photos or videos'), {
-      target: { files: [file('a.png')] },
-    })
+    choose('a.png')
     fireEvent.click(screen.getByRole('button', { name: 'Share to story' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not upload your media. Try again.')
     expect(onOpenChange).not.toHaveBeenCalled()
   })
 
-  it('keeps only the unposted files after a partial create failure', async () => {
-    uploadMedia.mockResolvedValueOnce({ id: 31 }).mockResolvedValueOnce({ id: 32 })
-    const { onOpenChange } = renderDialog([createMock('31', null, 'FOLLOWERS')])
+  it('keeps the selection after a create failure so a retry is possible', async () => {
+    uploadMedia.mockResolvedValueOnce({ id: 51 })
+    const { onOpenChange } = renderDialog([createFailure('51')])
 
-    fireEvent.change(screen.getByLabelText('Choose photos or videos'), {
-      target: { files: [file('a.png'), file('b.png')] },
-    })
+    choose('a.png')
     fireEvent.click(screen.getByRole('button', { name: 'Share to story' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not share your story. Try again.')
     expect(onOpenChange).not.toHaveBeenCalled()
-    expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Remove a.png' })).toBeInTheDocument()
   })
 
   it('waits for a processing video before creating its story', async () => {
     uploadMedia.mockResolvedValueOnce({ id: 41, kind: 'video', status: 'processing' })
     const { onOpenChange } = renderDialog([createMock('41', null, 'FOLLOWERS')])
 
-    fireEvent.change(screen.getByLabelText('Choose photos or videos'), {
-      target: { files: [file('clip.mp4')] },
-    })
+    choose('clip.mp4')
     fireEvent.click(screen.getByRole('button', { name: 'Share to story' }))
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
@@ -117,9 +126,7 @@ describe('CreateStoryDialog', () => {
     })
     renderDialog()
 
-    fireEvent.change(screen.getByLabelText('Choose photos or videos'), {
-      target: { files: [file('a.png')] },
-    })
+    choose('a.png')
     fireEvent.click(screen.getByRole('button', { name: 'Share to story' }))
 
     expect(await screen.findByRole('progressbar')).toBeInTheDocument()
@@ -130,9 +137,7 @@ describe('CreateStoryDialog', () => {
     uploadMedia.mockImplementation(() => new Promise(() => {}))
     renderDialog()
 
-    fireEvent.change(screen.getByLabelText('Choose photos or videos'), {
-      target: { files: [file('a.png')] },
-    })
+    choose('a.png')
     fireEvent.click(screen.getByRole('button', { name: 'Share to story' }))
 
     await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeInTheDocument())
