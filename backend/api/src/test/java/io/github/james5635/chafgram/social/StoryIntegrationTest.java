@@ -85,6 +85,62 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void reactsOncePerViewerAndUpdatesTheType() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+
+		stories.reactToStory(admin, story.getId(), ReactionType.LOVE);
+		stories.reactToStory(admin, story.getId(), ReactionType.WOW);
+
+		assertThat(jdbc.queryForObject(
+				"SELECT COUNT(*) FROM story_reactions WHERE story_id = ?", Integer.class, story.getId())).isEqualTo(1);
+		assertThat(jdbc.queryForObject(
+				"SELECT type FROM story_reactions WHERE story_id = ?", String.class, story.getId())).isEqualTo("wow");
+		assertThat(firstStory(admin, member).myReaction()).isEqualTo(ReactionType.WOW);
+		assertThat(jdbc.queryForObject(
+				"SELECT COUNT(*) FROM story_views WHERE story_id = ?", Integer.class, story.getId())).isEqualTo(1);
+
+		stories.removeReactionFromStory(admin, story.getId());
+		assertThat(firstStory(admin, member).myReaction()).isNull();
+	}
+
+	@Test
+	void reactingRequiresAVisibleLiveStory() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+
+		assertThatThrownBy(() -> stories.reactToStory(outsider, story.getId(), ReactionType.LIKE))
+				.isInstanceOf(ApiException.class);
+
+		follows.follow(admin, member.getId());
+		jdbc.update("UPDATE stories SET expires_at = ? WHERE id = ?",
+				Timestamp.from(Instant.now().minusSeconds(60)), story.getId());
+		assertThatThrownBy(() -> stories.reactToStory(admin, story.getId(), ReactionType.LIKE))
+				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void theAuthorCannotReactToTheirOwnStory() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+
+		assertThatThrownBy(() -> stories.reactToStory(member, story.getId(), ReactionType.LIKE))
+				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void aNewReactionNotifiesTheAuthorOnce() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+
+		stories.reactToStory(admin, story.getId(), ReactionType.LOVE);
+		stories.reactToStory(admin, story.getId(), ReactionType.WOW);
+
+		Integer notifications = jdbc.queryForObject(
+				"SELECT COUNT(*) FROM notifications WHERE recipient_id = ? AND type = 'like'",
+				Integer.class, member.getId());
+		assertThat(notifications).isEqualTo(1);
+	}
+
+	@Test
 	void aSuspendedMemberCannotCreateAStory() {
 		User suspended = insertUser("dave", "Dave", Role.MEMBER);
 		suspended.setStatus(UserStatus.SUSPENDED);
@@ -225,12 +281,13 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 
 	// ── helpers ────────────────────────────────────────────────────────────
 
-	private record StoryState(boolean viewed, boolean hasUnseen) {
+	private record StoryState(boolean viewed, boolean hasUnseen, ReactionType myReaction) {
 	}
 
 	private StoryState firstStory(User viewer, User author) {
 		StoryGroupDto group = groupFor(stories.tray(viewer), author.getUsername());
-		return new StoryState(group.stories().get(0).viewed(), group.hasUnseen());
+		return new StoryState(group.stories().get(0).viewed(), group.hasUnseen(),
+				group.stories().get(0).myReaction());
 	}
 
 	private StoryGroupDto groupFor(List<StoryGroupDto> groups, String username) {

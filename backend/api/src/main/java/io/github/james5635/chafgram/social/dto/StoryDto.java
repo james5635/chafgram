@@ -1,5 +1,7 @@
 package io.github.james5635.chafgram.social.dto;
 
+import io.github.james5635.chafgram.social.ReactionType;
+
 import java.time.Instant;
 
 public record StoryDto(
@@ -10,5 +12,6 @@ public record StoryDto(
 		String mediaKind,
 		Instant createdAt,
 		Instant expiresAt,
-		boolean viewed) {
+		boolean viewed,
+		ReactionType myReaction) {
 }

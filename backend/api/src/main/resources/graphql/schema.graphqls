@@ -55,6 +55,8 @@ type Mutation {
   deletePost(id: ID!): Boolean!
   createStory(mediaId: ID!, audience: StoryAudience): Story!
   markStoryViewed(id: ID!): Boolean!
+  reactToStory(id: ID!, type: ReactionType!): Story!
+  removeStoryReaction(id: ID!): Story!
   createComment(postId: ID!, parentId: ID, body: String!): Comment!
   editComment(id: ID!, body: String!): Comment!
   deleteComment(id: ID!): Boolean!

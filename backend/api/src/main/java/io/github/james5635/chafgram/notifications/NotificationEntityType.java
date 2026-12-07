@@ -4,7 +4,7 @@ import io.github.james5635.chafgram.common.utils.LowercaseEnumConverter;
 import jakarta.persistence.Converter;
 
 public enum NotificationEntityType {
-	POST, COMMENT, MESSAGE, USER
+	POST, COMMENT, MESSAGE, USER, STORY
 }
 
 @Converter

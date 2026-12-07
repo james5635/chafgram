@@ -9,13 +9,20 @@ import io.github.james5635.chafgram.media.MediaKind;
 import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
 import io.github.james5635.chafgram.media.service.MediaUrlService;
 import io.github.james5635.chafgram.media.service.MediaValidation;
+import io.github.james5635.chafgram.notifications.NotificationEntityType;
+import io.github.james5635.chafgram.notifications.NotificationType;
+import io.github.james5635.chafgram.notifications.service.NotificationService;
+import io.github.james5635.chafgram.social.ReactionType;
 import io.github.james5635.chafgram.social.Story;
 import io.github.james5635.chafgram.social.StoryAudience;
+import io.github.james5635.chafgram.social.StoryReaction;
+import io.github.james5635.chafgram.social.StoryReactionId;
 import io.github.james5635.chafgram.social.StoryView;
 import io.github.james5635.chafgram.social.dto.MemberDto;
 import io.github.james5635.chafgram.social.dto.StoryDto;
 import io.github.james5635.chafgram.social.dto.StoryGroupDto;
 import io.github.james5635.chafgram.social.dto.Views;
+import io.github.james5635.chafgram.social.repository.StoryReactionRepository;
 import io.github.james5635.chafgram.social.repository.StoryRepository;
 import io.github.james5635.chafgram.social.repository.StoryViewRepository;
 import io.github.james5635.chafgram.social.utils.StoryVisibilityPolicy;
@@ -49,10 +56,13 @@ public class StoryService {
 	private final MediaUrlService mediaUrls;
 	private final Views memberViews;
 	private final MemberAccess access;
+	private final StoryReactionRepository storyReactions;
+	private final NotificationService notifications;
 
 	public StoryService(StoryRepository stories, StoryViewRepository storyViews, UserRepository users,
 			FollowService follows, BlockService blocks, MediaValidation mediaValidation,
-			MediaAssetRepository mediaAssets, MediaUrlService mediaUrls, Views memberViews, MemberAccess access) {
+			MediaAssetRepository mediaAssets, MediaUrlService mediaUrls, Views memberViews, MemberAccess access,
+			StoryReactionRepository storyReactions, NotificationService notifications) {
 		this.stories = stories;
 		this.storyViews = storyViews;
 		this.users = users;
@@ -63,6 +73,8 @@ public class StoryService {
 		this.mediaUrls = mediaUrls;
 		this.memberViews = memberViews;
 		this.access = access;
+		this.storyReactions = storyReactions;
+		this.notifications = notifications;
 	}
 
 	@Transactional
@@ -127,18 +139,53 @@ public class StoryService {
 		return groups;
 	}
 
-	@Transactional
-	public void markViewed(User viewer, Long storyId) {
+	/** The story if the viewer may see it; every deny path answers an identical 404. */
+	public Story requireVisible(User viewer, Long storyId) {
 		Story story = stories.findById(storyId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Story not found"));
 		if (!visible(viewer, story)) {
 			// Same answer for missing, expired and not-visible: never reveal a story.
 			throw new ApiException(HttpStatus.NOT_FOUND, "Story not found");
 		}
+		return story;
+	}
+
+	@Transactional
+	public void markViewed(User viewer, Long storyId) {
+		Story story = requireVisible(viewer, storyId);
 		if (story.getAuthorId().equals(viewer.getId())) {
 			return; // the author never marks their own story viewed
 		}
 		storyViews.insertIgnore(storyId, viewer.getId());
+	}
+
+	@Transactional
+	public void reactToStory(User actor, Long storyId, ReactionType type) {
+		access.requireWriteable(actor);
+		Story story = requireVisible(actor, storyId);
+		if (story.getAuthorId().equals(actor.getId())) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "You cannot react to your own story");
+		}
+		StoryReactionId id = new StoryReactionId(storyId, actor.getId());
+		boolean isNew = !storyReactions.existsById(id);
+		StoryReaction reaction = storyReactions.findById(id).orElseGet(() -> {
+			StoryReaction r = new StoryReaction();
+			r.setStoryId(storyId);
+			r.setUserId(actor.getId());
+			return r;
+		});
+		reaction.setType(type);
+		storyReactions.save(reaction);
+		storyViews.insertIgnore(storyId, actor.getId());
+		if (isNew) {
+			notifications.notify(story.getAuthorId(), actor.getId(),
+					NotificationType.LIKE, NotificationEntityType.STORY, storyId);
+		}
+	}
+
+	@Transactional
+	public void removeReactionFromStory(User actor, Long storyId) {
+		storyReactions.deleteById(new StoryReactionId(storyId, actor.getId()));
 	}
 
 	@Transactional(readOnly = true)
@@ -153,11 +200,14 @@ public class StoryService {
 	private StoryDto toDto(Story story, MemberDto author, User viewer, boolean viewed) {
 		MediaAsset media = mediaAssets.findById(story.getMediaId())
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Story media not found"));
+		ReactionType myReaction = storyReactions.findById(new StoryReactionId(story.getId(), viewer.getId()))
+				.map(StoryReaction::getType)
+				.orElse(null);
 		return new StoryDto(
 				story.getId(), author, story.getMediaId(),
 				mediaUrls.sign(story.getMediaId(), viewer.getId()),
 				media.getKind().name().toLowerCase(),
-				story.getCreatedAt(), story.getExpiresAt(), viewed);
+				story.getCreatedAt(), story.getExpiresAt(), viewed, myReaction);
 	}
 
 	private boolean visible(User viewer, Story story) {

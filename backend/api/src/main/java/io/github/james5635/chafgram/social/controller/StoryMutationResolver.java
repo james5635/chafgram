@@ -1,6 +1,7 @@
 package io.github.james5635.chafgram.social.controller;
 
 import io.github.james5635.chafgram.identity.User;
+import io.github.james5635.chafgram.social.ReactionType;
 import io.github.james5635.chafgram.social.Story;
 import io.github.james5635.chafgram.social.StoryAudience;
 import io.github.james5635.chafgram.social.dto.StoryDto;
@@ -34,5 +35,19 @@ public class StoryMutationResolver {
 	public boolean markStoryViewed(@Argument Long id) {
 		stories.markViewed(current.require(), id);
 		return true;
+	}
+
+	@MutationMapping
+	public StoryDto reactToStory(@Argument Long id, @Argument ReactionType type) {
+		User actor = current.require();
+		stories.reactToStory(actor, id, type);
+		return stories.toDto(stories.requireVisible(actor, id), actor);
+	}
+
+	@MutationMapping
+	public StoryDto removeStoryReaction(@Argument Long id) {
+		User actor = current.require();
+		stories.removeReactionFromStory(actor, id);
+		return stories.toDto(stories.requireVisible(actor, id), actor);
 	}
 }
