@@ -259,6 +259,8 @@ describe('Watch feed (/watch)', () => {
       },
       {
         request: { query: CreateCommentDocument, variables: { postId: 'p1', body: 'Great' } },
+        // Hold the response briefly so the optimistic row is what the assertion sees.
+        delay: 500,
         result: {
           data: {
             createComment: {
