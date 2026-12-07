@@ -190,6 +190,10 @@ per-story custom member list (both capped, managed from Settings → Privacy and
 dialog). Listed members can view a story even without following the author; blocks and
 expiry always take precedence, and list membership is live (removal revokes access).
 *(proposal)*
+**FR-11.12 (M)** Admins configure the story expiry (default 24 hours, 1–168) and viewer
+auto-advance (default 5 seconds, 2–15) for the workspace; members cannot. New stories use
+the configured expiry at creation (existing stories keep theirs), and the viewer uses the
+configured pace. *(proposal)*
 
 See also: [`product.md`](../product.md) (intent), [`business-rules.md`](business-rules.md)
 (rules), [`architecture.md`](architecture.md) (how).
