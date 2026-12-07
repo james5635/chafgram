@@ -185,6 +185,11 @@ to profiles and hashtags to search. *(proposal)*
 **FR-11.10 (M)** Creation offers a camera capture input (native camera on mobile) or a single
 gallery image/video, and "Save to device" exports the composed image as PNG (for video it
 saves the source file). *(proposal)*
+**FR-11.11 (M)** Story audience includes the author's persistent Close Friends list and a
+per-story custom member list (both capped, managed from Settings → Privacy and the creation
+dialog). Listed members can view a story even without following the author; blocks and
+expiry always take precedence, and list membership is live (removal revokes access).
+*(proposal)*
 
 See also: [`product.md`](../product.md) (intent), [`business-rules.md`](business-rules.md)
 (rules), [`architecture.md`](architecture.md) (how).

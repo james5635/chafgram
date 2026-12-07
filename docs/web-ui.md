@@ -83,7 +83,8 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/login` | No | Login | Password sign in (username or email) |
 | `/` | Yes | Home feed | Stories tray at the top (own + ring, + create), then the prompt card/composer and the following feed |
 | Story viewer | Overlay | Full-screen stories | Segmented progress, tap zones, 5s auto-advance (video on end), pause, swipe down to close, swipe up to reply by DM, six quick reactions, share, report, author viewer list, avatar → profile, keyboard |
-| Story creation | In the create dialog | One image/video from camera or gallery, overlay editor (draggable text, freehand drawing, location/mention/hashtag stickers), audience, save to device, share |
+| Story creation | In the create dialog | One image/video from camera or gallery, overlay editor (draggable text, freehand drawing, location/mention/hashtag stickers), audience (Followers / Close friends / Custom list / Only me), save to device, share |
+| Settings → Privacy | Yes | Close Friends | Search members, add, remove; the list feeds the Close friends story audience |
 | `/story/:storyId` | Yes | Story permalink | Opens the viewer for one story; expired or not-visible stories show an unavailable state |
 | `/explore` | Yes | Explore | Browse For You / Following / Trending / Nearby |
 | `/watch` | Yes | Watch — vertical shorts feed | Swipe / wheel / ↑↓ through shorts ≤ 60 s |
