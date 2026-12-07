@@ -12,6 +12,9 @@ vi.mock('./StoryReplySheet', () => ({
 vi.mock('./ShareStorySheet', () => ({
   default: ({ open }: { open: boolean }) => (open ? <div data-testid="share" /> : null),
 }))
+vi.mock('./StoryReportDialog', () => ({
+  default: ({ open }: { open: boolean }) => (open ? <div data-testid="report" /> : null),
+}))
 
 // TanStack Router's Link requires router context; mock it as a plain anchor.
 vi.mock('@tanstack/react-router', async (importOriginal) => {
@@ -279,6 +282,14 @@ describe('StoryViewer', () => {
     renderViewer()
     fireEvent.click(screen.getByLabelText('Send to…'))
     expect(screen.getByTestId('share')).toBeInTheDocument()
+  })
+
+  it('opens report from the more menu', async () => {
+    vi.useRealTimers()
+    renderViewer()
+    fireEvent.click(screen.getByLabelText('More options'))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Report story' }))
+    expect(screen.getByTestId('report')).toBeInTheDocument()
   })
 
   it('links the author avatar to their profile', () => {

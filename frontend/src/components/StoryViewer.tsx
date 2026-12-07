@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation } from '@apollo/client/react'
 import { Link } from '@tanstack/react-router'
-import { Share2, X } from 'lucide-react'
+import { MoreHorizontal, Share2, X } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { MarkStoryViewedDocument } from '../generated/graphql'
 import type { StoryTrayQuery } from '../generated/graphql'
 import { formatCreatedAt } from '../lib/post-mappers'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import { Button } from './ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog'
 import ShareStorySheet from './ShareStorySheet'
 import StoryReactions from './StoryReactions'
+import StoryReportDialog from './StoryReportDialog'
 import StoryReplySheet from './StoryReplySheet'
 
 type StoryGroup = StoryTrayQuery['storyTray'][number]
@@ -38,7 +40,8 @@ export default function StoryViewer({
   const [userStarted, setUserStarted] = useState(false)
   const [replyOpen, setReplyOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
-  const overlayOpen = replyOpen || shareOpen
+  const [reportOpen, setReportOpen] = useState(false)
+  const overlayOpen = replyOpen || shareOpen || reportOpen
   const [markViewed] = useMutation(MarkStoryViewedDocument)
   // Callback ref: the dialog portal can attach the video after the first effect.
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null)
@@ -287,6 +290,28 @@ export default function StoryViewer({
               >
                 <Share2 aria-hidden="true" />
               </Button>
+              {!group.isSelf && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t('stories.more')}
+                        className="text-white hover:bg-white/10 hover:text-white"
+                      >
+                        <MoreHorizontal aria-hidden="true" />
+                      </Button>
+                    }
+                  />
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => setReportOpen(true)}>
+                      {t('stories.report')}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
               <Button
                 type="button"
                 variant="ghost"
@@ -331,6 +356,7 @@ export default function StoryViewer({
 
         <StoryReplySheet story={story} open={replyOpen} onOpenChange={setReplyOpen} />
         <ShareStorySheet storyId={String(story.id)} open={shareOpen} onOpenChange={setShareOpen} />
+        <StoryReportDialog storyId={String(story.id)} open={reportOpen} onOpenChange={setReportOpen} />
       </DialogContent>
     </Dialog>
   )
