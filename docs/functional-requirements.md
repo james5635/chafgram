@@ -178,6 +178,13 @@ own story, refreshed while open; nobody else can query it. *(proposal)*
 **FR-11.8 (M)** `GET /story/:storyId` (web route) opens a single story through the same
 audience, block and expiry rules as the tray; missing, expired and not-visible are
 indistinguishable. *(proposal)*
+**FR-11.9 (M)** Authors decorate a story with structured overlays: text, freehand drawing and
+location/mention/hashtag stickers. The server validates a versioned JSON document (limits,
+coordinates, colors, sticker fields); overlays render over images and videos, mentions link
+to profiles and hashtags to search. *(proposal)*
+**FR-11.10 (M)** Creation offers a camera capture input (native camera on mobile) or a single
+gallery image/video, and "Save to device" exports the composed image as PNG (for video it
+saves the source file). *(proposal)*
 
 See also: [`product.md`](../product.md) (intent), [`business-rules.md`](business-rules.md)
 (rules), [`architecture.md`](architecture.md) (how).
