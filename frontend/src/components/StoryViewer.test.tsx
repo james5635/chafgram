@@ -15,6 +15,9 @@ vi.mock('./ShareStorySheet', () => ({
 vi.mock('./StoryReportDialog', () => ({
   default: ({ open }: { open: boolean }) => (open ? <div data-testid="report" /> : null),
 }))
+vi.mock('./StoryViewersSheet', () => ({
+  default: ({ open }: { open: boolean }) => (open ? <div data-testid="viewers" /> : null),
+}))
 
 // TanStack Router's Link requires router context; mock it as a plain anchor.
 vi.mock('@tanstack/react-router', async (importOriginal) => {
@@ -290,6 +293,16 @@ describe('StoryViewer', () => {
     fireEvent.click(screen.getByLabelText('More options'))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Report story' }))
     expect(screen.getByTestId('report')).toBeInTheDocument()
+  })
+
+  it('shows the viewer list only for your own story', () => {
+    const { unmount } = renderViewer()
+    expect(screen.queryByLabelText('Viewers')).not.toBeInTheDocument()
+    unmount()
+
+    renderViewer([{ ...single(author, 'v1'), isSelf: true }], 0, [VIEW_S1])
+    fireEvent.click(screen.getByLabelText('Viewers'))
+    expect(screen.getByTestId('viewers')).toBeInTheDocument()
   })
 
   it('links the author avatar to their profile', () => {

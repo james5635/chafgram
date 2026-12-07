@@ -53,3 +53,17 @@ mutation ReactToStory($id: ID!, $type: ReactionType!) {
 mutation RemoveStoryReaction($id: ID!) {
   removeStoryReaction(id: $id) { id }
 }
+
+query StoryViewers($storyId: ID!) {
+  storyViewers(storyId: $storyId) {
+    member {
+      id
+      username
+      displayName
+      avatarMediaId
+      avatarUrl
+    }
+    viewedAt
+    reaction
+  }
+}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation } from '@apollo/client/react'
 import { Link } from '@tanstack/react-router'
-import { MoreHorizontal, Share2, X } from 'lucide-react'
+import { Eye, MoreHorizontal, Share2, X } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { MarkStoryViewedDocument } from '../generated/graphql'
 import type { StoryTrayQuery } from '../generated/graphql'
@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dial
 import ShareStorySheet from './ShareStorySheet'
 import StoryReactions from './StoryReactions'
 import StoryReportDialog from './StoryReportDialog'
+import StoryViewersSheet from './StoryViewersSheet'
 import StoryReplySheet from './StoryReplySheet'
 
 type StoryGroup = StoryTrayQuery['storyTray'][number]
@@ -41,7 +42,8 @@ export default function StoryViewer({
   const [replyOpen, setReplyOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
-  const overlayOpen = replyOpen || shareOpen || reportOpen
+  const [viewersOpen, setViewersOpen] = useState(false)
+  const overlayOpen = replyOpen || shareOpen || reportOpen || viewersOpen
   const [markViewed] = useMutation(MarkStoryViewedDocument)
   // Callback ref: the dialog portal can attach the video after the first effect.
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null)
@@ -280,6 +282,18 @@ export default function StoryViewer({
             <span className="text-sm font-semibold">{group.member.displayName}</span>
             <span className="text-xs text-white/70">{formatCreatedAt(story.createdAt, language)}</span>
             <div className="ml-auto flex items-center gap-1">
+              {group.isSelf && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setViewersOpen(true)}
+                  aria-label={t('stories.viewers')}
+                  className="text-white hover:bg-white/10 hover:text-white"
+                >
+                  <Eye aria-hidden="true" />
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="ghost"
@@ -357,6 +371,7 @@ export default function StoryViewer({
         <StoryReplySheet story={story} open={replyOpen} onOpenChange={setReplyOpen} />
         <ShareStorySheet storyId={String(story.id)} open={shareOpen} onOpenChange={setShareOpen} />
         <StoryReportDialog storyId={String(story.id)} open={reportOpen} onOpenChange={setReportOpen} />
+        <StoryViewersSheet storyId={String(story.id)} open={viewersOpen} onOpenChange={setViewersOpen} />
       </DialogContent>
     </Dialog>
   )
