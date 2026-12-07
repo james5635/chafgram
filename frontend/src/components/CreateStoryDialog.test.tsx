@@ -135,6 +135,15 @@ describe('CreateStoryDialog', () => {
     expect(screen.getByText('50%')).toBeInTheDocument()
   })
 
+  it('picks from the camera input', () => {
+    renderDialog()
+    const camera = screen.getByLabelText('Take a photo or video')
+    expect(camera).toHaveAttribute('capture', 'environment')
+
+    fireEvent.change(camera, { target: { files: [file('camera.png')] } })
+    expect(screen.getByRole('button', { name: 'Remove camera.png' })).toBeInTheDocument()
+  })
+
   it('marks the dialog busy, inert and announces the action while sharing', async () => {
     uploadMedia.mockImplementation(() => new Promise(() => {}))
     renderDialog()

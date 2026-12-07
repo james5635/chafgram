@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApolloClient, useMutation } from '@apollo/client/react'
-import { ImagePlus, X } from 'lucide-react'
+import { Camera, ImagePlus, X } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { CreateStoryDocument, MediaAssetStatusDocument, StoryTrayDocument } from '../generated/graphql'
 import type { StoryAudience } from '../generated/types'
@@ -33,6 +33,7 @@ export default function CreateStoryDialog({
   const { t } = useI18n()
   const client = useApolloClient()
   const fileInput = useRef<HTMLInputElement>(null)
+  const cameraInput = useRef<HTMLInputElement>(null)
   const objectUrls = useRef<Set<string>>(new Set())
   const [picked, setPicked] = useState<Picked | null>(null)
   const [audience, setAudience] = useState<StoryAudience>('FOLLOWERS')
@@ -146,16 +147,40 @@ export default function CreateStoryDialog({
                 event.target.value = ''
               }}
             />
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full justify-start gap-2"
-              disabled={busy}
-              onClick={() => fileInput.current?.click()}
-            >
-              <ImagePlus aria-hidden="true" />
-              {t('stories.pickMedia')}
-            </Button>
+            <input
+              ref={cameraInput}
+              type="file"
+              accept="image/*,video/*"
+              capture="environment"
+              className="hidden"
+              aria-label={t('stories.camera')}
+              onChange={(event) => {
+                pick(event.target.files)
+                event.target.value = ''
+              }}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="justify-start gap-2"
+                disabled={busy}
+                onClick={() => fileInput.current?.click()}
+              >
+                <ImagePlus aria-hidden="true" />
+                {t('stories.pickMedia')}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="justify-start gap-2"
+                disabled={busy}
+                onClick={() => cameraInput.current?.click()}
+              >
+                <Camera aria-hidden="true" />
+                {t('stories.cameraButton')}
+              </Button>
+            </div>
             <p className="m-0 text-xs text-[var(--sea-ink-soft)]">{t('stories.pickHint')}</p>
 
             {picked && (
