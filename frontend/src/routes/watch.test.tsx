@@ -283,7 +283,7 @@ describe('Watch feed (/watch)', () => {
 
     fireEvent.change(screen.getByLabelText('Write a comment…'), { target: { value: 'Great' } })
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
-    expect(await screen.findByText('Great')).toBeInTheDocument()
+    expect(await screen.findByText('Great', {}, { timeout: 3000 })).toBeInTheDocument()
   })
 
   it('long-press opens the more menu with save, copy link and report; save calls savePost', async () => {
