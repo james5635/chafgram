@@ -7,6 +7,7 @@ import { MarkStoryViewedDocument } from '../generated/graphql'
 import type { StoryTrayQuery } from '../generated/graphql'
 import { formatCreatedAt } from '../lib/post-mappers'
 import { parseOverlay } from '../lib/story-overlays'
+import { useStoryAutoAdvanceMs } from '../hooks/useStoryDurations'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import { Button } from './ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu'
@@ -20,7 +21,6 @@ import StoryReplySheet from './StoryReplySheet'
 
 type StoryGroup = StoryTrayQuery['storyTray'][number]
 
-const DURATION_MS = 5000
 const HOLD_MS = 400
 
 /** Full-screen story player: segments, tap zones, pause, swipe and keyboard. */
@@ -34,6 +34,7 @@ export default function StoryViewer({
   onClose: () => void
 }) {
   const { t, language } = useI18n()
+  const autoAdvanceMs = useStoryAutoAdvanceMs()
   // Freeze the sequence at open time: markViewed can refetch and re-sort the tray.
   const [segments] = useState(groups)
   const [groupIndex, setGroupIndex] = useState(initialGroup)
@@ -116,9 +117,9 @@ export default function StoryViewer({
   // Image timer; videos advance on `ended` instead.
   useEffect(() => {
     if (paused || overlayOpen || reducedMotion || !story || story.mediaKind === 'video') return
-    const startedAt = Date.now() - progressRef.current * DURATION_MS
+    const startedAt = Date.now() - progressRef.current * autoAdvanceMs
     const id = window.setInterval(() => {
-      const next = (Date.now() - startedAt) / DURATION_MS
+      const next = (Date.now() - startedAt) / autoAdvanceMs
       if (next >= 1) {
         window.clearInterval(id)
         advance()
@@ -127,7 +128,7 @@ export default function StoryViewer({
       }
     }, 100)
     return () => window.clearInterval(id)
-  }, [paused, overlayOpen, reducedMotion, story, advance])
+  }, [paused, overlayOpen, reducedMotion, story, advance, autoAdvanceMs])
 
   // Pause/resume video along with the image timer. Reduced motion keeps every
   // segment paused until the viewer explicitly starts it.

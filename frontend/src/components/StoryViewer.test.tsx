@@ -7,6 +7,9 @@ import type { StoryTrayQuery } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
 import StoryViewer from './StoryViewer'
 
+const { duration } = vi.hoisted(() => ({ duration: { ms: 5000 } }))
+vi.mock('../hooks/useStoryDurations', () => ({ useStoryAutoAdvanceMs: () => duration.ms }))
+
 vi.mock('./StoryReplySheet', () => ({
   default: ({ open }: { open: boolean }) => (open ? <div data-testid="reply" /> : null),
 }))
@@ -112,6 +115,7 @@ let pause: ReturnType<typeof vi.fn>
 beforeEach(() => {
   vi.useFakeTimers()
   onClose.mockClear()
+  duration.ms = 5000
   markSpy.mockClear()
   stubMatchMedia(false)
   play = vi.fn(() => Promise.resolve())
@@ -131,6 +135,16 @@ describe('StoryViewer', () => {
 
     act(() => { vi.advanceTimersByTime(5200) })
 
+    expect(screen.getByLabelText('Story 2 of 2')).toBeInTheDocument()
+  })
+
+  it('advances on the configured duration', () => {
+    duration.ms = 3000
+    renderViewer()
+
+    act(() => { vi.advanceTimersByTime(2200) })
+    expect(screen.getByLabelText('Story 1 of 2')).toBeInTheDocument()
+    act(() => { vi.advanceTimersByTime(1000) })
     expect(screen.getByLabelText('Story 2 of 2')).toBeInTheDocument()
   })
 

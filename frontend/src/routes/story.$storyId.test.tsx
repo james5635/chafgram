@@ -27,7 +27,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
 })
 
 import { StoryPermalink } from './story.$storyId'
-import { MeDocument, StoryDocument } from '../generated/graphql'
+import { MeDocument, StoryDocument, WorkspaceDocument } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
 
 const ME = {
@@ -73,6 +73,23 @@ const STORY = {
 
 const meMock = { request: { query: MeDocument }, result: { data: { me: ME } } }
 
+const workspaceMock = {
+  request: { query: WorkspaceDocument },
+  result: {
+    data: {
+      workspace: {
+        __typename: 'Workspace',
+        name: 'Chafgram',
+        slug: 'chafgram',
+        primaryColor: null,
+        logoMediaId: null,
+        storyTtlHours: 24,
+        storyAutoAdvanceSeconds: 5,
+      },
+    },
+  },
+}
+
 function renderRoute(mocks: unknown[]) {
   return render(
     <MockedProvider mocks={mocks as never}>
@@ -91,6 +108,7 @@ describe('Story permalink', () => {
   it('renders a live story in the viewer', async () => {
     renderRoute([
       meMock,
+      workspaceMock,
       { request: { query: StoryDocument, variables: { id: 's1' } }, result: { data: { story: STORY } } },
     ])
 
