@@ -3,6 +3,7 @@ import { act, createEvent, fireEvent, render, screen } from '@testing-library/re
 import { ApolloLink, Observable } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing/react'
 import { MarkStoryViewedDocument } from '../generated/graphql'
+import type { StoryTrayQuery } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
 import StoryViewer from './StoryViewer'
 
@@ -95,7 +96,7 @@ function stubMatchMedia(reducedMotion: boolean) {
   })
 }
 
-function renderViewer(groups = [group], initialGroup = 0, mocks: unknown[] = [VIEW_1, VIEW_2]) {
+function renderViewer(groups: StoryTrayQuery['storyTray'] = [group], initialGroup = 0, mocks: unknown[] = [VIEW_1, VIEW_2]) {
   return render(
     <MockedProvider mocks={mocks as never}>
       <I18nProvider>
