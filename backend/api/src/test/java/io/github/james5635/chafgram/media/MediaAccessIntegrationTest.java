@@ -20,6 +20,7 @@ import io.github.james5635.chafgram.social.PostVisibility;
 import io.github.james5635.chafgram.social.StoryAudience;
 import io.github.james5635.chafgram.social.UserBlock;
 import io.github.james5635.chafgram.social.repository.UserBlockRepository;
+import io.github.james5635.chafgram.social.service.CloseFriendsService;
 import io.github.james5635.chafgram.social.service.FollowService;
 import io.github.james5635.chafgram.social.service.StoryService;
 import org.junit.jupiter.api.BeforeEach;
@@ -91,6 +92,9 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private FollowService follows;
+
+	@Autowired
+	private CloseFriendsService closeFriends;
 
 	User admin;
 	User alice;
@@ -334,6 +338,52 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
 						.with(csrf()))
 				.andExpect(status().isOk());
+	}
+
+	@Test
+	@WithMockUser(username = "alice2", roles = "MEMBER")
+	void nonListedFollowerCannotFetchCustomStoryMedia() throws Exception {
+		MediaAsset asset = createAndSaveMedia(bob);
+		stories.create(bob, asset.getId(), StoryAudience.CUSTOM, null, List.of(admin.getId()));
+		follows.follow(alice, bob.getId());
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.with(csrf()))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	@WithMockUser(username = "alice2", roles = "MEMBER")
+	void closeFriendsMediaFollowsTheLiveList() throws Exception {
+		MediaAsset asset = createAndSaveMedia(bob);
+		closeFriends.add(bob, admin.getId());
+		stories.create(bob, asset.getId(), StoryAudience.CLOSE_FRIENDS);
+		follows.follow(alice, bob.getId());
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.with(csrf()))
+				.andExpect(status().isNotFound());
+
+		closeFriends.add(bob, alice.getId());
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.with(csrf()))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	@WithMockUser(username = "alice2", roles = "MEMBER")
+	void blockedListedMemberCannotFetchStoryMedia() throws Exception {
+		MediaAsset asset = createAndSaveMedia(bob);
+		stories.create(bob, asset.getId(), StoryAudience.CUSTOM, null, List.of(alice.getId()));
+
+		UserBlock block = new UserBlock();
+		block.setBlockerId(bob.getId());
+		block.setBlockedId(alice.getId());
+		userBlocks.save(block);
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.with(csrf()))
+				.andExpect(status().isNotFound());
 	}
 
 	@Test

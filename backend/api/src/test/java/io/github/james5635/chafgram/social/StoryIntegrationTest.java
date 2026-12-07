@@ -34,6 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -307,6 +308,14 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 				List.of(999_999L))).isInstanceOf(ApiException.class);
 		assertThatThrownBy(() -> stories.create(member, image(member).getId(), StoryAudience.CLOSE_FRIENDS))
 				.isInstanceOf(ApiException.class);
+		assertThatThrownBy(() -> stories.create(member, image(member).getId(), StoryAudience.CUSTOM, null,
+				List.of(admin.getId(), admin.getId()))).isInstanceOf(ApiException.class);
+		assertThatThrownBy(() -> stories.create(member, image(member).getId(), StoryAudience.CUSTOM, null,
+				Collections.nCopies(101, admin.getId()))).isInstanceOf(ApiException.class);
+
+		blocks.block(member, admin.getId());
+		assertThatThrownBy(() -> stories.create(member, image(member).getId(), StoryAudience.CUSTOM, null,
+				List.of(admin.getId()))).isInstanceOf(ApiException.class);
 	}
 
 	@Test
