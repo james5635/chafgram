@@ -22,6 +22,7 @@ import io.github.james5635.chafgram.moderation.service.ReportService;
 import io.github.james5635.chafgram.social.dto.StoryGroupDto;
 import io.github.james5635.chafgram.social.dto.StoryViewerDto;
 import io.github.james5635.chafgram.social.service.BlockService;
+import io.github.james5635.chafgram.social.service.CloseFriendsService;
 import io.github.james5635.chafgram.social.service.FollowService;
 import io.github.james5635.chafgram.social.service.StoryService;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,6 +59,9 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private BlockService blocks;
+
+	@Autowired
+	private CloseFriendsService closeFriends;
 
 	@Autowired
 	private MediaAssetRepository mediaAssets;
@@ -257,6 +261,63 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 	void invalidOverlaysRejectTheStory() {
 		assertThatThrownBy(() -> stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS, "{"))
 				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void customAudienceIncludesListedNonFollowers() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.CUSTOM, null,
+				List.of(admin.getId()));
+
+		assertThat(groupFor(stories.tray(admin), "bob")).isNotNull();
+		assertThat(stories.view(admin, story.getId()).id()).isEqualTo(story.getId());
+		stories.markViewed(admin, story.getId());
+	}
+
+	@Test
+	void closeFriendsAudienceFollowsTheLiveList() {
+		closeFriends.add(member, admin.getId());
+		stories.create(member, image(member).getId(), StoryAudience.CLOSE_FRIENDS);
+
+		assertThat(groupFor(stories.tray(admin), "bob")).isNotNull();
+		closeFriends.remove(member, admin.getId());
+		assertThat(stories.tray(admin)).isEmpty();
+	}
+
+	@Test
+	void listedMembersAreStillBlockedAndExpired() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.CUSTOM, null,
+				List.of(admin.getId()));
+		blocks.block(member, admin.getId());
+		assertThat(stories.tray(admin)).isEmpty();
+		assertThatThrownBy(() -> stories.view(admin, story.getId())).isInstanceOf(ApiException.class);
+		blocks.unblock(member, admin.getId());
+
+		jdbc.update("UPDATE stories SET expires_at = ? WHERE id = ?",
+				Timestamp.from(Instant.now().minusSeconds(60)), story.getId());
+		assertThatThrownBy(() -> stories.view(admin, story.getId())).isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void customAudienceIsValidated() {
+		assertThatThrownBy(() -> stories.create(member, image(member).getId(), StoryAudience.CUSTOM))
+				.isInstanceOf(ApiException.class);
+		assertThatThrownBy(() -> stories.create(member, image(member).getId(), StoryAudience.CUSTOM, null,
+				List.of(member.getId()))).isInstanceOf(ApiException.class);
+		assertThatThrownBy(() -> stories.create(member, image(member).getId(), StoryAudience.CUSTOM, null,
+				List.of(999_999L))).isInstanceOf(ApiException.class);
+		assertThatThrownBy(() -> stories.create(member, image(member).getId(), StoryAudience.CLOSE_FRIENDS))
+				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void onlyMeRowsSurviveTheAudienceMigration() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.ONLY_ME);
+		assertThat(jdbc.queryForObject("SELECT audience FROM stories WHERE id = ?", String.class,
+				story.getId())).isEqualTo("only_me");
+		String column = jdbc.queryForObject(
+				"SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_NAME = 'stories' AND COLUMN_NAME = 'audience'",
+				String.class);
+		assertThat(column).isEqualTo("enum('followers','only_me','close_friends','custom')");
 	}
 
 	@Test

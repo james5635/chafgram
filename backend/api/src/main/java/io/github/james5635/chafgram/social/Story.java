@@ -38,7 +38,7 @@ public class Story {
 	private Map<String, Object> overlays;
 
 	@Convert(converter = StoryAudience.StoryAudienceConverter.class)
-	@Column(nullable = false, length = 12)
+	@Column(nullable = false, length = 16)
 	private StoryAudience audience = StoryAudience.FOLLOWERS;
 
 	@CreationTimestamp

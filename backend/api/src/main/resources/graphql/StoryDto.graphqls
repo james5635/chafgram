@@ -27,4 +27,6 @@ type StoryGroup {
 enum StoryAudience {
   FOLLOWERS
   ONLY_ME
+  CLOSE_FRIENDS
+  CUSTOM
 }

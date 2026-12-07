@@ -15,6 +15,7 @@ import io.github.james5635.chafgram.notifications.service.NotificationService;
 import io.github.james5635.chafgram.social.ReactionType;
 import io.github.james5635.chafgram.social.Story;
 import io.github.james5635.chafgram.social.StoryAudience;
+import io.github.james5635.chafgram.social.StoryAudienceMember;
 import io.github.james5635.chafgram.social.StoryReaction;
 import io.github.james5635.chafgram.social.StoryReactionId;
 import io.github.james5635.chafgram.social.StoryView;
@@ -23,6 +24,7 @@ import io.github.james5635.chafgram.social.dto.StoryDto;
 import io.github.james5635.chafgram.social.dto.StoryGroupDto;
 import io.github.james5635.chafgram.social.dto.StoryViewerDto;
 import io.github.james5635.chafgram.social.dto.Views;
+import io.github.james5635.chafgram.social.repository.StoryAudienceMemberRepository;
 import io.github.james5635.chafgram.social.repository.StoryReactionRepository;
 import io.github.james5635.chafgram.social.repository.StoryRepository;
 import io.github.james5635.chafgram.social.repository.StoryViewRepository;
@@ -61,12 +63,15 @@ public class StoryService {
 	private final StoryReactionRepository storyReactions;
 	private final NotificationService notifications;
 	private final StoryOverlayCodec overlayCodec;
+	private final CloseFriendsService closeFriends;
+	private final StoryAudienceMemberRepository audienceMembers;
 
 	public StoryService(StoryRepository stories, StoryViewRepository storyViews, UserRepository users,
 			FollowService follows, BlockService blocks, MediaValidation mediaValidation,
 			MediaAssetRepository mediaAssets, MediaUrlService mediaUrls, Views memberViews, MemberAccess access,
 			StoryReactionRepository storyReactions, NotificationService notifications,
-			StoryOverlayCodec overlayCodec) {
+			StoryOverlayCodec overlayCodec, CloseFriendsService closeFriends,
+			StoryAudienceMemberRepository audienceMembers) {
 		this.stories = stories;
 		this.storyViews = storyViews;
 		this.users = users;
@@ -80,15 +85,23 @@ public class StoryService {
 		this.storyReactions = storyReactions;
 		this.notifications = notifications;
 		this.overlayCodec = overlayCodec;
+		this.closeFriends = closeFriends;
+		this.audienceMembers = audienceMembers;
 	}
 
 	@Transactional
 	public Story create(User actor, Long mediaId, StoryAudience audience) {
-		return create(actor, mediaId, audience, null);
+		return create(actor, mediaId, audience, null, null);
 	}
 
 	@Transactional
 	public Story create(User actor, Long mediaId, StoryAudience audience, String overlays) {
+		return create(actor, mediaId, audience, overlays, null);
+	}
+
+	@Transactional
+	public Story create(User actor, Long mediaId, StoryAudience audience, String overlays,
+			List<Long> audienceMemberIds) {
 		access.requireWriteable(actor);
 		if (mediaId == null) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Story media is required");
@@ -98,13 +111,59 @@ public class StoryService {
 				.validateAttachable(actor, List.of(mediaId), 1, MediaKind.IMAGE, MediaKind.VIDEO)
 				.get(0);
 
+		StoryAudience resolved = audience == null ? StoryAudience.FOLLOWERS : audience;
+		List<User> listed = validateAudience(actor, resolved, audienceMemberIds);
+
 		Story story = new Story();
 		story.setAuthorId(actor.getId());
 		story.setMediaId(media.getId());
-		story.setAudience(audience == null ? StoryAudience.FOLLOWERS : audience);
+		story.setAudience(resolved);
 		story.setOverlays(overlayCodec.encode(overlays));
 		story.setExpiresAt(Instant.now().plus(TTL));
-		return stories.save(story);
+		Story saved = stories.save(story);
+
+		for (User member : listed) {
+			StoryAudienceMember row = new StoryAudienceMember();
+			row.setStoryId(saved.getId());
+			row.setUserId(member.getId());
+			audienceMembers.save(row);
+		}
+		return saved;
+	}
+
+	private List<User> validateAudience(User actor, StoryAudience audience, List<Long> audienceMemberIds) {
+		List<Long> requested = audienceMemberIds == null ? List.of() : audienceMemberIds;
+		if (audience != StoryAudience.CUSTOM) {
+			if (!requested.isEmpty()) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "This audience does not take members");
+			}
+			if (audience == StoryAudience.CLOSE_FRIENDS && closeFriends.list(actor).isEmpty()) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "Add someone to Close Friends first");
+			}
+			return List.of();
+		}
+		if (requested.isEmpty()) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Choose at least one member");
+		}
+		if (requested.size() > 100) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "A custom audience is limited to 100 members");
+		}
+		if (requested.stream().distinct().count() != requested.size()) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Duplicate audience members");
+		}
+		if (requested.contains(actor.getId())) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "You are always part of your own audience");
+		}
+		List<User> members = new ArrayList<>();
+		for (Long id : requested) {
+			User member = users.findById(id)
+					.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found"));
+			if (blocks.blocks(actor.getId(), id) || blocks.blocks(id, actor.getId())) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "You cannot add this member");
+			}
+			members.add(member);
+		}
+		return members;
 	}
 
 	/** Own stories plus followed authors' live stories, audience and block checked. */
@@ -113,8 +172,10 @@ public class StoryService {
 		List<Long> authorIds = new ArrayList<>();
 		authorIds.add(viewer.getId());
 		authorIds.addAll(follows.followeeIds(viewer.getId()));
+		authorIds.addAll(closeFriends.ownerIdsFor(viewer.getId()));
+		authorIds.addAll(audienceMembers.findDistinctAuthorIdsByUserId(viewer.getId()));
 
-		List<Story> live = stories.findLiveByAuthorIds(authorIds, Instant.now()).stream()
+		List<Story> live = stories.findLiveByAuthorIds(authorIds.stream().distinct().toList(), Instant.now()).stream()
 				.filter(story -> visible(viewer, story))
 				.toList();
 		if (live.isEmpty()) {
@@ -256,6 +317,11 @@ public class StoryService {
 		}
 		boolean blocked = blocks.blocks(viewer.getId(), authorId) || blocks.blocks(authorId, viewer.getId());
 		boolean following = follows.isFollowing(viewer.getId(), authorId);
-		return StoryVisibilityPolicy.canView(story, viewer.getId(), following, blocked, Instant.now());
+		boolean listed = switch (story.getAudience()) {
+			case CLOSE_FRIENDS -> closeFriends.isMember(authorId, viewer.getId());
+			case CUSTOM -> audienceMembers.existsByStoryIdAndUserId(story.getId(), viewer.getId());
+			default -> false;
+		};
+		return StoryVisibilityPolicy.canView(story, viewer.getId(), following, blocked, listed, Instant.now());
 	}
 }

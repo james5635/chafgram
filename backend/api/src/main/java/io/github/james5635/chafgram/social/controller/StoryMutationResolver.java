@@ -12,6 +12,8 @@ import org.springframework.graphql.data.method.annotation.MutationMapping;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 
+import java.util.List;
+
 @Controller
 @PreAuthorize("isFullyAuthenticated()")
 public class StoryMutationResolver {
@@ -26,9 +28,9 @@ public class StoryMutationResolver {
 
 	@MutationMapping
 	public StoryDto createStory(@Argument Long mediaId, @Argument StoryAudience audience,
-			@Argument String overlays) {
+			@Argument String overlays, @Argument List<Long> audienceMemberIds) {
 		User actor = current.require();
-		Story story = stories.create(actor, mediaId, audience, overlays);
+		Story story = stories.create(actor, mediaId, audience, overlays, audienceMemberIds);
 		return stories.toDto(story, actor);
 	}
 

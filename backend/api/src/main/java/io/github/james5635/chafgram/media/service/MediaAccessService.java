@@ -14,9 +14,11 @@ import io.github.james5635.chafgram.messaging.repository.MessageRepository;
 import io.github.james5635.chafgram.social.Post;
 import io.github.james5635.chafgram.social.PostMedia;
 import io.github.james5635.chafgram.social.Story;
+import io.github.james5635.chafgram.social.repository.CloseFriendRepository;
 import io.github.james5635.chafgram.social.repository.FollowRepository;
 import io.github.james5635.chafgram.social.repository.PostMediaRepository;
 import io.github.james5635.chafgram.social.repository.PostRepository;
+import io.github.james5635.chafgram.social.repository.StoryAudienceMemberRepository;
 import io.github.james5635.chafgram.social.repository.StoryRepository;
 import io.github.james5635.chafgram.social.repository.UserBlockRepository;
 import io.github.james5635.chafgram.social.utils.PostVisibilityPolicy;
@@ -54,6 +56,8 @@ public class MediaAccessService {
 	private final PostRepository posts;
 	private final StoryRepository stories;
 	private final FollowRepository follows;
+	private final CloseFriendRepository closeFriends;
+	private final StoryAudienceMemberRepository audienceMembers;
 	private final UserBlockRepository blocks;
 	private final UserRepository users;
 	private final WorkspaceSettingsRepository workspaceSettings;
@@ -65,6 +69,8 @@ public class MediaAccessService {
 			PostRepository posts,
 			StoryRepository stories,
 			FollowRepository follows,
+			CloseFriendRepository closeFriends,
+			StoryAudienceMemberRepository audienceMembers,
 			UserBlockRepository blocks,
 			UserRepository users,
 			WorkspaceSettingsRepository workspaceSettings) {
@@ -75,6 +81,8 @@ public class MediaAccessService {
 		this.posts = posts;
 		this.stories = stories;
 		this.follows = follows;
+		this.closeFriends = closeFriends;
+		this.audienceMembers = audienceMembers;
 		this.blocks = blocks;
 		this.users = users;
 		this.workspaceSettings = workspaceSettings;
@@ -150,7 +158,12 @@ public class MediaAccessService {
 			boolean following = follows.isFollowing(viewer.getId(), story.getAuthorId());
 			boolean blocked = blocks.isBlockedBy(story.getAuthorId(), viewer.getId())
 					|| blocks.isBlockedBy(viewer.getId(), story.getAuthorId());
-			if (StoryVisibilityPolicy.canView(story, viewer.getId(), following, blocked, now)) {
+			boolean listed = switch (story.getAudience()) {
+				case CLOSE_FRIENDS -> closeFriends.existsByOwnerIdAndMemberId(story.getAuthorId(), viewer.getId());
+				case CUSTOM -> audienceMembers.existsByStoryIdAndUserId(story.getId(), viewer.getId());
+				default -> false;
+			};
+			if (StoryVisibilityPolicy.canView(story, viewer.getId(), following, blocked, listed, now)) {
 				return;
 			}
 		}

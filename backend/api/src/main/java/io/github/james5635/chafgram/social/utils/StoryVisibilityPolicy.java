@@ -16,10 +16,12 @@ public final class StoryVisibilityPolicy {
 
 	/**
 	 * Whether {@code viewerId} may see the story. {@code following} and
-	 * {@code blocked} are the caller's lookups; {@code blocked} covers both
-	 * directions.
+	 * {@code blocked} are the caller's lookups ({@code blocked} covers both
+	 * directions); {@code listed} means the viewer is on the audience-specific
+	 * list (the author's Close Friends, or this story's custom members).
 	 */
-	public static boolean canView(Story story, Long viewerId, boolean following, boolean blocked, Instant now) {
+	public static boolean canView(Story story, Long viewerId, boolean following,
+			boolean blocked, boolean listed, Instant now) {
 		if (!story.getExpiresAt().isAfter(now)) {
 			return false;
 		}
@@ -29,6 +31,10 @@ public final class StoryVisibilityPolicy {
 		if (blocked) {
 			return false;
 		}
-		return story.getAudience() == StoryAudience.FOLLOWERS && following;
+		return switch (story.getAudience()) {
+			case FOLLOWERS -> following;
+			case CLOSE_FRIENDS, CUSTOM -> listed;
+			case ONLY_ME -> false;
+		};
 	}
 }
