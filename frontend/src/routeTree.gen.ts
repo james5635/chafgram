@@ -22,6 +22,7 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as MessagesConversationIdRouteImport } from './routes/messages.$conversationId'
 import { Route as PostPostIdRouteImport } from './routes/post.$postId'
 import { Route as ProfileUsernameRouteImport } from './routes/profile.$username'
+import { Route as StoryStoryIdRouteImport } from './routes/story.$storyId'
 import { Route as WatchPostIdRouteImport } from './routes/watch.$postId'
 import { Route as ApiMediaIdRouteImport } from './routes/api/media/$id'
 import { Route as ApiMediaUploadRouteImport } from './routes/api/media/upload'
@@ -93,6 +94,11 @@ const ProfileUsernameRoute = ProfileUsernameRouteImport.update({
   path: '/profile/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StoryStoryIdRoute = StoryStoryIdRouteImport.update({
+  id: '/story/$storyId',
+  path: '/story/$storyId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WatchPostIdRoute = WatchPostIdRouteImport.update({
   id: '/$postId',
   path: '/$postId',
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/messages/$conversationId': typeof MessagesConversationIdRoute
   '/post/$postId': typeof PostPostIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
+  '/story/$storyId': typeof StoryStoryIdRoute
   '/watch/$postId': typeof WatchPostIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByTo {
   '/messages/$conversationId': typeof MessagesConversationIdRoute
   '/post/$postId': typeof PostPostIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
+  '/story/$storyId': typeof StoryStoryIdRoute
   '/watch/$postId': typeof WatchPostIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
@@ -176,6 +184,7 @@ export interface FileRoutesById {
   '/messages/$conversationId': typeof MessagesConversationIdRoute
   '/post/$postId': typeof PostPostIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
+  '/story/$storyId': typeof StoryStoryIdRoute
   '/watch/$postId': typeof WatchPostIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/messages/$conversationId'
     | '/post/$postId'
     | '/profile/$username'
+    | '/story/$storyId'
     | '/watch/$postId'
     | '/api/media/$id'
     | '/api/media/upload'
@@ -218,6 +228,7 @@ export interface FileRouteTypes {
     | '/messages/$conversationId'
     | '/post/$postId'
     | '/profile/$username'
+    | '/story/$storyId'
     | '/watch/$postId'
     | '/api/media/$id'
     | '/api/media/upload'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/messages/$conversationId'
     | '/post/$postId'
     | '/profile/$username'
+    | '/story/$storyId'
     | '/watch/$postId'
     | '/api/media/$id'
     | '/api/media/upload'
@@ -258,6 +270,7 @@ export interface RootRouteChildren {
   WelcomeRoute: typeof WelcomeRoute
   PostPostIdRoute: typeof PostPostIdRoute
   ProfileUsernameRoute: typeof ProfileUsernameRoute
+  StoryStoryIdRoute: typeof StoryStoryIdRoute
   ApiMediaIdRoute: typeof ApiMediaIdRoute
   ApiMediaUploadRoute: typeof ApiMediaUploadRoute
   ProfileUsernameFollowersRoute: typeof ProfileUsernameFollowersRoute
@@ -357,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/story/$storyId': {
+      id: '/story/$storyId'
+      path: '/story/$storyId'
+      fullPath: '/story/$storyId'
+      preLoaderRoute: typeof StoryStoryIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/watch/$postId': {
       id: '/watch/$postId'
       path: '/$postId'
@@ -430,6 +450,7 @@ const rootRouteChildren: RootRouteChildren = {
   WelcomeRoute: WelcomeRoute,
   PostPostIdRoute: PostPostIdRoute,
   ProfileUsernameRoute: ProfileUsernameRoute,
+  StoryStoryIdRoute: StoryStoryIdRoute,
   ApiMediaIdRoute: ApiMediaIdRoute,
   ApiMediaUploadRoute: ApiMediaUploadRoute,
   ProfileUsernameFollowersRoute: ProfileUsernameFollowersRoute,

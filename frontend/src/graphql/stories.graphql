@@ -67,3 +67,23 @@ query StoryViewers($storyId: ID!) {
     reaction
   }
 }
+
+query Story($id: ID!) {
+  story(id: $id) {
+    id
+    author {
+      id
+      username
+      displayName
+      avatarMediaId
+      avatarUrl
+    }
+    mediaId
+    mediaUrl
+    mediaKind
+    createdAt
+    expiresAt
+    viewed
+    myReaction
+  }
+}

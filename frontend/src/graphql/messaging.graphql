@@ -36,6 +36,17 @@ query Messages($conversationId: ID!, $first: Int = 50, $cursor: String) {
         avatarUrl
       }
     }
+    sharedStory {
+      id
+      author {
+        id
+        username
+        displayName
+        avatarMediaId
+        avatarUrl
+      }
+      expired
+    }
     media {
       id
       kind
