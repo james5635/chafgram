@@ -81,7 +81,8 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/register` | No | Register | Open account creation (username, email, password, confirm) → auto sign-in → `/onboarding` |
 | `/onboarding` | After sign-in | Profile setup | Avatar, display name, bio and skills, then the home feed (skippable) |
 | `/login` | No | Login | Password sign in (username or email) |
-| `/` | Yes | Home feed | Click the prompt card to compose in a modal; scroll following-feed |
+| `/` | Yes | Home feed | Stories tray at the top (own + ring, + create), then the prompt card/composer and the following feed |
+| Story viewer | Overlay | Full-screen stories | Segmented progress, tap zones, 5s auto-advance (video on end), pause, swipe, keyboard |
 | `/explore` | Yes | Explore | Browse For You / Following / Trending / Nearby |
 | `/watch` | Yes | Watch — vertical shorts feed | Swipe / wheel / ↑↓ through shorts ≤ 60 s |
 | `/watch/:postId` | Yes | Watch deep link | Opens the feed scrolled to that video |

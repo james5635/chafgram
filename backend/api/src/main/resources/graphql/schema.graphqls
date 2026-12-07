@@ -23,6 +23,7 @@ type Query {
   discoverFeed(first: Int = 20, cursor: String): FeedPage!
   watchFeed(first: Int = 20, cursor: String): FeedPage!
   post(id: ID!): Post
+  storyTray: [StoryGroup!]!
   memberPosts(username: String!, first: Int = 20): [Post!]!
   postComments(postId: ID!, first: Int = 50): [Comment!]!
   searchPosts(query: String!, first: Int = 20, kind: PostType): [Post!]!
@@ -52,6 +53,8 @@ type Mutation {
   createPost(type: PostType!, body: String, mediaIds: [ID!], visibility: PostVisibility): Post!
   updatePost(id: ID!, body: String): Post!
   deletePost(id: ID!): Boolean!
+  createStory(mediaId: ID!, caption: String, audience: StoryAudience): Story!
+  markStoryViewed(id: ID!): Boolean!
   createComment(postId: ID!, parentId: ID, body: String!): Comment!
   editComment(id: ID!, body: String!): Comment!
   deleteComment(id: ID!): Boolean!

@@ -1,0 +1,28 @@
+package io.github.james5635.chafgram.social.controller;
+
+import io.github.james5635.chafgram.social.dto.StoryGroupDto;
+import io.github.james5635.chafgram.social.service.StoryService;
+import io.github.james5635.chafgram.social.utils.CurrentMember;
+import org.springframework.graphql.data.method.annotation.QueryMapping;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Controller;
+
+import java.util.List;
+
+@Controller
+@PreAuthorize("isFullyAuthenticated()")
+public class StoryQueryResolver {
+
+	private final StoryService stories;
+	private final CurrentMember current;
+
+	public StoryQueryResolver(StoryService stories, CurrentMember current) {
+		this.stories = stories;
+		this.current = current;
+	}
+
+	@QueryMapping
+	public List<StoryGroupDto> storyTray() {
+		return stories.tray(current.require());
+	}
+}

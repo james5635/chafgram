@@ -81,7 +81,7 @@ public abstract class AbstractIntegrationTest {
 				"audit_log", "reports", "notifications", "notification_preferences",
 				"message_media", "messages", "conversation_members", "conversations",
 				"saved_posts", "post_reactions", "comment_reactions", "comments", "post_media", "posts",
-				"media_assets", "user_blocks", "follows", "invites", "user_skills", "users",
+				"story_views", "stories", "media_assets", "user_blocks", "follows", "invites", "user_skills", "users",
 		};
 		for (String table : tables) {
 			jdbc.update("DELETE FROM " + table);

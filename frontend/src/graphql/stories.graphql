@@ -1,0 +1,40 @@
+query StoryTray {
+  storyTray {
+    member {
+      id
+      username
+      displayName
+      avatarMediaId
+      avatarUrl
+    }
+    hasUnseen
+    isSelf
+    stories {
+      id
+      caption
+      mediaId
+      mediaUrl
+      mediaKind
+      createdAt
+      expiresAt
+      viewed
+      author {
+        id
+        username
+        displayName
+        avatarMediaId
+        avatarUrl
+      }
+    }
+  }
+}
+
+mutation CreateStory($mediaId: ID!, $caption: String, $audience: StoryAudience) {
+  createStory(mediaId: $mediaId, caption: $caption, audience: $audience) {
+    id
+  }
+}
+
+mutation MarkStoryViewed($id: ID!) {
+  markStoryViewed(id: $id)
+}

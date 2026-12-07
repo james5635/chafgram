@@ -1,0 +1,177 @@
+package io.github.james5635.chafgram.social.service;
+
+import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.identity.User;
+import io.github.james5635.chafgram.identity.repository.UserRepository;
+import io.github.james5635.chafgram.media.MediaAsset;
+import io.github.james5635.chafgram.media.MediaKind;
+import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
+import io.github.james5635.chafgram.media.service.MediaUrlService;
+import io.github.james5635.chafgram.media.service.MediaValidation;
+import io.github.james5635.chafgram.social.Story;
+import io.github.james5635.chafgram.social.StoryAudience;
+import io.github.james5635.chafgram.social.StoryView;
+import io.github.james5635.chafgram.social.dto.MemberDto;
+import io.github.james5635.chafgram.social.dto.StoryDto;
+import io.github.james5635.chafgram.social.dto.StoryGroupDto;
+import io.github.james5635.chafgram.social.dto.Views;
+import io.github.james5635.chafgram.social.repository.StoryRepository;
+import io.github.james5635.chafgram.social.repository.StoryViewRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/** Ephemeral stories: creation, audience-filtered tray and view tracking. */
+@Service
+public class StoryService {
+
+	private static final Duration TTL = Duration.ofHours(24);
+	private static final int MAX_CAPTION = 220;
+
+	private final StoryRepository stories;
+	private final StoryViewRepository storyViews;
+	private final UserRepository users;
+	private final FollowService follows;
+	private final BlockService blocks;
+	private final MediaValidation mediaValidation;
+	private final MediaAssetRepository mediaAssets;
+	private final MediaUrlService mediaUrls;
+	private final Views memberViews;
+
+	public StoryService(StoryRepository stories, StoryViewRepository storyViews, UserRepository users,
+			FollowService follows, BlockService blocks, MediaValidation mediaValidation,
+			MediaAssetRepository mediaAssets, MediaUrlService mediaUrls, Views memberViews) {
+		this.stories = stories;
+		this.storyViews = storyViews;
+		this.users = users;
+		this.follows = follows;
+		this.blocks = blocks;
+		this.mediaValidation = mediaValidation;
+		this.mediaAssets = mediaAssets;
+		this.mediaUrls = mediaUrls;
+		this.memberViews = memberViews;
+	}
+
+	@Transactional
+	public Story create(User actor, Long mediaId, String caption, StoryAudience audience) {
+		if (mediaId == null) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Story media is required");
+		}
+		// Owner, READY and image/video only; a foreign asset is rejected here.
+		MediaAsset media = mediaValidation
+				.validateAttachable(actor, List.of(mediaId), 1, MediaKind.IMAGE, MediaKind.VIDEO)
+				.get(0);
+
+		String trimmed = caption == null ? null : caption.trim();
+		if (trimmed != null && trimmed.length() > MAX_CAPTION) {
+			throw new ApiException(HttpStatus.BAD_REQUEST,
+					"Caption is limited to " + MAX_CAPTION + " characters");
+		}
+
+		Story story = new Story();
+		story.setAuthorId(actor.getId());
+		story.setMediaId(media.getId());
+		story.setCaption(trimmed == null || trimmed.isEmpty() ? null : trimmed);
+		story.setAudience(audience == null ? StoryAudience.FOLLOWERS : audience);
+		story.setExpiresAt(Instant.now().plus(TTL));
+		return stories.save(story);
+	}
+
+	/** Own stories plus followed authors' live stories, audience and block checked. */
+	@Transactional(readOnly = true)
+	public List<StoryGroupDto> tray(User viewer) {
+		List<Long> authorIds = new ArrayList<>();
+		authorIds.add(viewer.getId());
+		authorIds.addAll(follows.followeeIds(viewer.getId()));
+
+		List<Story> live = stories.findLiveByAuthorIds(authorIds, Instant.now()).stream()
+				.filter(story -> visible(viewer, story))
+				.toList();
+		if (live.isEmpty()) {
+			return List.of();
+		}
+
+		Set<Long> viewed = storyViews
+				.findByViewerIdAndStoryIdIn(viewer.getId(), live.stream().map(Story::getId).toList())
+				.stream()
+				.map(StoryView::getStoryId)
+				.collect(Collectors.toSet());
+
+		Map<Long, List<Story>> byAuthor = live.stream()
+				.collect(Collectors.groupingBy(Story::getAuthorId, LinkedHashMap::new, Collectors.toList()));
+
+		List<StoryGroupDto> groups = byAuthor.entrySet().stream().map(entry -> {
+			User author = users.findById(entry.getKey())
+					.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found"));
+			MemberDto member = memberViews.member(author, viewer);
+			List<StoryDto> dtos = entry.getValue().stream()
+					.map(story -> toDto(story, member, viewer, viewed.contains(story.getId())))
+					.toList();
+			boolean hasUnseen = dtos.stream().anyMatch(dto -> !dto.viewed());
+			return new StoryGroupDto(member, dtos, hasUnseen, author.getId().equals(viewer.getId()));
+		}).collect(Collectors.toList());
+
+		groups.sort(Comparator
+				.comparing(StoryGroupDto::isSelf).reversed()
+				.thenComparing(StoryGroupDto::hasUnseen, Comparator.reverseOrder())
+				.thenComparing(
+						group -> group.stories().get(group.stories().size() - 1).createdAt(),
+						Comparator.reverseOrder()));
+		return groups;
+	}
+
+	@Transactional
+	public void markViewed(User viewer, Long storyId) {
+		Story story = stories.findById(storyId)
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Story not found"));
+		if (story.getExpiresAt().isBefore(Instant.now()) || !visible(viewer, story)) {
+			// Same answer for missing, expired and not-visible: never reveal a story.
+			throw new ApiException(HttpStatus.NOT_FOUND, "Story not found");
+		}
+		if (story.getAuthorId().equals(viewer.getId())) {
+			return; // the author never marks their own story viewed
+		}
+		storyViews.insertIgnore(storyId, viewer.getId());
+	}
+
+	@Transactional(readOnly = true)
+	public StoryDto toDto(Story story, User viewer) {
+		User author = users.findById(story.getAuthorId())
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found"));
+		boolean viewed = storyViews.findByViewerIdAndStoryIdIn(viewer.getId(), List.of(story.getId()))
+				.stream().anyMatch(view -> view.getStoryId().equals(story.getId()));
+		return toDto(story, memberViews.member(author, viewer), viewer, viewed);
+	}
+
+	private StoryDto toDto(Story story, MemberDto author, User viewer, boolean viewed) {
+		MediaAsset media = mediaAssets.findById(story.getMediaId())
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Story media not found"));
+		return new StoryDto(
+				story.getId(), author, story.getCaption(), story.getMediaId(),
+				mediaUrls.sign(story.getMediaId(), viewer.getId()),
+				media.getKind().name().toLowerCase(),
+				story.getCreatedAt(), story.getExpiresAt(), viewed);
+	}
+
+	private boolean visible(User viewer, Story story) {
+		Long authorId = story.getAuthorId();
+		if (authorId.equals(viewer.getId())) {
+			return true;
+		}
+		if (blocks.blocks(viewer.getId(), authorId) || blocks.blocks(authorId, viewer.getId())) {
+			return false;
+		}
+		return story.getAudience() == StoryAudience.FOLLOWERS
+				&& follows.isFollowing(viewer.getId(), authorId);
+	}
+}

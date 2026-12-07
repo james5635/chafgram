@@ -1,0 +1,206 @@
+package io.github.james5635.chafgram.social;
+
+import io.github.james5635.chafgram.AbstractIntegrationTest;
+import io.github.james5635.chafgram.common.ApiException;
+import io.github.james5635.chafgram.identity.service.MemberService;
+import io.github.james5635.chafgram.identity.Role;
+import io.github.james5635.chafgram.identity.User;
+import io.github.james5635.chafgram.media.MediaAsset;
+import io.github.james5635.chafgram.media.MediaKind;
+import io.github.james5635.chafgram.media.MediaStatus;
+import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
+import io.github.james5635.chafgram.social.dto.StoryGroupDto;
+import io.github.james5635.chafgram.social.service.BlockService;
+import io.github.james5635.chafgram.social.service.FollowService;
+import io.github.james5635.chafgram.social.service.StoryService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.is;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Ephemeral stories: 24h expiry, audience, blocks and view tracking. */
+class StoryIntegrationTest extends AbstractIntegrationTest {
+
+	@Autowired
+	private StoryService stories;
+
+	@Autowired
+	private MemberService members;
+
+	@Autowired
+	private FollowService follows;
+
+	@Autowired
+	private BlockService blocks;
+
+	@Autowired
+	private MediaAssetRepository mediaAssets;
+
+	@Autowired
+	private MockMvc mockMvc;
+
+	private User admin;
+	private User member;
+	private User outsider;
+
+	@BeforeEach
+	void setUp() {
+		wipeSocial();
+		admin = members.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password1!");
+		member = insertUser("bob", "Bob", Role.MEMBER);
+		outsider = insertUser("carol", "Carol", Role.MEMBER);
+	}
+
+	@Test
+	void creatingAStoryStoresATwentyFourHourExpiryAndOwnsItsMedia() {
+		Instant before = Instant.now().plus(24, ChronoUnit.HOURS).minusSeconds(5);
+
+		Story story = stories.create(member, image(member).getId(), "hello", StoryAudience.FOLLOWERS);
+
+		assertThat(story.getExpiresAt()).isAfter(before);
+		assertThat(story.getExpiresAt()).isBefore(Instant.now().plus(24, ChronoUnit.HOURS).plusSeconds(5));
+
+		assertThatThrownBy(() -> stories.create(member, image(admin).getId(), null, StoryAudience.FOLLOWERS))
+				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void trayShowsOwnAndFollowedStoriesOnly() {
+		stories.create(member, image(member).getId(), null, StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+
+		assertThat(groupFor(stories.tray(admin), "bob")).isNotNull();
+		assertThat(groupFor(stories.tray(outsider), "bob")).isNull();
+
+		StoryGroupDto own = groupFor(stories.tray(member), "bob");
+		assertThat(own).isNotNull();
+		assertThat(own.isSelf()).isTrue();
+	}
+
+	@Test
+	void expiredStoriesAreHiddenWithoutDeletingRows() {
+		Story story = stories.create(member, image(member).getId(), null, StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+		jdbc.update("UPDATE stories SET expires_at = ? WHERE id = ?",
+				Timestamp.from(Instant.now().minusSeconds(60)), story.getId());
+
+		assertThat(stories.tray(admin)).isEmpty();
+		Integer rows = jdbc.queryForObject("SELECT COUNT(*) FROM stories WHERE id = ?", Integer.class, story.getId());
+		assertThat(rows).isEqualTo(1);
+	}
+
+	@Test
+	void onlyMeStoriesAreHiddenFromFollowers() {
+		stories.create(member, image(member).getId(), null, StoryAudience.ONLY_ME);
+		follows.follow(admin, member.getId());
+
+		assertThat(stories.tray(admin)).isEmpty();
+		assertThat(groupFor(stories.tray(member), "bob")).isNotNull();
+	}
+
+	@Test
+	void blockedMembersCannotSeeEachOther() {
+		stories.create(member, image(member).getId(), null, StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+		blocks.block(member, admin.getId());
+
+		assertThat(stories.tray(admin)).isEmpty();
+	}
+
+	@Test
+	void markViewedFlipsTheRingIdempotentlyAndSkipsTheAuthor() {
+		Story story = stories.create(member, image(member).getId(), null, StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+
+		StoryState unseen = firstStory(admin, member);
+		assertThat(unseen.viewed()).isFalse();
+		assertThat(unseen.hasUnseen()).isTrue();
+
+		stories.markViewed(admin, story.getId());
+		stories.markViewed(admin, story.getId());
+
+		StoryState seen = firstStory(admin, member);
+		assertThat(seen.viewed()).isTrue();
+		assertThat(seen.hasUnseen()).isFalse();
+		Integer views = jdbc.queryForObject("SELECT COUNT(*) FROM story_views WHERE story_id = ?", Integer.class, story.getId());
+		assertThat(views).isEqualTo(1);
+
+		assertThat(firstStory(member, member).viewed()).isFalse();
+	}
+
+	@Test
+	void aNonFollowerCannotMarkAFollowersStoryViewed() {
+		Story story = stories.create(member, image(member).getId(), null, StoryAudience.FOLLOWERS);
+
+		assertThatThrownBy(() -> stories.markViewed(outsider, story.getId()))
+				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	@WithMockUser(username = "bob", roles = "MEMBER")
+	void graphqlRoundTripSignsTheMediaUrl() throws Exception {
+		MediaAsset asset = image(member);
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"mutation { createStory(mediaId: \\\"" + asset.getId()
+								+ "\\\", caption: \\\"hi\\\") { id } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.createStory.id").exists());
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ storyTray { member { username } isSelf hasUnseen stories { mediaUrl viewed } } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.storyTray[0].isSelf", is(true)))
+				.andExpect(jsonPath("$.data.storyTray[0].stories[0].mediaUrl", containsString("/api/media/")))
+				.andExpect(jsonPath("$.data.storyTray[0].stories[0].viewed", is(false)));
+	}
+
+	// ── helpers ────────────────────────────────────────────────────────────
+
+	private record StoryState(boolean viewed, boolean hasUnseen) {
+	}
+
+	private StoryState firstStory(User viewer, User author) {
+		StoryGroupDto group = groupFor(stories.tray(viewer), author.getUsername());
+		return new StoryState(group.stories().get(0).viewed(), group.hasUnseen());
+	}
+
+	private StoryGroupDto groupFor(List<StoryGroupDto> groups, String username) {
+		return groups.stream()
+				.filter(group -> group.member().username().equals(username))
+				.findFirst()
+				.orElse(null);
+	}
+
+	private MediaAsset image(User owner) {
+		MediaAsset asset = new MediaAsset();
+		asset.setOwnerUserId(owner.getId());
+		asset.setKind(MediaKind.IMAGE);
+		asset.setStatus(MediaStatus.READY);
+		asset.setStorageKey("stories/" + owner.getUsername() + "-" + System.nanoTime() + ".png");
+		asset.setMimeType("image/png");
+		asset.setWidth(640);
+		asset.setHeight(480);
+		asset.setSizeBytes(100L);
+		return mediaAssets.save(asset);
+	}
+}

@@ -152,5 +152,19 @@ workspace settings (name/slug/logo/color).
 **FR-10.5 (C)** Scheduled retention jobs (e.g., purge `processing` media).
 *(proposal)*
 
+
+## 11. Stories
+
+**FR-11.1 (M)** Members create ephemeral stories from uploaded images or videos (one
+media item per story, caption ≤ 220), visible for 24 hours and hidden from every live
+query after `expires_at` (rows are retained for the future archive).
+**FR-11.2 (M)** Story audience is `followers` (default) or `only_me`; blocked members in
+either direction never see a story. The tray lists the viewer's own stories plus followed
+members', unseen groups first.
+**FR-11.3 (M)** Opening a story marks it viewed for that member (never the author);
+the tray ring shows unseen vs viewed. The viewer auto-advances (5s images, video end),
+pauses on long-press or Space, and supports tap zones, arrow keys, swipe and Escape.
+*(proposal)*
+
 See also: [`product.md`](../product.md) (intent), [`business-rules.md`](business-rules.md)
 (rules), [`architecture.md`](architecture.md) (how).

@@ -76,6 +76,7 @@ class SchemaDtoSyncTest {
 				"PostVisibility", "io.github.james5635.chafgram.social.PostVisibility",
 				"PostType", "io.github.james5635.chafgram.social.PostType",
 				"ReactionType", "io.github.james5635.chafgram.social.ReactionType",
+				"StoryAudience", "io.github.james5635.chafgram.social.StoryAudience",
 				"NotificationType", "io.github.james5635.chafgram.notifications.NotificationType");
 		for (var entry : enumTypes(schema).entrySet()) {
 			String className = enumClasses.get(entry.getKey());
@@ -95,6 +96,8 @@ class SchemaDtoSyncTest {
 			Map.entry("Comment", "io.github.james5635.chafgram.social.dto"),
 			Map.entry("Notification", "io.github.james5635.chafgram.social.dto"),
 			Map.entry("ReactionSummary", "io.github.james5635.chafgram.social.dto"),
+			Map.entry("Story", "io.github.james5635.chafgram.social.dto"),
+			Map.entry("StoryGroup", "io.github.james5635.chafgram.social.dto"),
 			Map.entry("FeedPage", "io.github.james5635.chafgram.social.dto"),
 			Map.entry("MemberDirectoryPage", "io.github.james5635.chafgram.social.dto"),
 			Map.entry("Workspace", "io.github.james5635.chafgram.identity.dto"),

@@ -58,6 +58,7 @@ The product is the whole social suite, not a stripped-down MVP:
 - **Short video feed** — create, publish, and watch short-form video from within the company.
 - **Watch** — browse and play video across the workspace (feed and direct viewing).
 - **Posts** — text/image/link posts to personal or workspace feeds.
+- **Stories** — ephemeral 24-hour status updates with a tray, full-screen viewer and audience control.
 - **Comments** — threaded conversation on posts and videos.
 - **Follows** — follow colleagues and topics; shape a personal, work-relevant feed.
 - **Chat / direct messages** — private 1:1 (and, where supported, group) messaging.
