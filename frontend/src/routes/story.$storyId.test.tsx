@@ -68,6 +68,7 @@ const STORY = {
   expiresAt: '2026-12-08T10:00:00Z',
   viewed: true,
   myReaction: null,
+  overlays: null,
 }
 
 const meMock = { request: { query: MeDocument }, result: { data: { me: ME } } }

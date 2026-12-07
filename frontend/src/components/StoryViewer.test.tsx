@@ -51,6 +51,7 @@ const segment = (id: string, owner: typeof author, mediaKind = 'image') => ({
   expiresAt: '2026-12-08T10:00:00Z',
   viewed: false,
   myReaction: null,
+  overlays: null,
   author: owner,
 })
 
@@ -337,6 +338,19 @@ describe('StoryViewer', () => {
   it('links the author avatar to their profile', () => {
     renderViewer()
     expect(screen.getByRole('link', { name: 'Alice' })).toHaveAttribute('href', '/profile/alice')
+  })
+
+  it('renders the story overlays over the media', async () => {
+    const withOverlay = {
+      ...single(author, 'v1'),
+      stories: [{
+        ...segment('v1', author),
+        overlays: '{"version":1,"texts":[{"id":"t1","x":50,"y":50,"text":"Overlay!","color":"#ffffff","size":"md"}],"stickers":[],"strokes":[]}',
+      }],
+    }
+    renderViewer([withOverlay], 0, [VIEW_S1])
+
+    expect(screen.getByText('Overlay!')).toBeInTheDocument()
   })
 
   it('clears the image timer on unmount', () => {

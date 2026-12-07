@@ -6,11 +6,13 @@ import { useI18n } from '../i18n'
 import { MarkStoryViewedDocument } from '../generated/graphql'
 import type { StoryTrayQuery } from '../generated/graphql'
 import { formatCreatedAt } from '../lib/post-mappers'
+import { parseOverlay } from '../lib/story-overlays'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import { Button } from './ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog'
 import ShareStorySheet from './ShareStorySheet'
+import StoryOverlayLayer from './StoryOverlayLayer'
 import StoryReactions from './StoryReactions'
 import StoryReportDialog from './StoryReportDialog'
 import StoryViewersSheet from './StoryViewersSheet'
@@ -47,6 +49,15 @@ export default function StoryViewer({
   const [markViewed] = useMutation(MarkStoryViewedDocument)
   // Callback ref: the dialog portal can attach the video after the first effect.
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null)
+  // Overlays are positioned against the contained media rect, not the surface.
+  const surfaceRef = useRef<HTMLDivElement | null>(null)
+  const [mediaEl, setMediaEl] = useState<HTMLImageElement | HTMLVideoElement | null>(null)
+  const [mediaBox, setMediaBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
+  const setImageMedia = useCallback((el: HTMLImageElement | null) => setMediaEl(el), [])
+  const setVideoAndMedia = useCallback((el: HTMLVideoElement | null) => {
+    setVideoEl(el)
+    setMediaEl(el)
+  }, [])
 
   const reducedMotion = useMemo(
     () => typeof window !== 'undefined'
@@ -137,6 +148,34 @@ export default function StoryViewer({
   // A new segment starts in its reduced-motion resting state.
   useEffect(() => setUserStarted(false), [story?.id])
 
+  // Keep the overlay box glued to the media as it letterboxes or resizes.
+  useEffect(() => {
+    const surface = surfaceRef.current
+    if (!mediaEl || !surface) {
+      setMediaBox(null)
+      return
+    }
+    const measure = () => {
+      const media = mediaEl.getBoundingClientRect()
+      const box = surface.getBoundingClientRect()
+      setMediaBox({
+        left: media.left - box.left,
+        top: media.top - box.top,
+        width: media.width,
+        height: media.height,
+      })
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
+    observer?.observe(mediaEl)
+    observer?.observe(surface)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [mediaEl, story?.id])
+
   const togglePlay = useCallback(() => {
     if (reducedMotion && story?.mediaKind === 'video' && !userStarted) {
       setUserStarted(true)
@@ -214,6 +253,7 @@ export default function StoryViewer({
         </DialogDescription>
 
         <div
+          ref={surfaceRef}
           data-testid="story-surface"
           className="relative flex h-full w-full items-center justify-center overflow-hidden"
           onPointerDown={(event) => {
@@ -239,7 +279,7 @@ export default function StoryViewer({
           {story.mediaKind === 'video' ? (
             <video
               key={story.id}
-              ref={setVideoEl}
+              ref={setVideoAndMedia}
               src={story.mediaUrl}
               autoPlay={!reducedMotion}
               controls={reducedMotion}
@@ -253,7 +293,7 @@ export default function StoryViewer({
               className="max-h-full max-w-full"
             />
           ) : (
-            <img src={story.mediaUrl} alt="" className="max-h-full max-w-full object-contain" />
+            <img ref={setImageMedia} src={story.mediaUrl} alt="" className="max-h-full max-w-full object-contain" />
           )}
 
           <div
@@ -346,6 +386,24 @@ export default function StoryViewer({
               </Button>
             </div>
           </div>
+
+          {mediaBox && (
+            <div
+              className="pointer-events-none absolute z-[15]"
+              style={{
+                left: mediaBox.left,
+                top: mediaBox.top,
+                width: mediaBox.width,
+                height: mediaBox.height,
+              }}
+            >
+              <StoryOverlayLayer
+                overlay={parseOverlay(story.overlays)}
+                mode="viewer"
+                aspect={mediaBox.height > 0 ? mediaBox.width / mediaBox.height : 9 / 16}
+              />
+            </div>
+          )}
 
           {!group.isSelf && (
             <div className="absolute inset-x-0 bottom-4 z-20 flex justify-center">
