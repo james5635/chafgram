@@ -90,3 +90,14 @@ mutation ReplyToStory($userId: ID!, $body: String, $storyId: ID) {
     createdAt
   }
 }
+
+mutation ShareStory($conversationId: ID!, $storyId: ID) {
+  sendMessage(conversationId: $conversationId, storyId: $storyId) {
+    id
+    conversationId
+    senderId
+    type
+    body
+    createdAt
+  }
+}

@@ -205,7 +205,7 @@ export default function CreateStoryDialog({
                 {t('profile.cancel')}
               </Button>
               <Button type="submit" disabled={!picked || busy}>
-                {busy ? t('stories.sharing') : t('stories.share')}
+                {busy ? t('stories.sharing') : t('stories.shareToStory')}
               </Button>
             </div>
           </form>

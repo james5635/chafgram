@@ -9,6 +9,9 @@ import StoryViewer from './StoryViewer'
 vi.mock('./StoryReplySheet', () => ({
   default: ({ open }: { open: boolean }) => (open ? <div data-testid="reply" /> : null),
 }))
+vi.mock('./ShareStorySheet', () => ({
+  default: ({ open }: { open: boolean }) => (open ? <div data-testid="share" /> : null),
+}))
 
 // TanStack Router's Link requires router context; mock it as a plain anchor.
 vi.mock('@tanstack/react-router', async (importOriginal) => {
@@ -270,6 +273,12 @@ describe('StoryViewer', () => {
     fireEvent.pointerUp(dialog, { clientX: 100, clientY: 200 })
     act(() => { vi.advanceTimersByTime(6000) })
     expect(screen.getByLabelText('Story 1 of 2')).toBeInTheDocument()
+  })
+
+  it('opens the share sheet from the header', () => {
+    renderViewer()
+    fireEvent.click(screen.getByLabelText('Send to…'))
+    expect(screen.getByTestId('share')).toBeInTheDocument()
   })
 
   it('links the author avatar to their profile', () => {

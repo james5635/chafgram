@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation } from '@apollo/client/react'
 import { Link } from '@tanstack/react-router'
-import { X } from 'lucide-react'
+import { Share2, X } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { MarkStoryViewedDocument } from '../generated/graphql'
 import type { StoryTrayQuery } from '../generated/graphql'
@@ -9,6 +9,7 @@ import { formatCreatedAt } from '../lib/post-mappers'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog'
+import ShareStorySheet from './ShareStorySheet'
 import StoryReactions from './StoryReactions'
 import StoryReplySheet from './StoryReplySheet'
 
@@ -36,7 +37,8 @@ export default function StoryViewer({
   const [paused, setPaused] = useState(false)
   const [userStarted, setUserStarted] = useState(false)
   const [replyOpen, setReplyOpen] = useState(false)
-  const overlayOpen = replyOpen
+  const [shareOpen, setShareOpen] = useState(false)
+  const overlayOpen = replyOpen || shareOpen
   const [markViewed] = useMutation(MarkStoryViewedDocument)
   // Callback ref: the dialog portal can attach the video after the first effect.
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null)
@@ -274,16 +276,28 @@ export default function StoryViewer({
             </Link>
             <span className="text-sm font-semibold">{group.member.displayName}</span>
             <span className="text-xs text-white/70">{formatCreatedAt(story.createdAt, language)}</span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-              aria-label={t('stories.close')}
-              className="ml-auto text-white hover:bg-white/10 hover:text-white"
-            >
-              <X aria-hidden="true" />
-            </Button>
+            <div className="ml-auto flex items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setShareOpen(true)}
+                aria-label={t('stories.share')}
+                className="text-white hover:bg-white/10 hover:text-white"
+              >
+                <Share2 aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={onClose}
+                aria-label={t('stories.close')}
+                className="text-white hover:bg-white/10 hover:text-white"
+              >
+                <X aria-hidden="true" />
+              </Button>
+            </div>
           </div>
 
           {!group.isSelf && (
@@ -316,6 +330,7 @@ export default function StoryViewer({
         </div>
 
         <StoryReplySheet story={story} open={replyOpen} onOpenChange={setReplyOpen} />
+        <ShareStorySheet storyId={String(story.id)} open={shareOpen} onOpenChange={setShareOpen} />
       </DialogContent>
     </Dialog>
   )
