@@ -33,3 +33,21 @@ query Following($username: String!, $first: Int = 50) {
     isFollowing
   }
 }
+
+query CloseFriends {
+  closeFriends {
+    id
+    username
+    displayName
+    avatarMediaId
+    avatarUrl
+  }
+}
+
+mutation AddCloseFriend($userId: ID!) {
+  addCloseFriend(userId: $userId)
+}
+
+mutation RemoveCloseFriend($userId: ID!) {
+  removeCloseFriend(userId: $userId)
+}

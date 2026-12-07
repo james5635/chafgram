@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MockedProvider } from '@apollo/client/testing/react'
 
 import SettingsPanel from './SettingsPanel'
-import { MeDocument, SetLanguageDocument } from '../generated/graphql'
+import { CloseFriendsDocument, MeDocument, SetLanguageDocument } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
 
 const MEMBER = {
@@ -40,6 +40,14 @@ function renderPanel(extraMocks: unknown[] = []) {
 }
 
 describe('SettingsPanel', () => {
+  it('opens the privacy tab with the close friends manager', async () => {
+    renderPanel([{ request: { query: CloseFriendsDocument }, result: { data: { closeFriends: [] } } }])
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Privacy' }))
+
+    expect(await screen.findByText('Close Friends')).toBeInTheDocument()
+  })
+
   it('opens on General with the member identity and the section nav', async () => {
     renderPanel()
 

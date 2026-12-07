@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from '@apollo/client/react'
 import { useState } from 'react'
-import { Bell, Languages, Palette, UserRound } from 'lucide-react'
+import { Bell, Languages, Palette, Shield, UserRound } from 'lucide-react'
 import ThemePicker from './ThemePicker'
+import CloseFriendsManager from './CloseFriendsManager'
 import { MeDocument, SetLanguageDocument } from '../generated/graphql'
 import { useI18n } from '../i18n'
 import type { Language } from '../i18n'
@@ -57,6 +58,10 @@ export default function SettingsPanel() {
         <TabsTrigger value="notifications" className={navItem}>
           <Bell aria-hidden="true" />
           {t('settings.notifications')}
+        </TabsTrigger>
+        <TabsTrigger value="privacy" className={navItem}>
+          <Shield aria-hidden="true" />
+          {t('settings.privacy')}
         </TabsTrigger>
       </TabsList>
 
@@ -140,6 +145,10 @@ export default function SettingsPanel() {
               <Checkbox id="notify-messages" defaultChecked />
             </label>
           </div>
+        </TabsContent>
+
+        <TabsContent value="privacy">
+          <CloseFriendsManager />
         </TabsContent>
       </div>
     </Tabs>
