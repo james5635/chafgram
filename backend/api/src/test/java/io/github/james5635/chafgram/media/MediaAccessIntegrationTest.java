@@ -17,8 +17,11 @@ import io.github.james5635.chafgram.social.Post;
 import io.github.james5635.chafgram.social.repository.PostRepository;
 import io.github.james5635.chafgram.social.PostType;
 import io.github.james5635.chafgram.social.PostVisibility;
+import io.github.james5635.chafgram.social.StoryAudience;
 import io.github.james5635.chafgram.social.UserBlock;
 import io.github.james5635.chafgram.social.repository.UserBlockRepository;
+import io.github.james5635.chafgram.social.service.FollowService;
+import io.github.james5635.chafgram.social.service.StoryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +32,8 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -80,6 +85,12 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private MessagingService messaging;
+
+	@Autowired
+	private StoryService stories;
+
+	@Autowired
+	private FollowService follows;
 
 	User admin;
 	User alice;
@@ -242,6 +253,72 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 		pm.setMediaId(asset.getId());
 		pm.setPosition((short) 0);
 		postMedia.save(pm);
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.with(csrf()))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	@WithMockUser(username = "alice2", roles = "MEMBER")
+	void followerFetchesStoryMedia() throws Exception {
+		MediaAsset asset = createAndSaveMedia(bob);
+		stories.create(bob, asset.getId(), null, StoryAudience.FOLLOWERS);
+		follows.follow(alice, bob.getId());
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.with(csrf()))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	@WithMockUser(username = "alice2", roles = "MEMBER")
+	void nonFollowerCannotFetchStoryMedia() throws Exception {
+		MediaAsset asset = createAndSaveMedia(bob);
+		stories.create(bob, asset.getId(), null, StoryAudience.FOLLOWERS);
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.with(csrf()))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	@WithMockUser(username = "alice2", roles = "MEMBER")
+	void blockedFollowerCannotFetchStoryMedia() throws Exception {
+		MediaAsset asset = createAndSaveMedia(bob);
+		stories.create(bob, asset.getId(), null, StoryAudience.FOLLOWERS);
+		follows.follow(alice, bob.getId());
+
+		UserBlock block = new UserBlock();
+		block.setBlockerId(bob.getId());
+		block.setBlockedId(alice.getId());
+		userBlocks.save(block);
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.with(csrf()))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	@WithMockUser(username = "alice2", roles = "MEMBER")
+	void expiredStoryMediaIs404ForFollower() throws Exception {
+		MediaAsset asset = createAndSaveMedia(bob);
+		stories.create(bob, asset.getId(), null, StoryAudience.FOLLOWERS);
+		follows.follow(alice, bob.getId());
+		jdbc.update("UPDATE stories SET expires_at = ? WHERE media_id = ?",
+				Timestamp.from(Instant.now().minusSeconds(60)), asset.getId());
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.with(csrf()))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	@WithMockUser(username = "alice2", roles = "MEMBER")
+	void onlyMeStoryMediaIs404ForFollower() throws Exception {
+		MediaAsset asset = createAndSaveMedia(bob);
+		stories.create(bob, asset.getId(), null, StoryAudience.ONLY_ME);
+		follows.follow(alice, bob.getId());
 
 		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
 						.with(csrf()))

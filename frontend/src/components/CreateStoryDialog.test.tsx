@@ -5,8 +5,12 @@ import { CreateStoryDocument } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
 import CreateStoryDialog from './CreateStoryDialog'
 
-const { uploadMedia } = vi.hoisted(() => ({ uploadMedia: vi.fn() }))
+const { uploadMedia, waitForMediaReady } = vi.hoisted(() => ({
+  uploadMedia: vi.fn(),
+  waitForMediaReady: vi.fn(),
+}))
 vi.mock('../lib/media-upload-client', () => ({ uploadMedia }))
+vi.mock('../lib/media-readiness', () => ({ waitForMediaReady }))
 
 const createMock = (mediaId: string, caption: string | null, audience: string) => ({
   request: { query: CreateStoryDocument, variables: { mediaId, caption, audience } },
@@ -14,7 +18,7 @@ const createMock = (mediaId: string, caption: string | null, audience: string) =
 })
 
 function file(name: string) {
-  return new File(['x'], name, { type: 'image/png' })
+  return new File(['0123456789'], name, { type: 'image/png' })
 }
 
 function renderDialog(mocks: unknown[] = [], onOpenChange = vi.fn()) {
@@ -30,6 +34,7 @@ function renderDialog(mocks: unknown[] = [], onOpenChange = vi.fn()) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  waitForMediaReady.mockResolvedValue(undefined)
   URL.createObjectURL = vi.fn(() => 'blob:preview')
   URL.revokeObjectURL = vi.fn()
 })
@@ -90,6 +95,35 @@ describe('CreateStoryDialog', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not share your story. Try again.')
     expect(onOpenChange).not.toHaveBeenCalled()
     expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(1)
+  })
+
+  it('waits for a processing video before creating its story', async () => {
+    uploadMedia.mockResolvedValueOnce({ id: 41, kind: 'video', status: 'processing' })
+    const { onOpenChange } = renderDialog([createMock('41', null, 'FOLLOWERS')])
+
+    fireEvent.change(screen.getByLabelText('Choose photos or videos'), {
+      target: { files: [file('clip.mp4')] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Share to story' }))
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+    expect(waitForMediaReady).toHaveBeenCalledWith(expect.any(Function), '41')
+  })
+
+  it('shows real upload progress while a file transfers', async () => {
+    uploadMedia.mockImplementationOnce((_file, { onProgress }) => {
+      onProgress({ loaded: 5, total: 10, percentage: 50 })
+      return new Promise(() => {})
+    })
+    renderDialog()
+
+    fireEvent.change(screen.getByLabelText('Choose photos or videos'), {
+      target: { files: [file('a.png')] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Share to story' }))
+
+    expect(await screen.findByRole('progressbar')).toBeInTheDocument()
+    expect(screen.getByText('50%')).toBeInTheDocument()
   })
 
   it('marks the dialog busy, inert and announces the action while sharing', async () => {

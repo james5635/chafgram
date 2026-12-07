@@ -52,25 +52,25 @@ export default function StoriesTray() {
             <li className="relative flex w-16 shrink-0 flex-col items-center gap-1">
               {selfGroup ? (
                 <>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
                     onClick={() => setViewingId(selfGroup.member.id)}
-                    className={`rounded-full p-0.5 ${ringClass(selfGroup.hasUnseen)}`}
+                    className={`h-auto min-h-0 w-auto rounded-full p-0.5 hover:bg-transparent ${ringClass(selfGroup.hasUnseen)}`}
                     aria-label={t('stories.open', { name: selfGroup.member.displayName })}
                   >
                     <Avatar className="size-14 border-2 border-[var(--surface)]" aria-hidden="true">
                       {selfGroup.member.avatarUrl && <AvatarImage src={selfGroup.member.avatarUrl} alt="" />}
                       <AvatarFallback name={selfGroup.member.displayName} seed={selfGroup.member.username} />
                     </Avatar>
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    size="icon-xs"
                     onClick={() => setCreateOpen(true)}
                     aria-label={t('stories.create')}
-                    className="absolute right-0 top-10 flex size-5 items-center justify-center rounded-full border border-[var(--surface)] bg-[var(--brand)] text-white"
+                    className="absolute right-0 top-10 size-5 rounded-full border border-[var(--surface)] bg-[var(--brand)] text-white"
                   >
                     <Plus className="size-3" aria-hidden="true" />
-                  </button>
+                  </Button>
                 </>
               ) : (
                 <Button
@@ -90,17 +90,17 @@ export default function StoriesTray() {
 
             {groups.map((group) => group.isSelf ? null : (
               <li key={group.member.id} className="flex w-16 shrink-0 flex-col items-center gap-1">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   onClick={() => setViewingId(group.member.id)}
-                  className={`rounded-full p-0.5 ${ringClass(group.hasUnseen)}`}
+                  className={`h-auto min-h-0 w-auto rounded-full p-0.5 hover:bg-transparent ${ringClass(group.hasUnseen)}`}
                   aria-label={t('stories.open', { name: group.member.displayName })}
                 >
                   <Avatar className="size-14 border-2 border-[var(--surface)]" aria-hidden="true">
                     {group.member.avatarUrl && <AvatarImage src={group.member.avatarUrl} alt="" />}
                     <AvatarFallback name={group.member.displayName} seed={group.member.username} />
                   </Avatar>
-                </button>
+                </Button>
                 <span className="w-full truncate text-center text-xs text-[var(--sea-ink-soft)]">
                   {group.member.displayName}
                 </span>

@@ -31,6 +31,7 @@ export default function StoryViewer({
   const [storyIndex, setStoryIndex] = useState(0)
   const [progress, setProgress] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [userStarted, setUserStarted] = useState(false)
   const [markViewed] = useMutation(MarkStoryViewedDocument)
   // Callback ref: the dialog portal can attach the video after the first effect.
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null)
@@ -105,10 +106,11 @@ export default function StoryViewer({
     return () => window.clearInterval(id)
   }, [paused, reducedMotion, story, advance])
 
-  // Pause/resume video along with the image timer; manual playback stays manual.
+  // Pause/resume video along with the image timer. Reduced motion keeps every
+  // segment paused until the viewer explicitly starts it.
   useEffect(() => {
     if (!videoEl) return
-    if (paused || reducedMotion) {
+    if (paused || (reducedMotion && !userStarted)) {
       videoEl.pause()
       return
     }
@@ -118,7 +120,19 @@ export default function StoryViewer({
     } catch {
       // jsdom has no media playback; real browsers surface autoplay errors here.
     }
-  }, [videoEl, paused, reducedMotion, story?.id, story?.mediaKind])
+  }, [videoEl, paused, reducedMotion, userStarted, story?.id, story?.mediaKind])
+
+  // A new segment starts in its reduced-motion resting state.
+  useEffect(() => setUserStarted(false), [story?.id])
+
+  const togglePlay = useCallback(() => {
+    if (reducedMotion && story?.mediaKind === 'video' && !userStarted) {
+      setUserStarted(true)
+      setPaused(false)
+      return
+    }
+    setPaused((current) => !current)
+  }, [reducedMotion, story?.mediaKind, userStarted])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -127,12 +141,12 @@ export default function StoryViewer({
       else if (event.key === 'ArrowLeft') back()
       else if (event.key === ' ') {
         event.preventDefault()
-        setPaused((current) => !current)
+        togglePlay()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [advance, back, onClose])
+  }, [advance, back, onClose, togglePlay])
 
   // Long-press timers must not outlive the viewer.
   useEffect(() => () => {
@@ -161,10 +175,14 @@ export default function StoryViewer({
 
   function centerClick() {
     if (suppressClick.current) return
-    setPaused((current) => !current)
+    togglePlay()
   }
 
   if (!group || !story) return null
+
+  const isPlayShown = paused || (reducedMotion && story.mediaKind === 'video' && !userStarted)
+  // Leave the native video controls tappable when reduced motion shows them.
+  const tapZoneInset = reducedMotion && story.mediaKind === 'video' ? 'top-0 bottom-12' : 'inset-y-0'
 
   return (
     <Dialog open onOpenChange={(next) => { if (!next) onClose() }}>
@@ -183,7 +201,7 @@ export default function StoryViewer({
           const dy = event.clientY - start.y
           if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) {
             if (dy > 0) onClose()
-            else setPaused((current) => !current)
+            else togglePlay()
             return
           }
           if (Math.abs(dx) > 60) {
@@ -261,26 +279,26 @@ export default function StoryViewer({
             </Button>
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             onClick={back}
             aria-label={t('stories.previous')}
-            className="absolute inset-y-0 left-0 z-10 w-1/3 cursor-pointer bg-transparent"
+            className={`absolute left-0 z-10 h-auto min-h-0 w-1/3 cursor-pointer rounded-none p-0 hover:bg-transparent ${tapZoneInset}`}
           />
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             onClick={centerClick}
             onPointerDown={holdStart}
             onPointerUp={holdEnd}
             onPointerLeave={holdEnd}
-            aria-label={paused ? t('stories.play') : t('stories.pause')}
-            className="absolute inset-y-0 left-1/3 z-10 w-1/3 cursor-pointer bg-transparent"
+            aria-label={isPlayShown ? t('stories.play') : t('stories.pause')}
+            className={`absolute left-1/3 z-10 h-auto min-h-0 w-1/3 cursor-pointer rounded-none p-0 hover:bg-transparent ${tapZoneInset}`}
           />
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             onClick={advance}
             aria-label={t('stories.next')}
-            className="absolute inset-y-0 right-0 z-10 w-1/3 cursor-pointer bg-transparent"
+            className={`absolute right-0 z-10 h-auto min-h-0 w-1/3 cursor-pointer rounded-none p-0 hover:bg-transparent ${tapZoneInset}`}
           />
         </div>
       </DialogContent>

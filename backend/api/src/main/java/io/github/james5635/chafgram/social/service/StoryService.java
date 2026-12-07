@@ -3,6 +3,7 @@ package io.github.james5635.chafgram.social.service;
 import io.github.james5635.chafgram.common.ApiException;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
+import io.github.james5635.chafgram.identity.service.MemberAccess;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.MediaKind;
 import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
@@ -17,6 +18,7 @@ import io.github.james5635.chafgram.social.dto.StoryGroupDto;
 import io.github.james5635.chafgram.social.dto.Views;
 import io.github.james5635.chafgram.social.repository.StoryRepository;
 import io.github.james5635.chafgram.social.repository.StoryViewRepository;
+import io.github.james5635.chafgram.social.utils.StoryVisibilityPolicy;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,10 +49,11 @@ public class StoryService {
 	private final MediaAssetRepository mediaAssets;
 	private final MediaUrlService mediaUrls;
 	private final Views memberViews;
+	private final MemberAccess access;
 
 	public StoryService(StoryRepository stories, StoryViewRepository storyViews, UserRepository users,
 			FollowService follows, BlockService blocks, MediaValidation mediaValidation,
-			MediaAssetRepository mediaAssets, MediaUrlService mediaUrls, Views memberViews) {
+			MediaAssetRepository mediaAssets, MediaUrlService mediaUrls, Views memberViews, MemberAccess access) {
 		this.stories = stories;
 		this.storyViews = storyViews;
 		this.users = users;
@@ -60,10 +63,12 @@ public class StoryService {
 		this.mediaAssets = mediaAssets;
 		this.mediaUrls = mediaUrls;
 		this.memberViews = memberViews;
+		this.access = access;
 	}
 
 	@Transactional
 	public Story create(User actor, Long mediaId, String caption, StoryAudience audience) {
+		access.requireWriteable(actor);
 		if (mediaId == null) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Story media is required");
 		}
@@ -134,7 +139,7 @@ public class StoryService {
 	public void markViewed(User viewer, Long storyId) {
 		Story story = stories.findById(storyId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Story not found"));
-		if (!story.getExpiresAt().isAfter(Instant.now()) || !visible(viewer, story)) {
+		if (!visible(viewer, story)) {
 			// Same answer for missing, expired and not-visible: never reveal a story.
 			throw new ApiException(HttpStatus.NOT_FOUND, "Story not found");
 		}
@@ -165,13 +170,14 @@ public class StoryService {
 
 	private boolean visible(User viewer, Story story) {
 		Long authorId = story.getAuthorId();
+		if (!story.getExpiresAt().isAfter(Instant.now())) {
+			return false;
+		}
 		if (authorId.equals(viewer.getId())) {
 			return true;
 		}
-		if (blocks.blocks(viewer.getId(), authorId) || blocks.blocks(authorId, viewer.getId())) {
-			return false;
-		}
-		return story.getAudience() == StoryAudience.FOLLOWERS
-				&& follows.isFollowing(viewer.getId(), authorId);
+		boolean blocked = blocks.blocks(viewer.getId(), authorId) || blocks.blocks(authorId, viewer.getId());
+		boolean following = follows.isFollowing(viewer.getId(), authorId);
+		return StoryVisibilityPolicy.canView(story, viewer.getId(), following, blocked, Instant.now());
 	}
 }

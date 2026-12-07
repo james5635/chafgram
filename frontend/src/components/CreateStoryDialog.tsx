@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { useMutation } from '@apollo/client/react'
+import { useApolloClient, useMutation } from '@apollo/client/react'
 import { ImagePlus, X } from 'lucide-react'
 import { useI18n } from '../i18n'
-import { CreateStoryDocument, StoryTrayDocument } from '../generated/graphql'
+import { CreateStoryDocument, MediaAssetStatusDocument, StoryTrayDocument } from '../generated/graphql'
 import type { StoryAudience } from '../generated/types'
 import { uploadMedia } from '../lib/media-upload-client'
+import { waitForMediaReady } from '../lib/media-readiness'
 import { BusyOverlay } from './BusyOverlay'
+import UploadProgress from './UploadProgress'
 import { Alert, AlertDescription } from './ui/alert'
 import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog'
@@ -30,12 +32,14 @@ export default function CreateStoryDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useI18n()
+  const client = useApolloClient()
   const fileInput = useRef<HTMLInputElement>(null)
   const objectUrls = useRef<Set<string>>(new Set())
   const [files, setFiles] = useState<Picked[]>([])
   const [caption, setCaption] = useState('')
   const [audience, setAudience] = useState<StoryAudience>('FOLLOWERS')
   const [busy, setBusy] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<{ label: string; percentage: number | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [createStory] = useMutation(CreateStoryDocument)
 
@@ -73,15 +77,44 @@ export default function CreateStoryDialog({
     setError(null)
 
     const mediaIds: string[] = []
+    const totalBytes = files.reduce((total, item) => total + item.file.size, 0)
+    let completedBytes = 0
+    let processing = false
     try {
       for (const item of files) {
-        const uploaded = await uploadMedia(item.file, { onProgress: () => {} })
-        mediaIds.push(String(uploaded.id))
+        const uploaded = await uploadMedia(item.file, {
+          onProgress: (progress) => {
+            const percentage = progress.percentage === null || totalBytes === 0
+              ? null
+              : Math.round((completedBytes + Math.min(item.file.size, progress.loaded)) / totalBytes * 100)
+            setUploadProgress({ label: t('composer.uploading', { name: item.file.name }), percentage })
+          },
+        })
+        completedBytes += item.file.size
+        const mediaId = String(uploaded.id)
+        // Videos keep transcoding after the upload response; only attach a ready asset.
+        if ((uploaded.status ?? 'ready').toLowerCase() !== 'ready') {
+          processing = true
+          await waitForMediaReady(async (id) => {
+            const result = await client.query({
+              query: MediaAssetStatusDocument,
+              variables: { id },
+              fetchPolicy: 'network-only',
+            })
+            const status = result.data?.mediaAsset.status
+            if (!status) throw new Error('Media status unavailable')
+            return status
+          }, mediaId)
+          processing = false
+        }
+        mediaIds.push(mediaId)
       }
     } catch {
-      setError(t('stories.uploadFailed'))
+      setError(t(processing ? 'stories.mediaNotReady' : 'stories.uploadFailed'))
       setBusy(false)
       return
+    } finally {
+      setUploadProgress(null)
     }
 
     const posted = new Set<number>()
@@ -221,6 +254,12 @@ export default function CreateStoryDialog({
             </div>
           </form>
         </div>
+
+        {uploadProgress && (
+          <div className="relative z-20">
+            <UploadProgress label={uploadProgress.label} percentage={uploadProgress.percentage} />
+          </div>
+        )}
 
         {busy && <BusyOverlay label={t('stories.sharing')} />}
       </DialogContent>

@@ -219,6 +219,18 @@ describe('StoryViewer', () => {
     expect(screen.getByLabelText('Story 1 of 1')).toBeInTheDocument()
   })
 
+  it('lets reduced-motion viewers start a video manually', () => {
+    stubMatchMedia(true)
+    renderViewer([single(author, 'v1', 'video')], 0, [VIEW_S1])
+
+    expect(screen.getByLabelText('Play')).toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('Play'))
+    expect(play).toHaveBeenCalled()
+
+    fireEvent.ended(document.querySelector('video')!)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('clears the image timer on unmount', () => {
     const clearInterval = vi.spyOn(window, 'clearInterval')
     const { unmount } = renderViewer()

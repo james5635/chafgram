@@ -5,6 +5,8 @@ import io.github.james5635.chafgram.common.ApiException;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.Role;
 import io.github.james5635.chafgram.identity.User;
+import io.github.james5635.chafgram.identity.UserStatus;
+import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.MediaKind;
 import io.github.james5635.chafgram.media.MediaStatus;
@@ -54,6 +56,9 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 	@Autowired
 	private MockMvc mockMvc;
 
+	@Autowired
+	private UserRepository users;
+
 	private User admin;
 	private User member;
 	private User outsider;
@@ -76,6 +81,16 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 		assertThat(story.getExpiresAt()).isBefore(Instant.now().plus(24, ChronoUnit.HOURS).plusSeconds(5));
 
 		assertThatThrownBy(() -> stories.create(member, image(admin).getId(), null, StoryAudience.FOLLOWERS))
+				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void aSuspendedMemberCannotCreateAStory() {
+		User suspended = insertUser("dave", "Dave", Role.MEMBER);
+		suspended.setStatus(UserStatus.SUSPENDED);
+		users.save(suspended);
+
+		assertThatThrownBy(() -> stories.create(suspended, image(suspended).getId(), null, StoryAudience.FOLLOWERS))
 				.isInstanceOf(ApiException.class);
 	}
 

@@ -38,3 +38,10 @@ mutation CreateStory($mediaId: ID!, $caption: String, $audience: StoryAudience) 
 mutation MarkStoryViewed($id: ID!) {
   markStoryViewed(id: $id)
 }
+
+query MediaAssetStatus($id: ID!) {
+  mediaAsset(id: $id) {
+    id
+    status
+  }
+}
