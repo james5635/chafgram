@@ -96,6 +96,49 @@ const MESSAGES_MOCK = {
   },
 }
 
+const MESSAGES_WITH_STORY_MOCK = {
+  request: { query: MessagesDocument, variables: { conversationId: 'c1', first: 50 } },
+  result: {
+    data: {
+      messages: [
+        {
+          __typename: 'Message',
+          id: 'm1',
+          conversationId: 'c1',
+          senderId: '2',
+          type: 'TEXT',
+          body: 'Hey! How are you?',
+          createdAt: '2026-11-21T10:00:00Z',
+          media: [],
+        },
+        {
+          __typename: 'Message',
+          id: 'm2',
+          conversationId: 'c1',
+          senderId: '1',
+          type: 'STORY',
+          body: '@maya Nice!',
+          createdAt: '2026-11-21T10:05:00Z',
+          media: [],
+          sharedStory: {
+            __typename: 'SharedStory',
+            id: 's1',
+            author: {
+              __typename: 'Member',
+              id: '2',
+              username: 'maya',
+              displayName: 'Maya',
+              avatarMediaId: null,
+              avatarUrl: null,
+            },
+            expired: false,
+          },
+        },
+      ],
+    },
+  },
+}
+
 const MARK_READ_MOCK = {
   request: { query: MarkConversationReadDocument, variables: { id: 'c1' } },
   result: { data: { markConversationRead: true } },
@@ -215,6 +258,13 @@ describe('Messages screen', () => {
 
     const list = await screen.findByRole('list', { name: 'Conversations' })
     expect(await within(list).findByText('Sokha')).toBeInTheDocument()
+  })
+
+  it('shows the reply text with the shared story card', async () => {
+    renderScreen(<Messages />, [ME_MOCK, CONVERSATIONS_MOCK, MESSAGES_WITH_STORY_MOCK, MARK_READ_MOCK])
+
+    expect(await screen.findByText('@maya Nice!')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View story' })).toHaveAttribute('href', '/story/s1')
   })
 
   it('sends a message to the selected conversation', async () => {

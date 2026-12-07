@@ -2,7 +2,8 @@ import { useQuery } from '@apollo/client/react'
 import { createFileRoute, Link, useNavigate, useParams } from '@tanstack/react-router'
 import StoryViewer from '../components/StoryViewer'
 import { Skeleton } from '@/components/ui/skeleton'
-import { MeDocument, StoryDocument } from '../generated/graphql'
+import { StoryDocument } from '../generated/graphql'
+import { useSessionGuard } from '../hooks/useSessionGuard'
 import { useI18n } from '../i18n'
 
 export const Route = createFileRoute('/story/$storyId')({
@@ -18,7 +19,7 @@ export function StoryPermalink() {
     variables: { id: storyId },
     fetchPolicy: 'network-only',
   })
-  const { data: meData } = useQuery(MeDocument)
+  const { me } = useSessionGuard()
   const story = data?.story
 
   if (loading) {
@@ -45,7 +46,7 @@ export function StoryPermalink() {
       groups={[{
         member: story.author,
         hasUnseen: false,
-        isSelf: meData?.me.id === story.author.id,
+        isSelf: me?.id === story.author.id,
         stories: [story],
       }]}
       initialGroup={0}

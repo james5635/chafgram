@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, createEvent, fireEvent, render, screen } from '@testing-library/react'
 import { ApolloLink, Observable } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing/react'
 import { MarkStoryViewedDocument } from '../generated/graphql'
@@ -266,17 +266,17 @@ describe('StoryViewer', () => {
     fireEvent.click(screen.getByLabelText('Next story'))
     expect(screen.queryByTestId('reply')).not.toBeInTheDocument()
 
-    const dialog = screen.getByRole('dialog')
-    fireEvent.pointerDown(dialog, { clientX: 100, clientY: 300 })
-    fireEvent.pointerUp(dialog, { clientX: 100, clientY: 200 })
+    const surface = screen.getByTestId('story-surface')
+    fireEvent.pointerDown(surface, { clientX: 100, clientY: 300 })
+    fireEvent.pointerUp(surface, { clientX: 100, clientY: 200 })
     expect(screen.getByTestId('reply')).toBeInTheDocument()
   })
 
   it('pauses auto-advance while the reply sheet is open', () => {
     renderViewer()
-    const dialog = screen.getByRole('dialog')
-    fireEvent.pointerDown(dialog, { clientX: 100, clientY: 300 })
-    fireEvent.pointerUp(dialog, { clientX: 100, clientY: 200 })
+    const surface = screen.getByTestId('story-surface')
+    fireEvent.pointerDown(surface, { clientX: 100, clientY: 300 })
+    fireEvent.pointerUp(surface, { clientX: 100, clientY: 200 })
     act(() => { vi.advanceTimersByTime(6000) })
     expect(screen.getByLabelText('Story 1 of 2')).toBeInTheDocument()
   })
@@ -303,6 +303,35 @@ describe('StoryViewer', () => {
     renderViewer([{ ...single(author, 'v1'), isSelf: true }], 0, [VIEW_S1])
     fireEvent.click(screen.getByLabelText('Viewers'))
     expect(screen.getByTestId('viewers')).toBeInTheDocument()
+  })
+
+  it('ignores viewer shortcuts while a sheet is open', () => {
+    renderViewer()
+    const surface = screen.getByTestId('story-surface')
+    fireEvent.pointerDown(surface, { clientX: 100, clientY: 300 })
+    fireEvent.pointerUp(surface, { clientX: 100, clientY: 200 })
+    expect(screen.getByTestId('reply')).toBeInTheDocument()
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(screen.getByLabelText('Story 1 of 2')).toBeInTheDocument()
+
+    const space = createEvent.keyDown(window, { key: ' ' })
+    fireEvent(window, space)
+    expect(space.defaultPrevented).toBe(false)
+  })
+
+  it('does not treat a drag inside a sheet as a viewer swipe', () => {
+    renderViewer()
+    const surface = screen.getByTestId('story-surface')
+    fireEvent.pointerDown(surface, { clientX: 100, clientY: 300 })
+    fireEvent.pointerUp(surface, { clientX: 100, clientY: 200 })
+
+    const reply = screen.getByTestId('reply')
+    fireEvent.pointerDown(reply, { clientX: 100, clientY: 300 })
+    fireEvent.pointerUp(reply, { clientX: 100, clientY: 400 })
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByTestId('reply')).toBeInTheDocument()
   })
 
   it('links the author avatar to their profile', () => {

@@ -148,6 +148,11 @@ export default function StoryViewer({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // A sheet owns the keyboard while it is open (Escape, typing, arrows).
+      if (overlayOpen) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.isContentEditable
+          || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
       if (event.key === 'Escape') onClose()
       else if (event.key === 'ArrowRight') advance()
       else if (event.key === 'ArrowLeft') back()
@@ -158,7 +163,7 @@ export default function StoryViewer({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [advance, back, onClose, togglePlay])
+  }, [advance, back, onClose, togglePlay, overlayOpen])
 
   // Long-press timers must not outlive the viewer.
   useEffect(() => () => {
@@ -202,32 +207,35 @@ export default function StoryViewer({
         showCloseButton={false}
         aria-label={t('stories.viewer')}
         className="inset-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 scale-100 gap-0 rounded-none bg-black p-0 text-white ring-0 sm:max-w-none data-open:animate-none data-closed:animate-none"
-        onPointerDown={(event) => {
-          swipeStart.current = { x: event.clientX, y: event.clientY }
-        }}
-        onPointerUp={(event) => {
-          const start = swipeStart.current
-          swipeStart.current = null
-          if (!start) return
-          const dx = event.clientX - start.x
-          const dy = event.clientY - start.y
-          if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) {
-            if (dy > 0) onClose()
-            else if (!group.isSelf) setReplyOpen(true)
-            return
-          }
-          if (Math.abs(dx) > 60) {
-            if (dx > 0) back()
-            else advance()
-          }
-        }}
       >
         <DialogTitle className="sr-only">{t('stories.viewer')}</DialogTitle>
         <DialogDescription className="sr-only">
           {t('stories.progress', { current: storyIndex + 1, total: group.stories.length })}
         </DialogDescription>
 
-        <div className="relative flex h-full w-full items-center justify-center overflow-hidden">
+        <div
+          data-testid="story-surface"
+          className="relative flex h-full w-full items-center justify-center overflow-hidden"
+          onPointerDown={(event) => {
+            swipeStart.current = { x: event.clientX, y: event.clientY }
+          }}
+          onPointerUp={(event) => {
+            const start = swipeStart.current
+            swipeStart.current = null
+            if (!start) return
+            const dx = event.clientX - start.x
+            const dy = event.clientY - start.y
+            if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) {
+              if (dy > 0) onClose()
+              else if (!group.isSelf) setReplyOpen(true)
+              return
+            }
+            if (Math.abs(dx) > 60) {
+              if (dx > 0) back()
+              else advance()
+            }
+          }}
+        >
           {story.mediaKind === 'video' ? (
             <video
               key={story.id}

@@ -175,7 +175,10 @@ export function Messages() {
                                 <Bubble variant={mine ? 'default' : 'outline'} align={mine ? 'end' : 'start'} className="max-w-[75%] rounded-xl">
                                   <BubbleContent className={`rounded-xl px-3 py-2 text-sm ${mine ? '' : 'text-[var(--sea-ink)]'}`}>
                                     {message.sharedStory ? (
-                                      <StoryShareCard story={message.sharedStory} />
+                                      <div className="flex flex-col gap-2">
+                                        {message.body && <p className="m-0 leading-6">{message.body}</p>}
+                                        <StoryShareCard story={message.sharedStory} />
+                                      </div>
                                     ) : message.type === 'post' ? (
                                       <PostShareCard post={message.sharedPost} />
                                     ) : (

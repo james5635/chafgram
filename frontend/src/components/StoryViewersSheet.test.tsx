@@ -36,18 +36,24 @@ describe('StoryViewersSheet', () => {
       observer.complete()
     }))
 
-    const { unmount } = render(
+    const onOpenChange = vi.fn()
+    const ui = (open: boolean) => (
       <MockedProvider link={link}>
         <I18nProvider>
-          <StoryViewersSheet storyId="s1" open onOpenChange={vi.fn()} />
+          <StoryViewersSheet storyId="s1" open={open} onOpenChange={onOpenChange} />
         </I18nProvider>
-      </MockedProvider>,
+      </MockedProvider>
     )
+    const { rerender, unmount } = render(ui(true))
 
     await act(async () => { await Promise.resolve() })
     expect(screen.getByText('Alice')).toBeInTheDocument()
     expect(calls).toBe(1)
 
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    expect(calls).toBe(2)
+
+    rerender(ui(false))
     await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
     expect(calls).toBe(2)
 
