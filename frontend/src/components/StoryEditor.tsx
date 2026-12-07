@@ -3,6 +3,7 @@ import { useI18n } from '../i18n'
 import type { StoryEditor as StoryEditorState } from '../hooks/useStoryEditor'
 import { strokeViewBox, toSvgPoints } from '../lib/story-overlays'
 import StoryOverlayLayer from './StoryOverlayLayer'
+import StoryStickerMenu from './StoryStickerMenu'
 import { Button } from './ui/button'
 import { Textarea } from './ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
@@ -24,7 +25,7 @@ export default function StoryEditor({
   editor: StoryEditorState
 }) {
   const { t } = useI18n()
-  const [mode, setMode] = useState<'text' | 'draw'>('text')
+  const [mode, setMode] = useState<'text' | 'draw' | 'sticker'>('text')
   const [aspect, setAspect] = useState(9 / 16)
   const [liveStroke, setLiveStroke] = useState<Point[] | null>(null)
   const [drawColor, setDrawColor] = useState('#ffffff')
@@ -130,13 +131,14 @@ export default function StoryEditor({
         value={[mode]}
         onValueChange={(value) => {
           const next = Array.isArray(value) ? value[0] : value
-          if (next === 'text' || next === 'draw') setMode(next)
+          if (next === 'text' || next === 'draw' || next === 'sticker') setMode(next)
         }}
         aria-label={t('stories.editor.tools')}
         className="flex gap-2"
       >
         <ToggleGroupItem value="text">{t('stories.editor.text')}</ToggleGroupItem>
         <ToggleGroupItem value="draw">{t('stories.editor.draw')}</ToggleGroupItem>
+        <ToggleGroupItem value="sticker">{t('stories.editor.sticker')}</ToggleGroupItem>
       </ToggleGroup>
 
       {mode === 'text' && (
@@ -189,6 +191,8 @@ export default function StoryEditor({
           )}
         </div>
       )}
+
+      {mode === 'sticker' && <StoryStickerMenu editor={editor} />}
 
       {mode === 'draw' && (
         <div className="flex flex-wrap items-center gap-2">
