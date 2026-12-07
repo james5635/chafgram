@@ -172,7 +172,8 @@ describe('Home', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 })
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    // The stories tray keeps an empty live region mounted for busy announcements.
+    expect(screen.queryByRole('status')?.textContent ?? '').toBe('')
     expect(navigate).not.toHaveBeenCalled()
     expect(await screen.findByText('Keep going!')).toBeInTheDocument()
   })
