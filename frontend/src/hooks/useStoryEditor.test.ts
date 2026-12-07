@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { OVERLAY_LIMITS } from '../lib/story-overlays'
+import { OVERLAY_LIMITS, emptyOverlay } from '../lib/story-overlays'
 import { useStoryEditor } from './useStoryEditor'
 
 describe('useStoryEditor', () => {
@@ -33,6 +33,17 @@ describe('useStoryEditor', () => {
     for (let i = 0; i < OVERLAY_LIMITS.maxTexts + 5; i++) act(() => result.current.addText())
     expect(result.current.overlay.texts).toHaveLength(OVERLAY_LIMITS.maxTexts)
     expect(result.current.limitReached).toBe(true)
+  })
+
+  it('resets after a successful share', () => {
+    const { result } = renderHook(() => useStoryEditor())
+    act(() => result.current.addText())
+    act(() => result.current.addStroke([[0, 0], [1, 1]]))
+
+    act(() => result.current.reset())
+
+    expect(result.current.overlay).toEqual(emptyOverlay())
+    expect(result.current.selectedId).toBeNull()
   })
 
   it('normalizes hashtags and ignores empty labels', () => {

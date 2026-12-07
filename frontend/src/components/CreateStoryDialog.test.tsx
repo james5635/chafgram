@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MockedProvider } from '@apollo/client/testing/react'
 import { CreateStoryDocument } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
+import { emptyOverlay, serializeOverlay } from '../lib/story-overlays'
 import CreateStoryDialog from './CreateStoryDialog'
 
 const { uploadMedia, waitForMediaReady } = vi.hoisted(() => ({
@@ -12,13 +13,15 @@ const { uploadMedia, waitForMediaReady } = vi.hoisted(() => ({
 vi.mock('../lib/media-upload-client', () => ({ uploadMedia }))
 vi.mock('../lib/media-readiness', () => ({ waitForMediaReady }))
 
+const EMPTY_OVERLAYS = serializeOverlay(emptyOverlay())
+
 const createMock = (mediaId: string, audience: string) => ({
-  request: { query: CreateStoryDocument, variables: { mediaId, audience } },
+  request: { query: CreateStoryDocument, variables: { mediaId, audience, overlays: EMPTY_OVERLAYS } },
   result: { data: { createStory: { __typename: 'Story', id: 's1' } } },
 })
 
 const createFailure = (mediaId: string) => ({
-  request: { query: CreateStoryDocument, variables: { mediaId, audience: 'FOLLOWERS' } },
+  request: { query: CreateStoryDocument, variables: { mediaId, audience: 'FOLLOWERS', overlays: EMPTY_OVERLAYS } },
   error: new Error('offline'),
 })
 

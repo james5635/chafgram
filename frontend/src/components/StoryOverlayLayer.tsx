@@ -17,6 +17,8 @@ interface StoryOverlayLayerProps {
   selectedId?: string | null
   onSelect?: (id: string) => void
   onMove?: (id: string, x: number, y: number) => void
+  /** Editor draw mode: keep the overlay visible but out of the pointer path. */
+  locked?: boolean
 }
 
 /** Shared overlay renderer: DOM text/stickers plus an SVG stroke layer. */
@@ -27,9 +29,10 @@ export default function StoryOverlayLayer({
   selectedId,
   onSelect,
   onMove,
+  locked = false,
 }: StoryOverlayLayerProps) {
   const drag = useRef<{ id: string; dx: number; dy: number } | null>(null)
-  const editable = mode === 'editor'
+  const editable = mode === 'editor' && !locked
 
   function pointerPercent(event: React.PointerEvent, container: HTMLElement) {
     const rect = container.getBoundingClientRect()
@@ -127,15 +130,16 @@ export default function StoryOverlayLayer({
           }`}
           style={{ left: `${sticker.x}%`, top: `${sticker.y}%` }}
         >
-          <StickerContent sticker={sticker} />
+          <StickerContent sticker={sticker} links={!locked} />
         </div>
       ))}
     </div>
   )
 }
 
-function StickerContent({ sticker }: { sticker: StickerOverlay }) {
+function StickerContent({ sticker, links }: { sticker: StickerOverlay; links: boolean }) {
   if (sticker.kind === 'mention') {
+    if (!links) return <span>@{sticker.username}</span>
     return (
       <Link
         to="/profile/$username"
@@ -147,6 +151,7 @@ function StickerContent({ sticker }: { sticker: StickerOverlay }) {
     )
   }
   if (sticker.kind === 'hashtag') {
+    if (!links) return <span>{sticker.label}</span>
     return (
       <Link
         to="/search"

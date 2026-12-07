@@ -12,11 +12,12 @@ export interface StoryEditor {
   addMention: (member: { id: string; username: string }) => void
   addLocation: (label: string) => void
   addHashtag: (label: string) => void
-  addStroke: (points: [number, number][]) => void
+  addStroke: (points: [number, number][], color?: string, width?: number) => void
   undoStroke: () => void
   clearStrokes: () => void
   moveElement: (id: string, x: number, y: number) => void
   removeElement: (id: string) => void
+  reset: () => void
 }
 
 function newId(): string {
@@ -85,14 +86,14 @@ export function useStoryEditor(): StoryEditor {
     addSticker({ id: newId(), x: 50, y: 50, kind: 'hashtag', label: tag })
   }
 
-  function addStroke(points: [number, number][]) {
+  function addStroke(points: [number, number][], color = '#ffffff', width = 2) {
     const clean = points
       .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y))
       .map(([x, y]) => [clamp(x), clamp(y)] as [number, number])
     if (clean.length < 2 || overlay.strokes.length >= OVERLAY_LIMITS.maxStrokes) return
     setOverlay((current) => ({
       ...current,
-      strokes: [...current.strokes, { color: '#ffffff', width: 2, points: clean }],
+      strokes: [...current.strokes, { color, width, points: clean }],
     }))
   }
 
@@ -125,6 +126,11 @@ export function useStoryEditor(): StoryEditor {
     setSelectedId((current) => (current === id ? null : current))
   }
 
+  function reset() {
+    setOverlay(emptyOverlay())
+    setSelectedId(null)
+  }
+
   return {
     overlay,
     selectedId,
@@ -140,5 +146,6 @@ export function useStoryEditor(): StoryEditor {
     clearStrokes,
     moveElement,
     removeElement,
+    reset,
   }
 }

@@ -6,8 +6,11 @@ import { CreateStoryDocument, MediaAssetStatusDocument, StoryTrayDocument } from
 import type { StoryAudience } from '../generated/types'
 import { uploadMedia } from '../lib/media-upload-client'
 import { waitForMediaReady } from '../lib/media-readiness'
+import { serializeOverlay } from '../lib/story-overlays'
+import { useStoryEditor } from '../hooks/useStoryEditor'
 import { BusyOverlay } from './BusyOverlay'
 import UploadProgress from './UploadProgress'
+import StoryEditor from './StoryEditor'
 import { Alert, AlertDescription } from './ui/alert'
 import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog'
@@ -37,6 +40,7 @@ export default function CreateStoryDialog({
   const [uploadProgress, setUploadProgress] = useState<{ label: string; percentage: number | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [createStory] = useMutation(CreateStoryDocument)
+  const editor = useStoryEditor()
 
   useEffect(() => () => {
     objectUrls.current.forEach((url) => URL.revokeObjectURL(url))
@@ -104,12 +108,13 @@ export default function CreateStoryDialog({
 
     try {
       await createStory({
-        variables: { mediaId, audience },
+        variables: { mediaId, audience, overlays: serializeOverlay(editor.overlay) },
         refetchQueries: [StoryTrayDocument],
       })
       release(picked.url)
       setPicked(null)
       setAudience('FOLLOWERS')
+      editor.reset()
       onOpenChange(false)
     } catch {
       // Keep the selection so a retry does not have to pick the file again.
@@ -154,12 +159,12 @@ export default function CreateStoryDialog({
             <p className="m-0 text-xs text-[var(--sea-ink-soft)]">{t('stories.pickHint')}</p>
 
             {picked && (
-              <div className="relative aspect-video overflow-hidden rounded-lg border border-[var(--line)]">
-                {picked.file.type.startsWith('video/') ? (
-                  <video src={picked.url} muted className="h-full w-full object-cover" />
-                ) : (
-                  <img src={picked.url} alt="" className="h-full w-full object-cover" />
-                )}
+              <div className="relative">
+                <StoryEditor
+                  mediaUrl={picked.url}
+                  mediaKind={picked.file.type.startsWith('video/') ? 'video' : 'image'}
+                  editor={editor}
+                />
                 <Button
                   type="button"
                   size="icon-xs"
@@ -204,7 +209,7 @@ export default function CreateStoryDialog({
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
                 {t('profile.cancel')}
               </Button>
-              <Button type="submit" disabled={!picked || busy}>
+              <Button type="submit" disabled={!picked || busy || editor.limitReached}>
                 {busy ? t('stories.sharing') : t('stories.shareToStory')}
               </Button>
             </div>
