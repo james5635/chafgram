@@ -98,6 +98,7 @@ class SchemaDtoSyncTest {
 			Map.entry("ReactionSummary", "io.github.james5635.chafgram.social.dto"),
 			Map.entry("Story", "io.github.james5635.chafgram.social.dto"),
 			Map.entry("StoryGroup", "io.github.james5635.chafgram.social.dto"),
+			Map.entry("StoryViewer", "io.github.james5635.chafgram.social.dto"),
 			Map.entry("FeedPage", "io.github.james5635.chafgram.social.dto"),
 			Map.entry("MemberDirectoryPage", "io.github.james5635.chafgram.social.dto"),
 			Map.entry("Workspace", "io.github.james5635.chafgram.identity.dto"),
@@ -105,6 +106,7 @@ class SchemaDtoSyncTest {
 			Map.entry("MediaAsset", "io.github.james5635.chafgram.media.dto"),
 			Map.entry("Conversation", "io.github.james5635.chafgram.messaging.dto"),
 			Map.entry("Message", "io.github.james5635.chafgram.messaging.dto"),
+			Map.entry("SharedStory", "io.github.james5635.chafgram.messaging.dto"),
 			Map.entry("Report", "io.github.james5635.chafgram.moderation.dto"),
 			Map.entry("AuditLogEntry", "io.github.james5635.chafgram.moderation.dto"));
 
