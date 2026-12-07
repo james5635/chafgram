@@ -6,12 +6,14 @@ import { I18nProvider } from '../i18n'
 import { emptyOverlay, serializeOverlay } from '../lib/story-overlays'
 import CreateStoryDialog from './CreateStoryDialog'
 
-const { uploadMedia, waitForMediaReady } = vi.hoisted(() => ({
+const { uploadMedia, waitForMediaReady, saveStoryToDevice } = vi.hoisted(() => ({
   uploadMedia: vi.fn(),
   waitForMediaReady: vi.fn(),
+  saveStoryToDevice: vi.fn(),
 }))
 vi.mock('../lib/media-upload-client', () => ({ uploadMedia }))
 vi.mock('../lib/media-readiness', () => ({ waitForMediaReady }))
+vi.mock('../lib/save-story', () => ({ saveStoryToDevice }))
 
 const EMPTY_OVERLAYS = serializeOverlay(emptyOverlay())
 
@@ -49,6 +51,7 @@ function choose(name: string) {
 beforeEach(() => {
   vi.clearAllMocks()
   waitForMediaReady.mockResolvedValue(undefined)
+  saveStoryToDevice.mockResolvedValue(undefined)
   URL.createObjectURL = vi.fn(() => 'blob:preview')
   URL.revokeObjectURL = vi.fn()
 })
@@ -142,6 +145,17 @@ describe('CreateStoryDialog', () => {
 
     fireEvent.change(camera, { target: { files: [file('camera.png')] } })
     expect(screen.getByRole('button', { name: 'Remove camera.png' })).toBeInTheDocument()
+  })
+
+  it('saves the composed story to the device', async () => {
+    renderDialog()
+    choose('a.png')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save to device' }))
+
+    await waitFor(() => expect(saveStoryToDevice).toHaveBeenCalledWith(
+      expect.objectContaining({ fileName: 'a.png', mimeType: 'image/png' }),
+    ))
   })
 
   it('marks the dialog busy, inert and announces the action while sharing', async () => {

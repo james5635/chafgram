@@ -6,6 +6,7 @@ import { CreateStoryDocument, MediaAssetStatusDocument, StoryTrayDocument } from
 import type { StoryAudience } from '../generated/types'
 import { uploadMedia } from '../lib/media-upload-client'
 import { waitForMediaReady } from '../lib/media-readiness'
+import { saveStoryToDevice } from '../lib/save-story'
 import { serializeOverlay } from '../lib/story-overlays'
 import { useStoryEditor } from '../hooks/useStoryEditor'
 import { BusyOverlay } from './BusyOverlay'
@@ -66,6 +67,20 @@ export default function CreateStoryDialog({
   function removePicked() {
     if (picked) release(picked.url)
     setPicked(null)
+  }
+
+  async function saveToDevice() {
+    if (!picked) return
+    try {
+      await saveStoryToDevice({
+        fileUrl: picked.url,
+        fileName: picked.file.name,
+        mimeType: picked.file.type,
+        overlay: editor.overlay,
+      })
+    } catch {
+      setError(t('stories.saveFailed'))
+    }
   }
 
   async function share(event: React.FormEvent) {
@@ -230,7 +245,10 @@ export default function CreateStoryDialog({
               </Alert>
             )}
 
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => void saveToDevice()} disabled={!picked || busy}>
+                {t('stories.saveToDevice')}
+              </Button>
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
                 {t('profile.cancel')}
               </Button>
