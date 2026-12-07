@@ -1,3 +1,9 @@
+type SharedStory {
+  id: ID!
+  author: Member!
+  expired: Boolean!
+}
+
 type Message {
   id: ID!
   conversationId: ID!
@@ -6,5 +12,6 @@ type Message {
   body: String
   media: [MediaAsset!]!
   sharedPost: Post
+  sharedStory: SharedStory
   createdAt: String!
 }

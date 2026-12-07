@@ -13,5 +13,6 @@ public record MessageDto(
 		String body,
 		List<MediaAssetDto> media,
 		PostDto sharedPost,
+		SharedStoryDto sharedStory,
 		Instant createdAt) {
 }

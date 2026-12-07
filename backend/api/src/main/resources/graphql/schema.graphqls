@@ -94,8 +94,8 @@ type Mutation {
   verifyEmail(token: String!): Boolean!
 
   # messaging -----------------------------------------------------------------
-  sendDirectMessage(userId: ID!, body: String, mediaIds: [ID!]): Message!
-  sendMessage(conversationId: ID!, body: String, mediaIds: [ID!], postId: ID): Message!
+  sendDirectMessage(userId: ID!, body: String, mediaIds: [ID!], storyId: ID): Message!
+  sendMessage(conversationId: ID!, body: String, mediaIds: [ID!], postId: ID, storyId: ID): Message!
   createGroupConversation(title: String!, memberIds: [ID!]): Conversation!
   addGroupMember(id: ID!, userId: ID!, role: String): Conversation!
   removeGroupMember(id: ID!, userId: ID!): Conversation!

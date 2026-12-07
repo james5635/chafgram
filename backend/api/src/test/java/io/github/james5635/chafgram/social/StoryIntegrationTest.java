@@ -11,6 +11,10 @@ import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.MediaKind;
 import io.github.james5635.chafgram.media.MediaStatus;
 import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
+import io.github.james5635.chafgram.messaging.Message;
+import io.github.james5635.chafgram.messaging.dto.MessageDto;
+import io.github.james5635.chafgram.messaging.dto.MessageViews;
+import io.github.james5635.chafgram.messaging.service.MessagingService;
 import io.github.james5635.chafgram.social.dto.StoryGroupDto;
 import io.github.james5635.chafgram.social.dto.StoryViewerDto;
 import io.github.james5635.chafgram.social.service.BlockService;
@@ -59,6 +63,12 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private UserRepository users;
+
+	@Autowired
+	private MessagingService messaging;
+
+	@Autowired
+	private MessageViews messageViews;
 
 	private User admin;
 	private User member;
@@ -186,6 +196,30 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 		blocks.block(member, admin.getId());
 
 		assertThatThrownBy(() -> stories.view(admin, story.getId())).isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void aSharedStoryIsReferencedInTheDmAndExpires() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+		Message sent = messaging.send(admin, member.getId(), null, null, story.getId());
+
+		MessageDto dto = messageViews.toDto(sent, admin);
+		assertThat(dto.sharedStory().id()).isEqualTo(story.getId());
+		assertThat(dto.sharedStory().author().username()).isEqualTo("bob");
+		assertThat(dto.sharedStory().expired()).isFalse();
+
+		jdbc.update("UPDATE stories SET expires_at = ? WHERE id = ?",
+				Timestamp.from(Instant.now().minusSeconds(60)), story.getId());
+		assertThat(messageViews.toDto(sent, admin).sharedStory().expired()).isTrue();
+	}
+
+	@Test
+	void aStoryCannotBeSharedBySomeoneWhoCannotSeeIt() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+
+		assertThatThrownBy(() -> messaging.send(outsider, member.getId(), null, null, story.getId()))
+				.isInstanceOf(ApiException.class);
 	}
 
 	@Test

@@ -44,17 +44,18 @@ public class MessagingMutationResolver {
 	}
 
 	@MutationMapping
-	public MessageDto sendDirectMessage(@Argument Long userId, @Argument String body, @Argument List<Long> mediaIds) {
+	public MessageDto sendDirectMessage(@Argument Long userId, @Argument String body,
+			@Argument List<Long> mediaIds, @Argument Long storyId) {
 		var actor = access.requireWriteable(current.require().getUsername());
-		return messageViews.toDto(messaging.send(actor, userId, body, mediaIds), actor);
+		return messageViews.toDto(messaging.send(actor, userId, body, mediaIds, storyId), actor);
 	}
 
 	@MutationMapping
 	public MessageDto sendMessage(@Argument Long conversationId, @Argument String body,
-			@Argument List<Long> mediaIds, @Argument Long postId) {
+			@Argument List<Long> mediaIds, @Argument Long postId, @Argument Long storyId) {
 		var actor = access.requireWriteable(current.require().getUsername());
 		return messageViews.toDto(
-				messaging.sendToConversation(actor, conversationId, body, mediaIds, postId), actor);
+				messaging.sendToConversation(actor, conversationId, body, mediaIds, postId, storyId), actor);
 	}
 
 	@MutationMapping

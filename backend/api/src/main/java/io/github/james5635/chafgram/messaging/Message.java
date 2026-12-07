@@ -41,6 +41,9 @@ public class Message {
 	@Column(name = "post_id")
 	private Long postId;
 
+	@Column(name = "story_id")
+	private Long storyId;
+
 	@Column(name = "edited_at")
 	private Instant editedAt;
 

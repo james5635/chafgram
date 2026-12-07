@@ -16,6 +16,7 @@ import io.github.james5635.chafgram.notifications.service.NotificationService;
 import io.github.james5635.chafgram.notifications.NotificationType;
 import io.github.james5635.chafgram.social.service.BlockService;
 import io.github.james5635.chafgram.social.service.PostService;
+import io.github.james5635.chafgram.social.service.StoryService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -55,6 +56,7 @@ public class MessagingService {
 	private final UserRepository users;
 	private final BlockService blocks;
 	private final PostService posts;
+	private final StoryService storiesRef;
 	private final NotificationService notifications;
 	private final MediaValidation mediaValidation;
 	private final MediaAssetRepository mediaAssets;
@@ -84,7 +86,7 @@ public class MessagingService {
 
 	public MessagingService(ConversationRepository conversations, ConversationMemberRepository members,
 			MessageRepository messages, MessageMediaRepository messageMedia, UserRepository users,
-			BlockService blocks, PostService posts, NotificationService notifications, MediaValidation mediaValidation,
+			BlockService blocks, PostService posts, StoryService storiesRef, NotificationService notifications, MediaValidation mediaValidation,
 			MediaAssetRepository mediaAssets, MediaStorage mediaStorage, MediaService media,
 			PlatformTransactionManager transactionManager) {
 		this.tx = new TransactionTemplate(transactionManager);
@@ -95,6 +97,7 @@ public class MessagingService {
 		this.users = users;
 		this.blocks = blocks;
 		this.posts = posts;
+		this.storiesRef = storiesRef;
 		this.notifications = notifications;
 		this.mediaValidation = mediaValidation;
 		this.mediaAssets = mediaAssets;
@@ -151,6 +154,10 @@ public class MessagingService {
 	 * {@code @Transactional} method would release the lock before commit.</p>
 	 */
 	public Message send(User actor, Long targetUserId, String body, List<Long> mediaIds) {
+		return send(actor, targetUserId, body, mediaIds, null);
+	}
+
+	public Message send(User actor, Long targetUserId, String body, List<Long> mediaIds, Long storyId) {
 		requireWriteable(actor);
 		User target = users.findById(targetUserId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found"));
@@ -166,16 +173,22 @@ public class MessagingService {
 						.findDirectBetween(actor.getId(), target.getId(), PageRequest.of(0, 1))
 						.stream().findFirst()
 						.orElseGet(() -> createDirect(actor, target));
-				return persist(actor, conversation, body, mediaIds, null);
+				return persist(actor, conversation, body, mediaIds, null, storyId);
 			});
 		}
 	}
 
 	@Transactional
 	public Message sendToConversation(User actor, Long conversationId, String body, List<Long> mediaIds, Long postId) {
+		return sendToConversation(actor, conversationId, body, mediaIds, postId, null);
+	}
+
+	@Transactional
+	public Message sendToConversation(User actor, Long conversationId, String body, List<Long> mediaIds,
+			Long postId, Long storyId) {
 		Conversation conversation = findAccessible(actor, conversationId);
 		requireWriteable(actor);
-		return persist(actor, conversation, body, mediaIds, postId);
+		return persist(actor, conversation, body, mediaIds, postId, storyId);
 	}
 
 	@Transactional
@@ -313,13 +326,28 @@ public class MessagingService {
 		members.save(member);
 	}
 
-	private Message persist(User actor, Conversation conversation, String body, List<Long> mediaIds, Long postId) {
+	private Message persist(User actor, Conversation conversation, String body, List<Long> mediaIds,
+			Long postId, Long storyId) {
 		// Validate and attach media if provided
 		List<MediaAsset> media = List.of();
+		if (postId != null && storyId != null) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "A message cannot reference a post and a story");
+		}
 		if (postId != null) {
 			// Sharing requires that the sender can view the post; the DM card is
 			// resolved per viewer later, so recipients may still see it degrade.
 			posts.get(postId, actor);
+		}
+		else if (storyId != null) {
+			// Same rule for a story: share only what you can see. The card is
+			// metadata only, and the permalink re-checks the recipient.
+			storiesRef.requireVisible(actor, storyId);
+			if (mediaIds != null && !mediaIds.isEmpty()) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "A story reference cannot carry media");
+			}
+			if (body != null && body.length() > 5000) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "Message body is too long");
+			}
 		}
 		else if (mediaIds != null && !mediaIds.isEmpty()) {
 			if (mediaIds.size() > 10) {
@@ -352,6 +380,10 @@ public class MessagingService {
 		if (postId != null) {
 			message.setType(MessageType.POST);
 			message.setPostId(postId);
+		}
+		else if (storyId != null) {
+			message.setType(MessageType.STORY);
+			message.setStoryId(storyId);
 		}
 		else if (!media.isEmpty()) {
 			boolean hasVideo = media.stream().anyMatch(m -> m.getKind() == MediaKind.VIDEO);
