@@ -1,5 +1,6 @@
 package io.github.james5635.chafgram.social.controller;
 
+import io.github.james5635.chafgram.social.dto.StoryDto;
 import io.github.james5635.chafgram.social.dto.StoryGroupDto;
 import io.github.james5635.chafgram.social.dto.StoryViewerDto;
 import io.github.james5635.chafgram.social.service.StoryService;
@@ -26,6 +27,11 @@ public class StoryQueryResolver {
 	@QueryMapping
 	public List<StoryGroupDto> storyTray() {
 		return stories.tray(current.require());
+	}
+
+	@QueryMapping
+	public StoryDto story(@Argument Long id) {
+		return stories.view(current.require(), id);
 	}
 
 	@QueryMapping

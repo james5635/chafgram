@@ -189,6 +189,12 @@ public class StoryService {
 		storyReactions.deleteById(new StoryReactionId(storyId, actor.getId()));
 	}
 
+	/** The story permalink: same visibility rules as the tray, otherwise 404. */
+	@Transactional(readOnly = true)
+	public StoryDto view(User viewer, Long storyId) {
+		return toDto(requireVisible(viewer, storyId), viewer);
+	}
+
 	/** The author's viewer list (with reactions); anyone else gets the same 404. */
 	@Transactional(readOnly = true)
 	public List<StoryViewerDto> viewers(User actor, Long storyId) {

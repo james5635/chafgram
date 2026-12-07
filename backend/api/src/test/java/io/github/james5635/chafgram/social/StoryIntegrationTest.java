@@ -167,6 +167,28 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void aStoryOpensByIdOnlyWhileVisible() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+
+		assertThat(stories.view(admin, story.getId()).id()).isEqualTo(story.getId());
+		assertThatThrownBy(() -> stories.view(outsider, story.getId())).isInstanceOf(ApiException.class);
+
+		jdbc.update("UPDATE stories SET expires_at = ? WHERE id = ?",
+				Timestamp.from(Instant.now().minusSeconds(60)), story.getId());
+		assertThatThrownBy(() -> stories.view(admin, story.getId())).isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void aBlockedPairCannotOpenThePermalink() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+		blocks.block(member, admin.getId());
+
+		assertThatThrownBy(() -> stories.view(admin, story.getId())).isInstanceOf(ApiException.class);
+	}
+
+	@Test
 	void aSuspendedMemberCannotCreateAStory() {
 		User suspended = insertUser("dave", "Dave", Role.MEMBER);
 		suspended.setStatus(UserStatus.SUSPENDED);
