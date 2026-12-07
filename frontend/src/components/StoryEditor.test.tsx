@@ -30,6 +30,18 @@ describe('StoryEditor', () => {
     expect(screen.getByTestId('json')).toHaveTextContent('Hello')
   })
 
+  it('removes a selected sticker', () => {
+    renderEditor()
+    fireEvent.click(screen.getByRole('button', { name: 'Sticker' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Location' }))
+    fireEvent.change(screen.getByLabelText('Location name'), { target: { value: 'Berlin' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add sticker' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+
+    expect(JSON.parse(screen.getByTestId('json').textContent!).stickers).toHaveLength(0)
+  })
+
   it('draws and undoes a stroke', () => {
     renderEditor()
     fireEvent.click(screen.getByRole('button', { name: 'Draw' }))

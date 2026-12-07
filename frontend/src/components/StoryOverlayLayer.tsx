@@ -1,13 +1,7 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import type { StickerOverlay, StoryOverlay, TextSize } from '../lib/story-overlays'
-import { strokeViewBox, toSvgPoints } from '../lib/story-overlays'
-
-const SIZE_CLASSES: Record<TextSize, string> = {
-  sm: 'text-sm',
-  md: 'text-xl',
-  lg: 'text-3xl',
-}
+import type { StickerOverlay, StoryOverlay } from '../lib/story-overlays'
+import { REFERENCE_WIDTH, STICKER_PX, TEXT_PX, strokeViewBox, toSvgPoints } from '../lib/story-overlays'
 
 interface StoryOverlayLayerProps {
   overlay: StoryOverlay
@@ -17,6 +11,7 @@ interface StoryOverlayLayerProps {
   selectedId?: string | null
   onSelect?: (id: string) => void
   onMove?: (id: string, x: number, y: number) => void
+  onRemove?: (id: string) => void
   /** Editor draw mode: keep the overlay visible but out of the pointer path. */
   locked?: boolean
 }
@@ -29,52 +24,84 @@ export default function StoryOverlayLayer({
   selectedId,
   onSelect,
   onMove,
+  onRemove,
   locked = false,
 }: StoryOverlayLayerProps) {
   const drag = useRef<{ id: string; dx: number; dy: number } | null>(null)
+  const [container, setContainer] = useState<HTMLDivElement | null>(null)
+  const [width, setWidth] = useState(0)
   const editable = mode === 'editor' && !locked
+  // Sizes follow the 400px reference so editor, viewer and export agree.
+  const scale = (width || REFERENCE_WIDTH) / REFERENCE_WIDTH
 
-  function pointerPercent(event: React.PointerEvent, container: HTMLElement) {
-    const rect = container.getBoundingClientRect()
+  useEffect(() => {
+    if (!container) return
+    const measure = () => setWidth(container.getBoundingClientRect().width)
+    measure()
+    if (typeof ResizeObserver !== 'function') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [container])
+
+  function pointerPercent(event: React.PointerEvent, target: HTMLElement) {
+    const rect = target.getBoundingClientRect()
     return {
       x: rect.width === 0 ? 0 : ((event.clientX - rect.left) / rect.width) * 100,
       y: rect.height === 0 ? 0 : ((event.clientY - rect.top) / rect.height) * 100,
     }
   }
 
-  function startDrag(event: React.PointerEvent<HTMLElement>, id: string, x: number, y: number) {
+  function startDrag(event: React.PointerEvent<HTMLElement>, id: string) {
     if (!editable) return
-    const container = event.currentTarget.parentElement ?? event.currentTarget
-    const point = pointerPercent(event, container)
-    drag.current = { id, dx: x - point.x, dy: y - point.y }
-    event.currentTarget.setPointerCapture?.(event.pointerId)
+    const position = positionOf(overlay, id)
+    const parent = event.currentTarget.parentElement ?? event.currentTarget
+    const point = pointerPercent(event, parent)
+    drag.current = { id, dx: position.x - point.x, dy: position.y - point.y }
+    if (event.pointerId !== undefined) event.currentTarget.setPointerCapture?.(event.pointerId)
     onSelect?.(id)
   }
 
   function moveDrag(event: React.PointerEvent<HTMLElement>) {
     const current = drag.current
     if (!current || !onMove) return
-    const container = event.currentTarget.parentElement ?? event.currentTarget
-    const point = pointerPercent(event, container)
+    const parent = event.currentTarget.parentElement ?? event.currentTarget
+    const point = pointerPercent(event, parent)
     onMove(current.id, clamp(point.x + current.dx), clamp(point.y + current.dy))
   }
 
   function elementProps(id: string) {
-    return editable
-      ? {
-          tabIndex: 0,
-          onPointerDown: (event: React.PointerEvent<HTMLElement>) => startDrag(event, id, positionOf(overlay, id).x, positionOf(overlay, id).y),
-          onPointerMove: moveDrag,
-          onPointerUp: () => { drag.current = null },
-          onKeyDown: (event: React.KeyboardEvent) => {
-            if (event.key === 'Enter' || event.key === ' ') onSelect?.(id)
-          },
+    if (!editable) return {}
+    return {
+      role: 'button',
+      tabIndex: 0,
+      onPointerDown: (event: React.PointerEvent<HTMLElement>) => startDrag(event, id),
+      onPointerMove: moveDrag,
+      onPointerUp: () => { drag.current = null },
+      onKeyDown: (event: React.KeyboardEvent) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          onSelect?.(id)
+          return
         }
-      : {}
+        if ((event.key === 'Delete' || event.key === 'Backspace') && onRemove) {
+          event.preventDefault()
+          onRemove(id)
+          return
+        }
+        if (event.key.startsWith('Arrow') && onMove) {
+          event.preventDefault()
+          const step = event.shiftKey ? 10 : 1
+          const position = positionOf(overlay, id)
+          const x = position.x + (event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0)
+          const y = position.y + (event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0)
+          onMove(id, clamp(x), clamp(y))
+        }
+      },
+    }
   }
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-[15]" data-testid="story-overlay">
+    <div ref={setContainer} className="pointer-events-none absolute inset-0 z-[15]" data-testid="story-overlay">
       <svg
         className="absolute inset-0 h-full w-full"
         viewBox={strokeViewBox(aspect)}
@@ -99,7 +126,7 @@ export default function StoryOverlayLayer({
           key={text.id}
           {...elementProps(text.id)}
           aria-label={editable ? text.text : undefined}
-          className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-pre-wrap font-bold ${SIZE_CLASSES[text.size]} ${
+          className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-pre-wrap break-words font-bold ${
             editable
               ? `pointer-events-auto cursor-grab rounded outline-none focus-visible:ring-2 focus-visible:ring-white ${
                   selectedId === text.id ? 'ring-2 ring-white/70' : ''
@@ -110,6 +137,7 @@ export default function StoryOverlayLayer({
             left: `${text.x}%`,
             top: `${text.y}%`,
             color: text.color,
+            fontSize: `${TEXT_PX[text.size] * scale}px`,
             textShadow: '0 1px 3px rgba(0, 0, 0, 0.55)',
           }}
         >
@@ -121,16 +149,16 @@ export default function StoryOverlayLayer({
         <div
           key={sticker.id}
           {...elementProps(sticker.id)}
-          className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/55 px-2 py-1 text-xs font-semibold text-white backdrop-blur-sm ${
+          className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/55 px-2 py-1 font-semibold text-white backdrop-blur-sm ${
             editable
               ? `pointer-events-auto cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-white ${
                   selectedId === sticker.id ? 'ring-2 ring-white/70' : ''
                 }`
               : ''
           }`}
-          style={{ left: `${sticker.x}%`, top: `${sticker.y}%` }}
+          style={{ left: `${sticker.x}%`, top: `${sticker.y}%`, fontSize: `${STICKER_PX * scale}px` }}
         >
-          <StickerContent sticker={sticker} links={!locked} />
+          <StickerContent sticker={sticker} links={mode === 'viewer'} />
         </div>
       ))}
     </div>

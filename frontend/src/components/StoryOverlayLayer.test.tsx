@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { emptyOverlay } from '../lib/story-overlays'
 import StoryOverlayLayer from './StoryOverlayLayer'
 
@@ -42,6 +42,87 @@ describe('StoryOverlayLayer', () => {
     expect(screen.getByRole('link', { name: '@maya' })).toHaveAttribute('href', '/profile/maya')
     expect(screen.getByRole('link', { name: '#launch' })).toHaveAttribute('href', '/search?q=%23launch')
     expect(document.querySelector('polyline')).not.toBeNull()
+  })
+
+  it('does not activate sticker links in the editor', () => {
+    render(
+      <StoryOverlayLayer
+        mode="editor"
+        aspect={1}
+        overlay={{
+          ...emptyOverlay(),
+          stickers: [{ id: 's1', x: 10, y: 10, kind: 'mention', memberId: '5', username: 'maya' }],
+        }}
+      />,
+    )
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.getByText('@maya')).toBeInTheDocument()
+  })
+
+  it('moves and removes an element from the keyboard', () => {
+    const onMove = vi.fn()
+    const onRemove = vi.fn()
+    render(
+      <StoryOverlayLayer
+        mode="editor"
+        aspect={1}
+        onMove={onMove}
+        onRemove={onRemove}
+        overlay={{
+          ...emptyOverlay(),
+          texts: [{ id: 't', x: 50, y: 50, text: 'Hi', color: '#ffffff', size: 'md' }],
+        }}
+      />,
+    )
+    const element = screen.getByText('Hi')
+
+    fireEvent.keyDown(element, { key: 'ArrowRight' })
+    expect(onMove).toHaveBeenCalledWith('t', 51, 50)
+    fireEvent.keyDown(element, { key: 'ArrowRight', shiftKey: true })
+    expect(onMove).toHaveBeenCalledWith('t', 60, 50)
+    fireEvent.keyDown(element, { key: 'Delete' })
+    expect(onRemove).toHaveBeenCalledWith('t')
+  })
+
+  it('drags an element in the editor', () => {
+    const onMove = vi.fn()
+    render(
+      <StoryOverlayLayer
+        mode="editor"
+        aspect={1}
+        onMove={onMove}
+        overlay={{
+          ...emptyOverlay(),
+          texts: [{ id: 't', x: 50, y: 50, text: 'Hi', color: '#ffffff', size: 'md' }],
+        }}
+      />,
+    )
+    const element = screen.getByText('Hi')
+    vi.spyOn(element.parentElement!, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100, x: 0, y: 0, toJSON: () => ({}),
+    } as DOMRect)
+
+    fireEvent.pointerDown(element, { clientX: 50, clientY: 50, pointerId: 1 })
+    fireEvent.pointerMove(element, { clientX: 70, clientY: 80 })
+
+    expect(onMove).toHaveBeenCalledWith('t', 70, 80)
+  })
+
+  it('scales type with the media width', () => {
+    // jsdom has no layout, so the layer uses the 400px reference width.
+    render(
+      <StoryOverlayLayer
+        mode="viewer"
+        aspect={1}
+        overlay={{
+          ...emptyOverlay(),
+          texts: [{ id: 't', x: 50, y: 50, text: 'Hi', color: '#ffffff', size: 'md' }],
+        }}
+      />,
+    )
+
+    expect(screen.getByText('Hi')).toHaveStyle({ fontSize: '24px' })
   })
 
   it('renders text as text, never markup', () => {

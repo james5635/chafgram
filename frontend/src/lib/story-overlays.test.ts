@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyOverlay, parseOverlay, strokeViewBox, toSvgPoints } from './story-overlays'
+import { OVERLAY_LIMITS, canShareOverlay, emptyOverlay, parseOverlay, strokeViewBox, toSvgPoints } from './story-overlays'
 
 describe('story overlays', () => {
   it('parses a valid document and degrades bad input', () => {
@@ -22,6 +22,50 @@ describe('story overlays', () => {
     }))
     expect(parsed.texts).toHaveLength(1)
     expect(parsed.stickers[0]).toMatchObject({ kind: 'mention', username: 'maya' })
+  })
+
+  it('only allows shareable documents', () => {
+    expect(canShareOverlay(emptyOverlay())).toBe(true)
+
+    const atCap = {
+      ...emptyOverlay(),
+      texts: Array.from({ length: OVERLAY_LIMITS.maxTexts }, (_, i) => ({
+        id: `t${i}`, x: 1, y: 1, text: 'a', color: '#ffffff', size: 'md' as const,
+      })),
+    }
+    expect(canShareOverlay(atCap)).toBe(true)
+
+    const overPoints = {
+      ...emptyOverlay(),
+      strokes: [{
+        color: '#ffffff', width: 2,
+        points: Array.from({ length: OVERLAY_LIMITS.maxPoints + 1 }, () => [1, 1] as [number, number]),
+      }],
+    }
+    expect(canShareOverlay(overPoints)).toBe(false)
+
+    const overBytes = {
+      ...emptyOverlay(),
+      texts: atCap.texts.map((text) => ({ ...text, text: 'x'.repeat(200) })),
+      strokes: [{
+        color: '#ffffff', width: 2,
+        points: Array.from({ length: OVERLAY_LIMITS.maxPoints }, () => [99.123456, 99.654321] as [number, number]),
+      }],
+    }
+    expect(canShareOverlay(overBytes)).toBe(false)
+  })
+
+  it('caps stroke points when parsing an oversized document', () => {
+    const parsed = parseOverlay(JSON.stringify({
+      version: 1,
+      texts: [],
+      stickers: [],
+      strokes: [{
+        color: '#ffffff', width: 2,
+        points: Array.from({ length: OVERLAY_LIMITS.maxPoints + 10 }, () => [1, 1]),
+      }],
+    }))
+    expect(parsed.strokes[0].points.length).toBeLessThanOrEqual(OVERLAY_LIMITS.maxPoints)
   })
 
   it('keeps stroke geometry isotropic', () => {

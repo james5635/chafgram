@@ -28,11 +28,22 @@ describe('useStoryEditor', () => {
     expect(result.current.overlay.strokes).toHaveLength(0)
   })
 
-  it('stops at the text cap', () => {
+  it('stops at the text cap without disabling Share', () => {
     const { result } = renderHook(() => useStoryEditor())
     for (let i = 0; i < OVERLAY_LIMITS.maxTexts + 5; i++) act(() => result.current.addText())
     expect(result.current.overlay.texts).toHaveLength(OVERLAY_LIMITS.maxTexts)
-    expect(result.current.limitReached).toBe(true)
+    // Exactly at the cap is still a valid document.
+    expect(result.current.limitReached).toBe(false)
+  })
+
+  it('never exceeds the point budget', () => {
+    const { result } = renderHook(() => useStoryEditor())
+    const huge = Array.from({ length: OVERLAY_LIMITS.maxPoints + 100 }, () => [1, 1] as [number, number])
+
+    act(() => result.current.addStroke(huge))
+
+    expect(result.current.overlay.strokes[0].points).toHaveLength(OVERLAY_LIMITS.maxPoints)
+    expect(result.current.limitReached).toBe(false)
   })
 
   it('resets after a successful share', () => {

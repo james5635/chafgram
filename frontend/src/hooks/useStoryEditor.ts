@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { StickerOverlay, StoryOverlay, TextOverlay } from '../lib/story-overlays'
-import { OVERLAY_LIMITS, emptyOverlay } from '../lib/story-overlays'
+import { OVERLAY_LIMITS, canShareOverlay, emptyOverlay } from '../lib/story-overlays'
 
 export interface StoryEditor {
   overlay: StoryOverlay
@@ -35,9 +35,7 @@ export function useStoryEditor(): StoryEditor {
   const [overlay, setOverlay] = useState<StoryOverlay>(emptyOverlay)
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
-  const limitReached = overlay.texts.length >= OVERLAY_LIMITS.maxTexts
-    || overlay.stickers.length >= OVERLAY_LIMITS.maxStickers
-    || overlay.strokes.length >= OVERLAY_LIMITS.maxStrokes
+  const limitReached = !canShareOverlay(overlay)
 
   function addText() {
     if (overlay.texts.length >= OVERLAY_LIMITS.maxTexts) return
@@ -87,10 +85,15 @@ export function useStoryEditor(): StoryEditor {
   }
 
   function addStroke(points: [number, number][], color = '#ffffff', width = 2) {
+    if (overlay.strokes.length >= OVERLAY_LIMITS.maxStrokes) return
+    const used = overlay.strokes.reduce((sum, stroke) => sum + stroke.points.length, 0)
+    const room = OVERLAY_LIMITS.maxPoints - used
+    if (room < 2) return
     const clean = points
       .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y))
+      .slice(0, room)
       .map(([x, y]) => [clamp(x), clamp(y)] as [number, number])
-    if (clean.length < 2 || overlay.strokes.length >= OVERLAY_LIMITS.maxStrokes) return
+    if (clean.length < 2) return
     setOverlay((current) => ({
       ...current,
       strokes: [...current.strokes, { color, width, points: clean }],

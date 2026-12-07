@@ -37,6 +37,10 @@ export const OVERLAY_LIMITS = {
   maxBytes: 64 * 1024,
 } as const
 
+export const REFERENCE_WIDTH = 400
+export const TEXT_PX: Record<TextSize, number> = { sm: 16, md: 24, lg: 34 }
+export const STICKER_PX = 14
+
 const SIZES: TextSize[] = ['sm', 'md', 'lg']
 const COLOR = /^#[0-9a-fA-F]{6}$/
 
@@ -46,6 +50,23 @@ export function emptyOverlay(): StoryOverlay {
 
 export function serializeOverlay(overlay: StoryOverlay): string {
   return JSON.stringify(overlay)
+}
+
+export function totalPoints(overlay: StoryOverlay): number {
+  return overlay.strokes.reduce((sum, stroke) => sum + stroke.points.length, 0)
+}
+
+/** The one rule for enabling Share; mirrors StoryOverlayCodec's limits. */
+export function canShareOverlay(overlay: StoryOverlay): boolean {
+  if (overlay.texts.length > OVERLAY_LIMITS.maxTexts
+    || overlay.stickers.length > OVERLAY_LIMITS.maxStickers
+    || overlay.strokes.length > OVERLAY_LIMITS.maxStrokes
+    || totalPoints(overlay) > OVERLAY_LIMITS.maxPoints) return false
+  return byteLength(serializeOverlay(overlay)) <= OVERLAY_LIMITS.maxBytes
+}
+
+function byteLength(value: string): number {
+  return typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(value).length : value.length
 }
 
 /** Defensive read: a legacy or malformed document degrades to no overlay. */
@@ -65,11 +86,21 @@ export function parseOverlay(json: string | null | undefined): StoryOverlay {
   const stickers = Array.isArray(document.stickers) ? document.stickers.map(parseSticker).filter(isPresent) : []
   const strokes = Array.isArray(document.strokes) ? document.strokes.map(parseStroke).filter(isPresent) : []
 
+  const cappedStrokes: StrokeOverlay[] = []
+  let points = 0
+  for (const stroke of strokes) {
+    if (cappedStrokes.length >= OVERLAY_LIMITS.maxStrokes || points >= OVERLAY_LIMITS.maxPoints) break
+    const trimmed = stroke.points.slice(0, OVERLAY_LIMITS.maxPoints - points)
+    if (trimmed.length < 2) continue
+    cappedStrokes.push({ ...stroke, points: trimmed })
+    points += trimmed.length
+  }
+
   return {
     version: 1,
     texts: texts.slice(0, OVERLAY_LIMITS.maxTexts),
     stickers: stickers.slice(0, OVERLAY_LIMITS.maxStickers),
-    strokes: strokes.slice(0, OVERLAY_LIMITS.maxStrokes),
+    strokes: cappedStrokes,
   }
 }
 

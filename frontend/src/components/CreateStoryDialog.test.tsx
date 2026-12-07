@@ -124,6 +124,18 @@ describe('CreateStoryDialog', () => {
     expect(waitForMediaReady).toHaveBeenCalledWith(expect.any(Function), '41')
   })
 
+  it('clears the overlay when the media changes', () => {
+    renderDialog()
+    choose('a.png')
+    fireEvent.click(screen.getByRole('button', { name: 'Text' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add text' }))
+    expect(screen.getByLabelText('Story text')).toBeInTheDocument()
+
+    choose('b.png')
+
+    expect(screen.queryByLabelText('Story text')).not.toBeInTheDocument()
+  })
+
   it('shows real upload progress while a file transfers', async () => {
     uploadMedia.mockImplementationOnce((_file, { onProgress }) => {
       onProgress({ loaded: 5, total: 10, percentage: 50 })

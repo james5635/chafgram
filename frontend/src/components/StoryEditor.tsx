@@ -33,6 +33,7 @@ export default function StoryEditor({
   const drawing = useRef(false)
 
   const selectedText = editor.overlay.texts.find((text) => text.id === editor.selectedId)
+  const selectedSticker = editor.overlay.stickers.find((sticker) => sticker.id === editor.selectedId)
 
   function point(event: React.PointerEvent<HTMLDivElement>): Point {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -106,6 +107,7 @@ export default function StoryEditor({
           selectedId={editor.selectedId}
           onSelect={editor.select}
           onMove={editor.moveElement}
+          onRemove={editor.removeElement}
         />
 
         {liveStroke && (
@@ -192,7 +194,21 @@ export default function StoryEditor({
         </div>
       )}
 
-      {mode === 'sticker' && <StoryStickerMenu editor={editor} />}
+      {mode === 'sticker' && (
+        <>
+          <StoryStickerMenu editor={editor} />
+          {selectedSticker && (
+            <div className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-sm text-[var(--sea-ink)]">
+                {selectedSticker.kind === 'mention' ? `@${selectedSticker.username}` : selectedSticker.label}
+              </span>
+              <Button type="button" variant="destructive" onClick={() => editor.removeElement(selectedSticker.id)}>
+                {t('stories.editor.delete')}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
 
       {mode === 'draw' && (
         <div className="flex flex-wrap items-center gap-2">

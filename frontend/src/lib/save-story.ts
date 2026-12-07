@@ -1,4 +1,5 @@
 import type { StoryOverlay } from './story-overlays'
+import { REFERENCE_WIDTH, STICKER_PX, TEXT_PX } from './story-overlays'
 
 export interface SaveStoryInput {
   fileUrl: string
@@ -9,8 +10,8 @@ export interface SaveStoryInput {
 
 /** The canvas subset the overlay drawing needs; the real 2D context matches. */
 interface OverlayContext {
-  fillStyle: string
-  strokeStyle: string
+  fillStyle: string | CanvasGradient | CanvasPattern
+  strokeStyle: string | CanvasGradient | CanvasPattern
   lineWidth: number
   font: string
   textAlign: CanvasTextAlign
@@ -20,10 +21,11 @@ interface OverlayContext {
   lineTo(x: number, y: number): void
   stroke(): void
   fillText(text: string, x: number, y: number): void
+  measureText(text: string): { width: number }
+  roundRect?(x: number, y: number, width: number, height: number, radius: number): void
+  fill?(): void
+  fillRect?(x: number, y: number, width: number, height: number): void
 }
-
-const TEXT_PX = { sm: 16, md: 24, lg: 34 }
-const STICKER_PX = 14
 
 /** Draw the overlay onto a canvas of the media's natural size. */
 export function drawOverlay(
@@ -32,6 +34,7 @@ export function drawOverlay(
   width: number,
   height: number,
 ): void {
+  const scale = width / REFERENCE_WIDTH
   for (const stroke of overlay.strokes) {
     ctx.strokeStyle = stroke.color
     ctx.lineWidth = (stroke.width / 100) * width
@@ -50,15 +53,31 @@ export function drawOverlay(
 
   for (const text of overlay.texts) {
     ctx.fillStyle = text.color
-    ctx.font = `bold ${TEXT_PX[text.size]}px sans-serif`
+    ctx.font = `bold ${TEXT_PX[text.size] * scale}px sans-serif`
     ctx.fillText(text.text, (text.x / 100) * width, (text.y / 100) * height)
   }
 
   for (const sticker of overlay.stickers) {
     const label = sticker.kind === 'mention' ? `@${sticker.username}` : sticker.label
+    const x = (sticker.x / 100) * width
+    const y = (sticker.y / 100) * height
+    ctx.font = `600 ${STICKER_PX * scale}px sans-serif`
+    const textWidth = ctx.measureText(label).width
+    const padding = 6 * scale
+    const pillHeight = (STICKER_PX + 8) * scale
     ctx.fillStyle = 'rgba(0, 0, 0, 0.55)'
-    ctx.font = `600 ${STICKER_PX}px sans-serif`
-    ctx.fillText(label, (sticker.x / 100) * width, (sticker.y / 100) * height)
+    if (ctx.roundRect && ctx.fill) {
+      ctx.beginPath()
+      ctx.roundRect(x - textWidth / 2 - padding, y - pillHeight / 2,
+          textWidth + padding * 2, pillHeight, pillHeight / 2)
+      ctx.fill()
+    }
+    else if (ctx.fillRect) {
+      ctx.fillRect(x - textWidth / 2 - padding, y - pillHeight / 2,
+          textWidth + padding * 2, pillHeight)
+    }
+    ctx.fillStyle = '#ffffff'
+    ctx.fillText(label, x, y)
   }
 }
 
@@ -80,7 +99,7 @@ export async function saveStoryToDevice(input: SaveStoryInput): Promise<void> {
   drawOverlay(ctx, input.overlay, canvas.width, canvas.height)
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw new Error('Could not export the story')
-  download(blob, downloadedFileName(input.fileName))
+  download(blob, downloadedFileName(input.fileName.replace(/\.[^.]+$/, '') + '.png'))
 }
 
 export function downloadedFileName(fileName: string, now = new Date()): string {
@@ -104,6 +123,9 @@ function download(blob: Blob, fileName: string): void {
   const anchor = document.createElement('a')
   anchor.href = url
   anchor.download = fileName
+  document.body.appendChild(anchor)
   anchor.click()
-  URL.revokeObjectURL(url)
+  anchor.remove()
+  // Revoking synchronously can cancel the download in some browsers.
+  setTimeout(() => URL.revokeObjectURL(url), 0)
 }

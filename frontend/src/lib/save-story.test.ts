@@ -24,6 +24,10 @@ function recordingContext() {
     stroke: vi.fn(),
     fillText: vi.fn(),
     drawImage: vi.fn(),
+    measureText: vi.fn(() => ({ width: 40 })),
+    roundRect: vi.fn(),
+    fill: vi.fn(),
+    fillRect: vi.fn(),
   }
 }
 
@@ -41,6 +45,17 @@ describe('save story to device', () => {
     expect(ctx.fillText).toHaveBeenCalledWith('Hello', 200, 240) // 50%, 30%
     expect(ctx.lineTo).toHaveBeenCalled()
     expect(ctx.fillText).toHaveBeenCalledWith('@maya', 100, 600) // 25%, 75%
+    // The sticker gets a readable pill, not just floating text.
+    expect(ctx.roundRect).toHaveBeenCalled()
+    expect(ctx.fill).toHaveBeenCalled()
+  })
+
+  it('scales type from the 400px reference', () => {
+    const ctx = recordingContext()
+
+    drawOverlay(ctx as never, overlayFixture, 800, 1600)
+
+    expect(ctx.fillText).toHaveBeenCalledWith('Hello', 400, 480)
   })
 
   it('downloads the source file for video', async () => {
@@ -87,15 +102,19 @@ describe('save story to device', () => {
     URL.createObjectURL = vi.fn(() => 'blob:download')
     URL.revokeObjectURL = vi.fn()
 
+    let downloadName = ''
+    click.mockImplementation(function (this: HTMLAnchorElement) { downloadName = this.download })
+
     await saveStoryToDevice({
       fileUrl: 'blob:image',
-      fileName: 'photo.png',
-      mimeType: 'image/png',
+      fileName: 'photo.jpg',
+      mimeType: 'image/jpeg',
       overlay: overlayFixture,
     })
 
     expect(ctx.fillText).toHaveBeenCalled()
     expect(click).toHaveBeenCalled()
+    expect(downloadName).toMatch(/^story-.*\.png$/)
   })
 
   it('names the download with a timestamp', () => {

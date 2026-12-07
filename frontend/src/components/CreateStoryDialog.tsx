@@ -59,6 +59,7 @@ export default function CreateStoryDialog({
     if (!file) return
     // One story carries one media item: a new pick replaces the old one.
     if (picked) release(picked.url)
+    editor.reset()
     const url = URL.createObjectURL(file)
     objectUrls.current.add(url)
     setPicked({ file, url })
@@ -66,6 +67,7 @@ export default function CreateStoryDialog({
 
   function removePicked() {
     if (picked) release(picked.url)
+    editor.reset()
     setPicked(null)
   }
 

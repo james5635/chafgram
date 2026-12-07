@@ -115,6 +115,7 @@ public class StoryOverlayCodec {
 		}
 		if ("mention".equals(sticker.kind())) {
 			if (sticker.memberId() == null || sticker.memberId().isBlank()
+					|| sticker.memberId().length() > 20
 					|| sticker.username() == null || sticker.username().isBlank()
 					|| sticker.label() != null) {
 				throw invalid();
@@ -129,6 +130,7 @@ public class StoryOverlayCodec {
 
 	private int validateStroke(StrokeElement stroke) {
 		if (stroke.color() == null || !COLOR.matcher(stroke.color()).matches()
+				|| stroke.width() == null || !Double.isFinite(stroke.width())
 				|| stroke.width() < 0.5 || stroke.width() > 5
 				|| stroke.points() == null || stroke.points().size() < 2) {
 			throw invalid();
@@ -148,8 +150,9 @@ public class StoryOverlayCodec {
 		}
 	}
 
-	private void requirePosition(double x, double y) {
-		if (!Double.isFinite(x) || !Double.isFinite(y) || x < 0 || x > 100 || y < 0 || y > 100) {
+	private void requirePosition(Double x, Double y) {
+		if (x == null || y == null || !Double.isFinite(x) || !Double.isFinite(y)
+				|| x < 0 || x > 100 || y < 0 || y > 100) {
 			throw invalid();
 		}
 	}
@@ -164,15 +167,15 @@ public class StoryOverlayCodec {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = false)
-	public record TextElement(String id, double x, double y, String text, String color, String size) {
+	public record TextElement(String id, Double x, Double y, String text, String color, String size) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = false)
-	public record StickerElement(String id, double x, double y, String kind,
+	public record StickerElement(String id, Double x, Double y, String kind,
 			String memberId, String username, String label) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = false)
-	public record StrokeElement(String color, double width, List<List<Double>> points) {
+	public record StrokeElement(String color, Double width, List<List<Double>> points) {
 	}
 }
