@@ -33,6 +33,7 @@ type Query {
   myNotifications(first: Int = 30): [Notification!]!
   unreadNotifications: Int!
   blockedMembers: [Member!]!
+  closeFriends: [Member!]!
 
   # workspace (see WorkspaceDto.graphqls)
   workspace: Workspace!
@@ -65,6 +66,8 @@ type Mutation {
   follow(id: ID!): Boolean!
   unfollow(id: ID!): Boolean!
   blockMember(id: ID!): Boolean!
+  addCloseFriend(userId: ID!): Boolean!
+  removeCloseFriend(userId: ID!): Boolean!
   unblockMember(id: ID!): Boolean!
   reactToPost(id: ID!, type: ReactionType!): ReactionSummary!
   unreactToPost(id: ID!): Boolean!
