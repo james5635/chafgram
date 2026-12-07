@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MockedProvider } from '@apollo/client/testing/react'
-import { CreateStoryDocument, SearchMembersDocument } from '../generated/graphql'
+import { CloseFriendsDocument, CreateStoryDocument, SearchMembersDocument } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
 import { emptyOverlay, serializeOverlay } from '../lib/story-overlays'
 import CreateStoryDialog from './CreateStoryDialog'
@@ -170,6 +170,35 @@ describe('CreateStoryDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     fireEvent.click(screen.getByRole('button', { name: 'Share to story' }))
 
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+  })
+
+  it('disables sharing when the close friends list is empty', async () => {
+    renderDialog([{ request: { query: CloseFriendsDocument }, result: { data: { closeFriends: [] } } }])
+    choose('a.png')
+    fireEvent.click(screen.getByRole('button', { name: 'Close friends' }))
+
+    expect(await screen.findByText('Add someone to Close Friends first.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Share to story' })).toBeDisabled()
+  })
+
+  it('allows close friends sharing when the list has members', async () => {
+    uploadMedia.mockResolvedValueOnce({ id: 71 })
+    const { onOpenChange } = renderDialog([
+      { request: { query: CloseFriendsDocument }, result: { data: { closeFriends: [MAYA] } } },
+      {
+        request: {
+          query: CreateStoryDocument,
+          variables: { mediaId: '71', audience: 'CLOSE_FRIENDS', overlays: EMPTY_OVERLAYS },
+        },
+        result: { data: { createStory: { __typename: 'Story', id: 's1' } } },
+      },
+    ])
+    choose('a.png')
+    fireEvent.click(screen.getByRole('button', { name: 'Close friends' }))
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Share to story' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Share to story' }))
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
   })
 

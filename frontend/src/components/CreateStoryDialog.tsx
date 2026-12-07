@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { useApolloClient, useMutation } from '@apollo/client/react'
+import { useApolloClient, useMutation, useQuery } from '@apollo/client/react'
 import { Camera, ImagePlus, X } from 'lucide-react'
 import { useI18n } from '../i18n'
-import { CreateStoryDocument, MediaAssetStatusDocument, StoryTrayDocument } from '../generated/graphql'
+import { CloseFriendsDocument, CreateStoryDocument, MediaAssetStatusDocument, StoryTrayDocument } from '../generated/graphql'
 import type { StoryAudience } from '../generated/types'
 import { uploadMedia } from '../lib/media-upload-client'
 import { waitForMediaReady } from '../lib/media-readiness'
@@ -13,6 +13,8 @@ import { BusyOverlay } from './BusyOverlay'
 import UploadProgress from './UploadProgress'
 import StoryEditor from './StoryEditor'
 import StoryAudiencePickerSheet from './StoryAudiencePickerSheet'
+import CloseFriendsManager from './CloseFriendsManager'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './ui/sheet'
 import type { AudienceMember } from './StoryAudiencePickerSheet'
 import { Alert, AlertDescription } from './ui/alert'
 import { Button } from './ui/button'
@@ -42,11 +44,16 @@ export default function CreateStoryDialog({
   const [audience, setAudience] = useState<StoryAudience>('FOLLOWERS')
   const [audienceMembers, setAudienceMembers] = useState<AudienceMember[]>([])
   const [audiencePickerOpen, setAudiencePickerOpen] = useState(false)
+  const [closeFriendsOpen, setCloseFriendsOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<{ label: string; percentage: number | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [createStory] = useMutation(CreateStoryDocument)
   const editor = useStoryEditor()
+  const { data: closeFriendsData, refetch: refetchCloseFriends } = useQuery(CloseFriendsDocument, {
+    skip: audience !== 'CLOSE_FRIENDS',
+  })
+  const closeFriendsCount = closeFriendsData?.closeFriends.length ?? 0
 
   useEffect(() => () => {
     objectUrls.current.forEach((url) => URL.revokeObjectURL(url))
@@ -236,13 +243,16 @@ export default function CreateStoryDialog({
                   value={[audience]}
                   onValueChange={(value) => {
                     const next = Array.isArray(value) ? value[0] : value
-                    if (next === 'FOLLOWERS' || next === 'ONLY_ME' || next === 'CUSTOM') setAudience(next)
+                    if (next === 'FOLLOWERS' || next === 'ONLY_ME' || next === 'CUSTOM' || next === 'CLOSE_FRIENDS') setAudience(next)
                   }}
                   aria-label={t('stories.audience')}
                   className="flex gap-2"
                 >
                   <ToggleGroupItem value="FOLLOWERS" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">
                     {t('stories.audience.followers')}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="CLOSE_FRIENDS" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">
+                    {t('stories.audience.closeFriends')}
                   </ToggleGroupItem>
                   <ToggleGroupItem value="CUSTOM" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">
                     {t('stories.audience.custom')}
@@ -251,6 +261,14 @@ export default function CreateStoryDialog({
                     {t('stories.audience.onlyMe')}
                   </ToggleGroupItem>
                 </ToggleGroup>
+                {audience === 'CLOSE_FRIENDS' && closeFriendsCount === 0 && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <p className="m-0 text-xs text-[var(--sea-ink-soft)]">{t('stories.audienceEmptyCloseFriends')}</p>
+                    <Button type="button" variant="outline" onClick={() => setCloseFriendsOpen(true)}>
+                      {t('stories.manageCloseFriends')}
+                    </Button>
+                  </div>
+                )}
                 {audience === 'CUSTOM' && (
                   <div className="mt-2 flex items-center gap-2">
                     <Button type="button" variant="outline" onClick={() => setAudiencePickerOpen(true)}>
@@ -277,12 +295,29 @@ export default function CreateStoryDialog({
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
                 {t('profile.cancel')}
               </Button>
-              <Button type="submit" disabled={!picked || busy || editor.limitReached || (audience === 'CUSTOM' && audienceMembers.length === 0)}>
+              <Button type="submit" disabled={!picked || busy || editor.limitReached
+                || (audience === 'CUSTOM' && audienceMembers.length === 0)
+                || (audience === 'CLOSE_FRIENDS' && closeFriendsCount === 0)}>
                 {busy ? t('stories.sharing') : t('stories.shareToStory')}
               </Button>
             </div>
           </form>
         </div>
+
+        <Sheet open={closeFriendsOpen} onOpenChange={(open) => {
+          setCloseFriendsOpen(open)
+          if (!open) void refetchCloseFriends()
+        }}>
+          <SheetContent side="bottom" className="mx-auto flex max-h-[80vh] w-full max-w-md flex-col rounded-t-xl">
+            <SheetHeader>
+              <SheetTitle>{t('closeFriends.title')}</SheetTitle>
+              <SheetDescription className="sr-only">{t('closeFriends.title')}</SheetDescription>
+            </SheetHeader>
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              <CloseFriendsManager />
+            </div>
+          </SheetContent>
+        </Sheet>
 
         <StoryAudiencePickerSheet
           open={audiencePickerOpen}
