@@ -14,6 +14,7 @@ const story = {
   createdAt: '2026-12-07T10:00:00Z',
   expiresAt: '2026-12-08T10:00:00Z',
   viewed: false,
+  myReaction: null,
   author: {
     __typename: 'Member' as const,
     id: '1',

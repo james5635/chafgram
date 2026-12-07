@@ -32,6 +32,7 @@ const story = (id: string, author: ReturnType<typeof member>, viewed: boolean) =
   createdAt: '2026-12-07T10:00:00Z',
   expiresAt: '2026-12-08T10:00:00Z',
   viewed,
+  myReaction: null,
   author,
 })
 

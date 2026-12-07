@@ -42,7 +42,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   }
 })
 
-import { Notifications } from './notifications'
+import { actionText, Notifications } from './notifications'
 import { I18nProvider } from '../i18n'
 
 const MEMBER = {
@@ -108,6 +108,17 @@ beforeEach(() => {
   })
 
 beforeEach(() => localStorage.clear())
+
+describe('actionText', () => {
+  it('distinguishes a story reaction from a post like', () => {
+    const t = (key: string) => key
+    const base = { id: 'n1', readAt: null, createdAt: 'now', actor: MEMBER }
+    expect(actionText({ ...base, type: 'LIKE', entityType: 'Story', entityId: 's1' } as never, t as never))
+      .toBe('notifications.reactedStory')
+    expect(actionText({ ...base, type: 'LIKE', entityType: 'Post', entityId: 'p1' } as never, t as never))
+      .toBe('notifications.actions.liked')
+  })
+})
 
 describe('Notifications screen', () => {
   it('renders heading, type tabs, and notification items', async () => {

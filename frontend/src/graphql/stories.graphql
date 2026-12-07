@@ -17,6 +17,7 @@ query StoryTray {
       createdAt
       expiresAt
       viewed
+      myReaction
       author {
         id
         username
@@ -43,4 +44,12 @@ query MediaAssetStatus($id: ID!) {
     id
     status
   }
+}
+
+mutation ReactToStory($id: ID!, $type: ReactionType!) {
+  reactToStory(id: $id, type: $type) { id }
+}
+
+mutation RemoveStoryReaction($id: ID!) {
+  removeStoryReaction(id: $id) { id }
 }

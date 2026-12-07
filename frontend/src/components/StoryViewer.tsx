@@ -9,6 +9,7 @@ import { formatCreatedAt } from '../lib/post-mappers'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog'
+import StoryReactions from './StoryReactions'
 import StoryReplySheet from './StoryReplySheet'
 
 type StoryGroup = StoryTrayQuery['storyTray'][number]
@@ -284,6 +285,12 @@ export default function StoryViewer({
               <X aria-hidden="true" />
             </Button>
           </div>
+
+          {!group.isSelf && (
+            <div className="absolute inset-x-0 bottom-4 z-20 flex justify-center">
+              <StoryReactions story={story} />
+            </div>
+          )}
 
           <Button
             variant="ghost"
