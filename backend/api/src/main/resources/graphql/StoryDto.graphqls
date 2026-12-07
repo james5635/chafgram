@@ -10,6 +10,12 @@ type Story {
   myReaction: ReactionType
 }
 
+type StoryViewer {
+  member: Member!
+  viewedAt: String!
+  reaction: ReactionType
+}
+
 type StoryGroup {
   member: Member!
   stories: [Story!]!

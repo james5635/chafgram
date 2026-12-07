@@ -13,6 +13,8 @@ public interface StoryViewRepository extends JpaRepository<StoryView, Long> {
 
 	List<StoryView> findByViewerIdAndStoryIdIn(Long viewerId, Collection<Long> storyIds);
 
+	List<StoryView> findByStoryIdOrderByViewedAtDesc(Long storyId);
+
 	/** Idempotent view mark: a repeat tap keeps the single unique row. */
 	@Modifying
 	@Query(value = "INSERT IGNORE INTO story_views (story_id, viewer_id) VALUES (:storyId, :viewerId)",

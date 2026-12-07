@@ -1,8 +1,10 @@
 package io.github.james5635.chafgram.social.controller;
 
 import io.github.james5635.chafgram.social.dto.StoryGroupDto;
+import io.github.james5635.chafgram.social.dto.StoryViewerDto;
 import io.github.james5635.chafgram.social.service.StoryService;
 import io.github.james5635.chafgram.social.utils.CurrentMember;
+import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -24,5 +26,10 @@ public class StoryQueryResolver {
 	@QueryMapping
 	public List<StoryGroupDto> storyTray() {
 		return stories.tray(current.require());
+	}
+
+	@QueryMapping
+	public List<StoryViewerDto> storyViewers(@Argument Long storyId) {
+		return stories.viewers(current.require(), storyId);
 	}
 }

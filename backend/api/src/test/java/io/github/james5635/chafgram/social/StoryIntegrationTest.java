@@ -12,6 +12,7 @@ import io.github.james5635.chafgram.media.MediaKind;
 import io.github.james5635.chafgram.media.MediaStatus;
 import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
 import io.github.james5635.chafgram.social.dto.StoryGroupDto;
+import io.github.james5635.chafgram.social.dto.StoryViewerDto;
 import io.github.james5635.chafgram.social.service.BlockService;
 import io.github.james5635.chafgram.social.service.FollowService;
 import io.github.james5635.chafgram.social.service.StoryService;
@@ -138,6 +139,31 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 				"SELECT COUNT(*) FROM notifications WHERE recipient_id = ? AND type = 'like'",
 				Integer.class, member.getId());
 		assertThat(notifications).isEqualTo(1);
+	}
+
+	@Test
+	void theAuthorSeesViewersWithTheirReactions() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+		stories.markViewed(admin, story.getId());
+		stories.reactToStory(admin, story.getId(), ReactionType.LOVE);
+
+		List<StoryViewerDto> viewers = stories.viewers(member, story.getId());
+		assertThat(viewers).hasSize(1);
+		assertThat(viewers.get(0).member().username()).isEqualTo("alice");
+		assertThat(viewers.get(0).reaction()).isEqualTo(ReactionType.LOVE);
+	}
+
+	@Test
+	void onlyTheAuthorSeesViewersEvenAfterExpiry() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+		stories.markViewed(admin, story.getId());
+		jdbc.update("UPDATE stories SET expires_at = ? WHERE id = ?",
+				Timestamp.from(Instant.now().minusSeconds(60)), story.getId());
+
+		assertThatThrownBy(() -> stories.viewers(admin, story.getId())).isInstanceOf(ApiException.class);
+		assertThat(stories.viewers(member, story.getId())).hasSize(1);
 	}
 
 	@Test

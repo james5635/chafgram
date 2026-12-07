@@ -21,6 +21,7 @@ import io.github.james5635.chafgram.social.StoryView;
 import io.github.james5635.chafgram.social.dto.MemberDto;
 import io.github.james5635.chafgram.social.dto.StoryDto;
 import io.github.james5635.chafgram.social.dto.StoryGroupDto;
+import io.github.james5635.chafgram.social.dto.StoryViewerDto;
 import io.github.james5635.chafgram.social.dto.Views;
 import io.github.james5635.chafgram.social.repository.StoryReactionRepository;
 import io.github.james5635.chafgram.social.repository.StoryRepository;
@@ -186,6 +187,24 @@ public class StoryService {
 	@Transactional
 	public void removeReactionFromStory(User actor, Long storyId) {
 		storyReactions.deleteById(new StoryReactionId(storyId, actor.getId()));
+	}
+
+	/** The author's viewer list (with reactions); anyone else gets the same 404. */
+	@Transactional(readOnly = true)
+	public List<StoryViewerDto> viewers(User actor, Long storyId) {
+		Story story = stories.findById(storyId)
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Story not found"));
+		if (!story.getAuthorId().equals(actor.getId())) {
+			throw new ApiException(HttpStatus.NOT_FOUND, "Story not found");
+		}
+		Map<Long, ReactionType> reactions = storyReactions.findByStoryId(storyId).stream()
+				.collect(Collectors.toMap(StoryReaction::getUserId, StoryReaction::getType));
+		return storyViews.findByStoryIdOrderByViewedAtDesc(storyId).stream()
+				.map(view -> new StoryViewerDto(
+						memberViews.member(users.findById(view.getViewerId())
+								.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found")), actor),
+						view.getViewedAt(), reactions.get(view.getViewerId())))
+				.toList();
 	}
 
 	@Transactional(readOnly = true)
