@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MockedProvider } from '@apollo/client/testing/react'
-import { CreateStoryDocument } from '../generated/graphql'
+import { CreateStoryDocument, SearchMembersDocument } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
 import { emptyOverlay, serializeOverlay } from '../lib/story-overlays'
 import CreateStoryDialog from './CreateStoryDialog'
@@ -16,6 +16,17 @@ vi.mock('../lib/media-readiness', () => ({ waitForMediaReady }))
 vi.mock('../lib/save-story', () => ({ saveStoryToDevice }))
 
 const EMPTY_OVERLAYS = serializeOverlay(emptyOverlay())
+
+const MAYA = {
+  __typename: 'Member' as const,
+  id: '2',
+  username: 'maya',
+  displayName: 'Maya',
+  bio: null,
+  avatarMediaId: null,
+  avatarUrl: null,
+  isFollowing: false,
+}
 
 const createMock = (mediaId: string, audience: string) => ({
   request: { query: CreateStoryDocument, variables: { mediaId, audience, overlays: EMPTY_OVERLAYS } },
@@ -134,6 +145,32 @@ describe('CreateStoryDialog', () => {
     choose('b.png')
 
     expect(screen.queryByLabelText('Story text')).not.toBeInTheDocument()
+  })
+
+  it('posts a custom audience with the chosen members', async () => {
+    uploadMedia.mockResolvedValueOnce({ id: 61 })
+    const { onOpenChange } = renderDialog([
+      {
+        request: { query: SearchMembersDocument, variables: { query: 'ma', first: 20 } },
+        result: { data: { searchMembers: [MAYA] } },
+      },
+      {
+        request: {
+          query: CreateStoryDocument,
+          variables: { mediaId: '61', audience: 'CUSTOM', overlays: EMPTY_OVERLAYS, audienceMemberIds: ['2'] },
+        },
+        result: { data: { createStory: { __typename: 'Story', id: 's1' } } },
+      },
+    ])
+    choose('a.png')
+    fireEvent.click(screen.getByRole('button', { name: 'Custom' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Choose members' }))
+    fireEvent.change(screen.getByLabelText('Search members'), { target: { value: 'ma' } })
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Maya' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Share to story' }))
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
   })
 
   it('shows real upload progress while a file transfers', async () => {

@@ -30,8 +30,8 @@ query StoryTray {
   }
 }
 
-mutation CreateStory($mediaId: ID!, $audience: StoryAudience, $overlays: String) {
-  createStory(mediaId: $mediaId, audience: $audience, overlays: $overlays) {
+mutation CreateStory($mediaId: ID!, $audience: StoryAudience, $overlays: String, $audienceMemberIds: [ID!]) {
+  createStory(mediaId: $mediaId, audience: $audience, overlays: $overlays, audienceMemberIds: $audienceMemberIds) {
     id
   }
 }

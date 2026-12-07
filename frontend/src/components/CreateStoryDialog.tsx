@@ -12,6 +12,8 @@ import { useStoryEditor } from '../hooks/useStoryEditor'
 import { BusyOverlay } from './BusyOverlay'
 import UploadProgress from './UploadProgress'
 import StoryEditor from './StoryEditor'
+import StoryAudiencePickerSheet from './StoryAudiencePickerSheet'
+import type { AudienceMember } from './StoryAudiencePickerSheet'
 import { Alert, AlertDescription } from './ui/alert'
 import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog'
@@ -38,6 +40,8 @@ export default function CreateStoryDialog({
   const objectUrls = useRef<Set<string>>(new Set())
   const [picked, setPicked] = useState<Picked | null>(null)
   const [audience, setAudience] = useState<StoryAudience>('FOLLOWERS')
+  const [audienceMembers, setAudienceMembers] = useState<AudienceMember[]>([])
+  const [audiencePickerOpen, setAudiencePickerOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<{ label: string; percentage: number | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -126,12 +130,18 @@ export default function CreateStoryDialog({
 
     try {
       await createStory({
-        variables: { mediaId, audience, overlays: serializeOverlay(editor.overlay) },
+        variables: {
+          mediaId,
+          audience,
+          overlays: serializeOverlay(editor.overlay),
+          ...(audience === 'CUSTOM' ? { audienceMemberIds: audienceMembers.map((member) => member.id) } : {}),
+        },
         refetchQueries: [StoryTrayDocument],
       })
       release(picked.url)
       setPicked(null)
       setAudience('FOLLOWERS')
+      setAudienceMembers([])
       editor.reset()
       onOpenChange(false)
     } catch {
@@ -226,7 +236,7 @@ export default function CreateStoryDialog({
                   value={[audience]}
                   onValueChange={(value) => {
                     const next = Array.isArray(value) ? value[0] : value
-                    if (next === 'FOLLOWERS' || next === 'ONLY_ME') setAudience(next)
+                    if (next === 'FOLLOWERS' || next === 'ONLY_ME' || next === 'CUSTOM') setAudience(next)
                   }}
                   aria-label={t('stories.audience')}
                   className="flex gap-2"
@@ -234,10 +244,23 @@ export default function CreateStoryDialog({
                   <ToggleGroupItem value="FOLLOWERS" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">
                     {t('stories.audience.followers')}
                   </ToggleGroupItem>
+                  <ToggleGroupItem value="CUSTOM" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">
+                    {t('stories.audience.custom')}
+                  </ToggleGroupItem>
                   <ToggleGroupItem value="ONLY_ME" className="aria-pressed:bg-[var(--brand-light)] aria-pressed:text-[var(--brand-dark)]">
                     {t('stories.audience.onlyMe')}
                   </ToggleGroupItem>
                 </ToggleGroup>
+                {audience === 'CUSTOM' && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <Button type="button" variant="outline" onClick={() => setAudiencePickerOpen(true)}>
+                      {t('stories.chooseMembers')}
+                    </Button>
+                    <span className="text-xs text-[var(--sea-ink-soft)]">
+                      {t('stories.audienceSummary', { n: audienceMembers.length })}
+                    </span>
+                  </div>
+                )}
               </Field>
             </FieldGroup>
 
@@ -254,12 +277,19 @@ export default function CreateStoryDialog({
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
                 {t('profile.cancel')}
               </Button>
-              <Button type="submit" disabled={!picked || busy || editor.limitReached}>
+              <Button type="submit" disabled={!picked || busy || editor.limitReached || (audience === 'CUSTOM' && audienceMembers.length === 0)}>
                 {busy ? t('stories.sharing') : t('stories.shareToStory')}
               </Button>
             </div>
           </form>
         </div>
+
+        <StoryAudiencePickerSheet
+          open={audiencePickerOpen}
+          onOpenChange={setAudiencePickerOpen}
+          selected={audienceMembers}
+          onSelectedChange={setAudienceMembers}
+        />
 
         {uploadProgress && (
           <div className="relative z-20">
