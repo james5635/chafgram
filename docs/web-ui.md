@@ -82,7 +82,7 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/onboarding` | After sign-in | Profile setup | Avatar, display name, bio and skills, then the home feed (skippable) |
 | `/login` | No | Login | Password sign in (username or email) |
 | `/` | Yes | Home feed | Stories tray at the top (own + ring, + create), then the prompt card/composer and the following feed |
-| Story viewer | Overlay | Full-screen stories | Segmented progress, tap zones, 5s auto-advance (video on end), pause, swipe down to close, swipe up to reply by DM, six quick reactions, share, report, author viewer list, avatar → profile, keyboard |
+| Story viewer | Overlay | Full-screen stories | Segmented progress, tap zones, workspace-paced auto-advance (default 5s, video on end), pause, swipe down to close, swipe up to reply by DM, six quick reactions, share, report, author viewer list, avatar → profile, keyboard |
 | Story creation | In the create dialog | One image/video from camera or gallery, overlay editor (draggable text, freehand drawing, location/mention/hashtag stickers), audience (Followers / Close friends / Custom list / Only me), save to device, share |
 | Settings → Privacy | Yes | Close Friends | Search members, add, remove; the list feeds the Close friends story audience |
 | Settings → Workspace | Admin | Workspace | Story expiry (1–168 h) and viewer auto-advance (2–15 s), one Save; applies workspace-wide |

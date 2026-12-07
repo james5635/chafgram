@@ -156,13 +156,14 @@ workspace settings (name/slug/logo/color).
 ## 11. Stories
 
 **FR-11.1 (M)** Members create ephemeral stories from uploaded images or videos (one
-media item per story), visible for 24 hours and hidden from every live
+media item per story), visible for the workspace story lifetime (default 24 hours) and hidden from every live
 query after `expires_at` (rows are retained for the future archive).
 **FR-11.2 (M)** Story audience is `followers` (default) or `only_me`; blocked members in
 either direction never see a story. The tray lists the viewer's own stories plus followed
 members', unseen groups first.
 **FR-11.3 (M)** Opening a story marks it viewed for that member (never the author);
-the tray ring shows unseen vs viewed. The viewer auto-advances (5s images, video end),
+the tray ring shows unseen vs viewed. The viewer auto-advances at the workspace pace
+(default 5s for images; video on end),
 pauses on long-press or Space, and supports tap zones, arrow keys, swipe and Escape.
 **FR-11.4 (M)** Swiping up in the viewer opens a reply composer pre-filled with the author
 handle; the DM references the live story (author + permalink) and never copies its media.
