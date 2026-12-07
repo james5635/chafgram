@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation } from '@apollo/client/react'
+import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { MarkStoryViewedDocument } from '../generated/graphql'
@@ -8,6 +9,7 @@ import { formatCreatedAt } from '../lib/post-mappers'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog'
+import StoryReplySheet from './StoryReplySheet'
 
 type StoryGroup = StoryTrayQuery['storyTray'][number]
 
@@ -32,6 +34,8 @@ export default function StoryViewer({
   const [progress, setProgress] = useState(0)
   const [paused, setPaused] = useState(false)
   const [userStarted, setUserStarted] = useState(false)
+  const [replyOpen, setReplyOpen] = useState(false)
+  const overlayOpen = replyOpen
   const [markViewed] = useMutation(MarkStoryViewedDocument)
   // Callback ref: the dialog portal can attach the video after the first effect.
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null)
@@ -92,7 +96,7 @@ export default function StoryViewer({
 
   // Image timer; videos advance on `ended` instead.
   useEffect(() => {
-    if (paused || reducedMotion || !story || story.mediaKind === 'video') return
+    if (paused || overlayOpen || reducedMotion || !story || story.mediaKind === 'video') return
     const startedAt = Date.now() - progressRef.current * DURATION_MS
     const id = window.setInterval(() => {
       const next = (Date.now() - startedAt) / DURATION_MS
@@ -104,13 +108,13 @@ export default function StoryViewer({
       }
     }, 100)
     return () => window.clearInterval(id)
-  }, [paused, reducedMotion, story, advance])
+  }, [paused, overlayOpen, reducedMotion, story, advance])
 
   // Pause/resume video along with the image timer. Reduced motion keeps every
   // segment paused until the viewer explicitly starts it.
   useEffect(() => {
     if (!videoEl) return
-    if (paused || (reducedMotion && !userStarted)) {
+    if (paused || overlayOpen || (reducedMotion && !userStarted)) {
       videoEl.pause()
       return
     }
@@ -120,7 +124,7 @@ export default function StoryViewer({
     } catch {
       // jsdom has no media playback; real browsers surface autoplay errors here.
     }
-  }, [videoEl, paused, reducedMotion, userStarted, story?.id, story?.mediaKind])
+  }, [videoEl, paused, overlayOpen, reducedMotion, userStarted, story?.id, story?.mediaKind])
 
   // A new segment starts in its reduced-motion resting state.
   useEffect(() => setUserStarted(false), [story?.id])
@@ -201,7 +205,7 @@ export default function StoryViewer({
           const dy = event.clientY - start.y
           if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) {
             if (dy > 0) onClose()
-            else togglePlay()
+            else if (!group.isSelf) setReplyOpen(true)
             return
           }
           if (Math.abs(dx) > 60) {
@@ -255,10 +259,18 @@ export default function StoryViewer({
           </div>
 
           <div className="absolute inset-x-3 top-6 z-20 flex items-center gap-2 text-white">
-            <Avatar className="size-8" aria-label={group.member.displayName}>
-              {group.member.avatarUrl && <AvatarImage src={group.member.avatarUrl} alt={group.member.displayName} />}
-              <AvatarFallback name={group.member.displayName} seed={group.member.username} />
-            </Avatar>
+            <Link
+              to="/profile/$username"
+              params={{ username: group.member.username }}
+              onClick={onClose}
+              aria-label={group.member.displayName}
+              className="rounded-full"
+            >
+              <Avatar className="size-8" aria-hidden="true">
+                {group.member.avatarUrl && <AvatarImage src={group.member.avatarUrl} alt="" />}
+                <AvatarFallback name={group.member.displayName} seed={group.member.username} />
+              </Avatar>
+            </Link>
             <span className="text-sm font-semibold">{group.member.displayName}</span>
             <span className="text-xs text-white/70">{formatCreatedAt(story.createdAt, language)}</span>
             <Button
@@ -295,6 +307,8 @@ export default function StoryViewer({
             className={`absolute right-0 z-10 h-auto min-h-0 w-1/3 cursor-pointer rounded-none p-0 hover:bg-transparent ${tapZoneInset}`}
           />
         </div>
+
+        <StoryReplySheet story={story} open={replyOpen} onOpenChange={setReplyOpen} />
       </DialogContent>
     </Dialog>
   )

@@ -79,3 +79,14 @@ mutation SendMessage($conversationId: ID!, $body: String, $mediaIds: [ID!], $pos
 mutation MarkConversationRead($id: ID!) {
   markConversationRead(id: $id)
 }
+
+mutation ReplyToStory($userId: ID!, $body: String, $storyId: ID) {
+  sendDirectMessage(userId: $userId, body: $body, storyId: $storyId) {
+    id
+    conversationId
+    senderId
+    type
+    body
+    createdAt
+  }
+}

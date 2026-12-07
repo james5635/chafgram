@@ -6,6 +6,27 @@ import { MarkStoryViewedDocument } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
 import StoryViewer from './StoryViewer'
 
+vi.mock('./StoryReplySheet', () => ({
+  default: ({ open }: { open: boolean }) => (open ? <div data-testid="reply" /> : null),
+}))
+
+// TanStack Router's Link requires router context; mock it as a plain anchor.
+vi.mock('@tanstack/react-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tanstack/react-router')>()
+  return {
+    ...actual,
+    Link: ({ to, params, children, ...rest }: Record<string, any>) => {
+      let href = String(to)
+      if (params) {
+        for (const [key, value] of Object.entries(params)) {
+          href = href.replace(`$${key}`, String(value)).replace(`:${key}`, String(value))
+        }
+      }
+      return <a href={href} {...rest}>{children}</a>
+    },
+  }
+})
+
 const onClose = vi.fn()
 
 const author = { __typename: 'Member' as const, id: '1', username: 'alice', displayName: 'Alice', avatarMediaId: null, avatarUrl: null }
@@ -228,6 +249,31 @@ describe('StoryViewer', () => {
 
     fireEvent.ended(document.querySelector('video')!)
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('opens the reply sheet only on swipe up', () => {
+    renderViewer()
+    fireEvent.click(screen.getByLabelText('Next story'))
+    expect(screen.queryByTestId('reply')).not.toBeInTheDocument()
+
+    const dialog = screen.getByRole('dialog')
+    fireEvent.pointerDown(dialog, { clientX: 100, clientY: 300 })
+    fireEvent.pointerUp(dialog, { clientX: 100, clientY: 200 })
+    expect(screen.getByTestId('reply')).toBeInTheDocument()
+  })
+
+  it('pauses auto-advance while the reply sheet is open', () => {
+    renderViewer()
+    const dialog = screen.getByRole('dialog')
+    fireEvent.pointerDown(dialog, { clientX: 100, clientY: 300 })
+    fireEvent.pointerUp(dialog, { clientX: 100, clientY: 200 })
+    act(() => { vi.advanceTimersByTime(6000) })
+    expect(screen.getByLabelText('Story 1 of 2')).toBeInTheDocument()
+  })
+
+  it('links the author avatar to their profile', () => {
+    renderViewer()
+    expect(screen.getByRole('link', { name: 'Alice' })).toHaveAttribute('href', '/profile/alice')
   })
 
   it('clears the image timer on unmount', () => {
