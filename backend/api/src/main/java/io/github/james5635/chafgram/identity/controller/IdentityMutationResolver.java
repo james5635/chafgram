@@ -50,12 +50,14 @@ public class IdentityMutationResolver {
 	@MutationMapping
 	@PreAuthorize("hasRole('ADMIN')")
 	public WorkspaceDto updateWorkspace(@Argument String name, @Argument String slug,
-			@Argument String primaryColor, @Argument Long logoMediaId) {
+			@Argument String primaryColor, @Argument Long logoMediaId,
+			@Argument Integer storyTtlHours, @Argument Integer storyAutoAdvanceSeconds) {
 		String username = current.require().getUsername();
-		WorkspaceResponse updated = workspaceService.update(
-				username, new UpdateWorkspaceRequest(name, slug, primaryColor, logoMediaId));
+		WorkspaceResponse updated = workspaceService.update(username,
+				new UpdateWorkspaceRequest(name, slug, primaryColor, logoMediaId,
+						storyTtlHours, storyAutoAdvanceSeconds));
 		return new WorkspaceDto(updated.name(), updated.slug(), updated.primaryColor(),
-				updated.logoMediaId());
+				updated.logoMediaId(), updated.storyTtlHours(), updated.storyAutoAdvanceSeconds());
 	}
 
 	@MutationMapping

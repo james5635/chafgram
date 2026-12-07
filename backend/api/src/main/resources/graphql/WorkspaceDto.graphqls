@@ -3,4 +3,6 @@ type Workspace {
   slug: String!
   primaryColor: String
   logoMediaId: ID
+  storyTtlHours: Int!
+  storyAutoAdvanceSeconds: Int!
 }

@@ -81,7 +81,8 @@ type Mutation {
   unmuteNotificationType(type: NotificationType!): Boolean!
 
   # workspace & members ------------------------------------------------------
-  updateWorkspace(name: String, slug: String, primaryColor: String, logoMediaId: ID): Workspace!
+  updateWorkspace(name: String, slug: String, primaryColor: String, logoMediaId: ID,
+                  storyTtlHours: Int, storyAutoAdvanceSeconds: Int): Workspace!
   updateProfile(displayName: String, bio: String, avatarMediaId: ID, location: String, link: String, skills: [String!]): Member!
   setLanguage(language: String!): Member!
   setMemberRole(id: ID!, role: String!): MemberDetail!

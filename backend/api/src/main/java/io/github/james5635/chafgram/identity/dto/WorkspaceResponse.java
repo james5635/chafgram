@@ -4,5 +4,7 @@ public record WorkspaceResponse(
 		String name,
 		String slug,
 		String primaryColor,
-		Long logoMediaId) {
+		Long logoMediaId,
+		int storyTtlHours,
+		int storyAutoAdvanceSeconds) {
 }

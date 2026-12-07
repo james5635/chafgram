@@ -35,6 +35,12 @@ public class WorkspaceSettings {
 	@Column(name = "primary_color", length = 7)
 	private String primaryColor;
 
+	@Column(name = "story_ttl_hours", nullable = false)
+	private Integer storyTtlHours = 24;
+
+	@Column(name = "story_auto_advance_seconds", nullable = false)
+	private Integer storyAutoAdvanceSeconds = 5;
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -77,6 +83,22 @@ public class WorkspaceSettings {
 
 	public void setPrimaryColor(String primaryColor) {
 		this.primaryColor = primaryColor;
+	}
+
+	public Integer getStoryTtlHours() {
+		return storyTtlHours;
+	}
+
+	public void setStoryTtlHours(Integer storyTtlHours) {
+		this.storyTtlHours = storyTtlHours;
+	}
+
+	public Integer getStoryAutoAdvanceSeconds() {
+		return storyAutoAdvanceSeconds;
+	}
+
+	public void setStoryAutoAdvanceSeconds(Integer storyAutoAdvanceSeconds) {
+		this.storyAutoAdvanceSeconds = storyAutoAdvanceSeconds;
 	}
 
 	public Instant getCreatedAt() {

@@ -55,6 +55,18 @@ public class WorkspaceService {
 		if (request.primaryColor() != null) {
 			workspace.setPrimaryColor(Validation.optionalColor(request.primaryColor()));
 		}
+		if (request.storyTtlHours() != null) {
+			if (request.storyTtlHours() < 1 || request.storyTtlHours() > 168) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "Story expiry must be between 1 and 168 hours");
+			}
+			workspace.setStoryTtlHours(request.storyTtlHours());
+		}
+		if (request.storyAutoAdvanceSeconds() != null) {
+			if (request.storyAutoAdvanceSeconds() < 2 || request.storyAutoAdvanceSeconds() > 15) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "Auto-advance must be between 2 and 15 seconds");
+			}
+			workspace.setStoryAutoAdvanceSeconds(request.storyAutoAdvanceSeconds());
+		}
 		if (request.logoMediaId() != null) {
 			MediaAsset logo = mediaValidation.validateAttachable(
 					access.currentMember(actorUsername), List.of(request.logoMediaId()), 1, MediaKind.IMAGE)
@@ -77,6 +89,8 @@ public class WorkspaceService {
 				workspace.getName(),
 				workspace.getSlug(),
 				workspace.getPrimaryColor(),
-				workspace.getLogoMediaId());
+				workspace.getLogoMediaId(),
+				workspace.getStoryTtlHours() == null ? 24 : workspace.getStoryTtlHours(),
+				workspace.getStoryAutoAdvanceSeconds() == null ? 5 : workspace.getStoryAutoAdvanceSeconds());
 	}
 }
