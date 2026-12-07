@@ -13,5 +13,6 @@ public record StoryDto(
 		Instant createdAt,
 		Instant expiresAt,
 		boolean viewed,
-		ReactionType myReaction) {
+		ReactionType myReaction,
+		String overlays) {
 }

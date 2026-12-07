@@ -244,6 +244,22 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void overlaysRoundTripThroughTheTray() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS,
+				"{\"version\":1,\"texts\":[{\"id\":\"t1\",\"x\":50,\"y\":30,\"text\":\"Hi\",\"color\":\"#ffffff\",\"size\":\"md\"}]}");
+		StoryGroupDto group = groupFor(stories.tray(member), "bob");
+
+		assertThat(group.stories().get(0).overlays()).contains("\"Hi\"");
+		assertThat(story.getOverlays()).isNotNull();
+	}
+
+	@Test
+	void invalidOverlaysRejectTheStory() {
+		assertThatThrownBy(() -> stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS, "{"))
+				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
 	void aSuspendedMemberCannotCreateAStory() {
 		User suspended = insertUser("dave", "Dave", Role.MEMBER);
 		suspended.setStatus(UserStatus.SUSPENDED);

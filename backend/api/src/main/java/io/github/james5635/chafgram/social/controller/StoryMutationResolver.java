@@ -25,9 +25,10 @@ public class StoryMutationResolver {
 	}
 
 	@MutationMapping
-	public StoryDto createStory(@Argument Long mediaId, @Argument StoryAudience audience) {
+	public StoryDto createStory(@Argument Long mediaId, @Argument StoryAudience audience,
+			@Argument String overlays) {
 		User actor = current.require();
-		Story story = stories.create(actor, mediaId, audience);
+		Story story = stories.create(actor, mediaId, audience, overlays);
 		return stories.toDto(story, actor);
 	}
 

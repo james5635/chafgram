@@ -8,8 +8,11 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.Map;
 
 /**
  * An ephemeral status update: one media item, visible to the audience until
@@ -29,6 +32,10 @@ public class Story {
 
 	@Column(name = "media_id", nullable = false)
 	private Long mediaId;
+
+	@Column(columnDefinition = "json")
+	@JdbcTypeCode(SqlTypes.JSON)
+	private Map<String, Object> overlays;
 
 	@Convert(converter = StoryAudience.StoryAudienceConverter.class)
 	@Column(nullable = false, length = 12)
@@ -59,6 +66,14 @@ public class Story {
 
 	public void setMediaId(Long mediaId) {
 		this.mediaId = mediaId;
+	}
+
+	public Map<String, Object> getOverlays() {
+		return overlays;
+	}
+
+	public void setOverlays(Map<String, Object> overlays) {
+		this.overlays = overlays;
 	}
 
 	public StoryAudience getAudience() {

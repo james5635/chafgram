@@ -8,6 +8,7 @@ type Story {
   expiresAt: String!
   viewed: Boolean!
   myReaction: ReactionType
+  overlays: String
 }
 
 type StoryViewer {

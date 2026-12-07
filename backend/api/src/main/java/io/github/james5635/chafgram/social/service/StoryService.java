@@ -26,6 +26,7 @@ import io.github.james5635.chafgram.social.dto.Views;
 import io.github.james5635.chafgram.social.repository.StoryReactionRepository;
 import io.github.james5635.chafgram.social.repository.StoryRepository;
 import io.github.james5635.chafgram.social.repository.StoryViewRepository;
+import io.github.james5635.chafgram.social.utils.StoryOverlayCodec;
 import io.github.james5635.chafgram.social.utils.StoryVisibilityPolicy;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -59,11 +60,13 @@ public class StoryService {
 	private final MemberAccess access;
 	private final StoryReactionRepository storyReactions;
 	private final NotificationService notifications;
+	private final StoryOverlayCodec overlayCodec;
 
 	public StoryService(StoryRepository stories, StoryViewRepository storyViews, UserRepository users,
 			FollowService follows, BlockService blocks, MediaValidation mediaValidation,
 			MediaAssetRepository mediaAssets, MediaUrlService mediaUrls, Views memberViews, MemberAccess access,
-			StoryReactionRepository storyReactions, NotificationService notifications) {
+			StoryReactionRepository storyReactions, NotificationService notifications,
+			StoryOverlayCodec overlayCodec) {
 		this.stories = stories;
 		this.storyViews = storyViews;
 		this.users = users;
@@ -76,10 +79,16 @@ public class StoryService {
 		this.access = access;
 		this.storyReactions = storyReactions;
 		this.notifications = notifications;
+		this.overlayCodec = overlayCodec;
 	}
 
 	@Transactional
 	public Story create(User actor, Long mediaId, StoryAudience audience) {
+		return create(actor, mediaId, audience, null);
+	}
+
+	@Transactional
+	public Story create(User actor, Long mediaId, StoryAudience audience, String overlays) {
 		access.requireWriteable(actor);
 		if (mediaId == null) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Story media is required");
@@ -93,6 +102,7 @@ public class StoryService {
 		story.setAuthorId(actor.getId());
 		story.setMediaId(media.getId());
 		story.setAudience(audience == null ? StoryAudience.FOLLOWERS : audience);
+		story.setOverlays(overlayCodec.encode(overlays));
 		story.setExpiresAt(Instant.now().plus(TTL));
 		return stories.save(story);
 	}
@@ -232,7 +242,8 @@ public class StoryService {
 				story.getId(), author, story.getMediaId(),
 				mediaUrls.sign(story.getMediaId(), viewer.getId()),
 				media.getKind().name().toLowerCase(),
-				story.getCreatedAt(), story.getExpiresAt(), viewed, myReaction);
+				story.getCreatedAt(), story.getExpiresAt(), viewed, myReaction,
+				overlayCodec.decode(story.getOverlays()));
 	}
 
 	private boolean visible(User viewer, Story story) {
