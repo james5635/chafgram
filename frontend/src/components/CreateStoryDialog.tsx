@@ -12,17 +12,14 @@ import { Alert, AlertDescription } from './ui/alert'
 import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog'
 import { Field, FieldGroup, FieldLabel } from './ui/field'
-import { Textarea } from './ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
-
-const MAX_CAPTION = 220
 
 interface Picked {
   file: File
   url: string
 }
 
-/** Story composer: one image or video, caption and audience. */
+/** Story composer: one image or video and its audience. */
 export default function CreateStoryDialog({
   open,
   onOpenChange,
@@ -35,7 +32,6 @@ export default function CreateStoryDialog({
   const fileInput = useRef<HTMLInputElement>(null)
   const objectUrls = useRef<Set<string>>(new Set())
   const [picked, setPicked] = useState<Picked | null>(null)
-  const [caption, setCaption] = useState('')
   const [audience, setAudience] = useState<StoryAudience>('FOLLOWERS')
   const [busy, setBusy] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<{ label: string; percentage: number | null } | null>(null)
@@ -108,12 +104,11 @@ export default function CreateStoryDialog({
 
     try {
       await createStory({
-        variables: { mediaId, caption: caption.trim() || null, audience },
+        variables: { mediaId, audience },
         refetchQueries: [StoryTrayDocument],
       })
       release(picked.url)
       setPicked(null)
-      setCaption('')
       setAudience('FOLLOWERS')
       onOpenChange(false)
     } catch {
@@ -178,22 +173,6 @@ export default function CreateStoryDialog({
             )}
 
             <FieldGroup>
-              <Field>
-                <div className="flex items-center justify-between">
-                  <FieldLabel htmlFor="story-caption">{t('stories.caption')}</FieldLabel>
-                  <span className="text-xs tabular-nums text-[var(--sea-ink-soft)]" aria-hidden="true">
-                    {caption.length}/{MAX_CAPTION}
-                  </span>
-                </div>
-                <Textarea
-                  id="story-caption"
-                  value={caption}
-                  rows={2}
-                  maxLength={MAX_CAPTION}
-                  onChange={(event) => setCaption(event.target.value)}
-                />
-              </Field>
-
               <Field>
                 <FieldLabel>{t('stories.audience')}</FieldLabel>
                 <ToggleGroup

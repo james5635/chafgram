@@ -263,7 +263,7 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 	@WithMockUser(username = "alice2", roles = "MEMBER")
 	void followerFetchesStoryMedia() throws Exception {
 		MediaAsset asset = createAndSaveMedia(bob);
-		stories.create(bob, asset.getId(), null, StoryAudience.FOLLOWERS);
+		stories.create(bob, asset.getId(), StoryAudience.FOLLOWERS);
 		follows.follow(alice, bob.getId());
 
 		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
@@ -275,7 +275,7 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 	@WithMockUser(username = "alice2", roles = "MEMBER")
 	void nonFollowerCannotFetchStoryMedia() throws Exception {
 		MediaAsset asset = createAndSaveMedia(bob);
-		stories.create(bob, asset.getId(), null, StoryAudience.FOLLOWERS);
+		stories.create(bob, asset.getId(), StoryAudience.FOLLOWERS);
 
 		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
 						.with(csrf()))
@@ -286,7 +286,7 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 	@WithMockUser(username = "alice2", roles = "MEMBER")
 	void blockedFollowerCannotFetchStoryMedia() throws Exception {
 		MediaAsset asset = createAndSaveMedia(bob);
-		stories.create(bob, asset.getId(), null, StoryAudience.FOLLOWERS);
+		stories.create(bob, asset.getId(), StoryAudience.FOLLOWERS);
 		follows.follow(alice, bob.getId());
 
 		UserBlock block = new UserBlock();
@@ -303,7 +303,7 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 	@WithMockUser(username = "alice2", roles = "MEMBER")
 	void expiredStoryMediaIs404ForFollower() throws Exception {
 		MediaAsset asset = createAndSaveMedia(bob);
-		stories.create(bob, asset.getId(), null, StoryAudience.FOLLOWERS);
+		stories.create(bob, asset.getId(), StoryAudience.FOLLOWERS);
 		follows.follow(alice, bob.getId());
 		jdbc.update("UPDATE stories SET expires_at = ? WHERE media_id = ?",
 				Timestamp.from(Instant.now().minusSeconds(60)), asset.getId());
@@ -317,7 +317,7 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 	@WithMockUser(username = "alice2", roles = "MEMBER")
 	void onlyMeStoryMediaIs404ForFollower() throws Exception {
 		MediaAsset asset = createAndSaveMedia(bob);
-		stories.create(bob, asset.getId(), null, StoryAudience.ONLY_ME);
+		stories.create(bob, asset.getId(), StoryAudience.ONLY_ME);
 		follows.follow(alice, bob.getId());
 
 		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())

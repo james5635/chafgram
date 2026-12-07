@@ -12,13 +12,13 @@ const { uploadMedia, waitForMediaReady } = vi.hoisted(() => ({
 vi.mock('../lib/media-upload-client', () => ({ uploadMedia }))
 vi.mock('../lib/media-readiness', () => ({ waitForMediaReady }))
 
-const createMock = (mediaId: string, caption: string | null, audience: string) => ({
-  request: { query: CreateStoryDocument, variables: { mediaId, caption, audience } },
+const createMock = (mediaId: string, audience: string) => ({
+  request: { query: CreateStoryDocument, variables: { mediaId, audience } },
   result: { data: { createStory: { __typename: 'Story', id: 's1' } } },
 })
 
 const createFailure = (mediaId: string) => ({
-  request: { query: CreateStoryDocument, variables: { mediaId, caption: null, audience: 'FOLLOWERS' } },
+  request: { query: CreateStoryDocument, variables: { mediaId, audience: 'FOLLOWERS' } },
   error: new Error('offline'),
 })
 
@@ -53,10 +53,9 @@ beforeEach(() => {
 describe('CreateStoryDialog', () => {
   it('uploads the selected file then posts one story', async () => {
     uploadMedia.mockResolvedValueOnce({ id: 11 })
-    const { onOpenChange } = renderDialog([createMock('11', 'Trip', 'FOLLOWERS')])
+    const { onOpenChange } = renderDialog([createMock('11', 'FOLLOWERS')])
 
     choose('a.png')
-    fireEvent.change(screen.getByLabelText('Caption'), { target: { value: 'Trip' } })
     fireEvent.click(screen.getByRole('button', { name: 'Share to story' }))
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
@@ -76,7 +75,7 @@ describe('CreateStoryDialog', () => {
 
   it('posts with the only-me audience when selected', async () => {
     uploadMedia.mockResolvedValueOnce({ id: 21 })
-    const { onOpenChange } = renderDialog([createMock('21', null, 'ONLY_ME')])
+    const { onOpenChange } = renderDialog([createMock('21', 'ONLY_ME')])
 
     choose('a.png')
     fireEvent.click(screen.getByRole('button', { name: 'Only me' }))
@@ -110,7 +109,7 @@ describe('CreateStoryDialog', () => {
 
   it('waits for a processing video before creating its story', async () => {
     uploadMedia.mockResolvedValueOnce({ id: 41, kind: 'video', status: 'processing' })
-    const { onOpenChange } = renderDialog([createMock('41', null, 'FOLLOWERS')])
+    const { onOpenChange } = renderDialog([createMock('41', 'FOLLOWERS')])
 
     choose('clip.mp4')
     fireEvent.click(screen.getByRole('button', { name: 'Share to story' }))

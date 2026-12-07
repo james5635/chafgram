@@ -53,7 +53,7 @@ type Mutation {
   createPost(type: PostType!, body: String, mediaIds: [ID!], visibility: PostVisibility): Post!
   updatePost(id: ID!, body: String): Post!
   deletePost(id: ID!): Boolean!
-  createStory(mediaId: ID!, caption: String, audience: StoryAudience): Story!
+  createStory(mediaId: ID!, audience: StoryAudience): Story!
   markStoryViewed(id: ID!): Boolean!
   createComment(postId: ID!, parentId: ID, body: String!): Comment!
   editComment(id: ID!, body: String!): Comment!

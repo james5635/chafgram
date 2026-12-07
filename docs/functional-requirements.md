@@ -156,7 +156,7 @@ workspace settings (name/slug/logo/color).
 ## 11. Stories
 
 **FR-11.1 (M)** Members create ephemeral stories from uploaded images or videos (one
-media item per story, caption ≤ 220), visible for 24 hours and hidden from every live
+media item per story), visible for 24 hours and hidden from every live
 query after `expires_at` (rows are retained for the future archive).
 **FR-11.2 (M)** Story audience is `followers` (default) or `only_me`; blocked members in
 either direction never see a story. The tray lists the viewer's own stories plus followed

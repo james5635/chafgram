@@ -75,12 +75,12 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 	void creatingAStoryStoresATwentyFourHourExpiryAndOwnsItsMedia() {
 		Instant before = Instant.now().plus(24, ChronoUnit.HOURS).minusSeconds(5);
 
-		Story story = stories.create(member, image(member).getId(), "hello", StoryAudience.FOLLOWERS);
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
 
 		assertThat(story.getExpiresAt()).isAfter(before);
 		assertThat(story.getExpiresAt()).isBefore(Instant.now().plus(24, ChronoUnit.HOURS).plusSeconds(5));
 
-		assertThatThrownBy(() -> stories.create(member, image(admin).getId(), null, StoryAudience.FOLLOWERS))
+		assertThatThrownBy(() -> stories.create(member, image(admin).getId(), StoryAudience.FOLLOWERS))
 				.isInstanceOf(ApiException.class);
 	}
 
@@ -90,13 +90,13 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 		suspended.setStatus(UserStatus.SUSPENDED);
 		users.save(suspended);
 
-		assertThatThrownBy(() -> stories.create(suspended, image(suspended).getId(), null, StoryAudience.FOLLOWERS))
+		assertThatThrownBy(() -> stories.create(suspended, image(suspended).getId(), StoryAudience.FOLLOWERS))
 				.isInstanceOf(ApiException.class);
 	}
 
 	@Test
 	void trayShowsOwnAndFollowedStoriesOnly() {
-		stories.create(member, image(member).getId(), null, StoryAudience.FOLLOWERS);
+		stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
 		follows.follow(admin, member.getId());
 
 		assertThat(groupFor(stories.tray(admin), "bob")).isNotNull();
@@ -109,7 +109,7 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 
 	@Test
 	void expiredStoriesAreHiddenWithoutDeletingRows() {
-		Story story = stories.create(member, image(member).getId(), null, StoryAudience.FOLLOWERS);
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
 		follows.follow(admin, member.getId());
 		jdbc.update("UPDATE stories SET expires_at = ? WHERE id = ?",
 				Timestamp.from(Instant.now().minusSeconds(60)), story.getId());
@@ -121,7 +121,7 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 
 	@Test
 	void onlyMeStoriesAreHiddenFromFollowers() {
-		stories.create(member, image(member).getId(), null, StoryAudience.ONLY_ME);
+		stories.create(member, image(member).getId(), StoryAudience.ONLY_ME);
 		follows.follow(admin, member.getId());
 
 		assertThat(stories.tray(admin)).isEmpty();
@@ -130,7 +130,7 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 
 	@Test
 	void blockedMembersCannotSeeEachOther() {
-		stories.create(member, image(member).getId(), null, StoryAudience.FOLLOWERS);
+		stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
 		follows.follow(admin, member.getId());
 		blocks.block(member, admin.getId());
 
@@ -139,7 +139,7 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 
 	@Test
 	void markViewedFlipsTheRingIdempotentlyAndSkipsTheAuthor() {
-		Story story = stories.create(member, image(member).getId(), null, StoryAudience.FOLLOWERS);
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
 		follows.follow(admin, member.getId());
 
 		StoryState unseen = firstStory(admin, member);
@@ -160,7 +160,7 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 
 	@Test
 	void aNonFollowerCannotMarkAFollowersStoryViewed() {
-		Story story = stories.create(member, image(member).getId(), null, StoryAudience.FOLLOWERS);
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
 
 		assertThatThrownBy(() -> stories.markViewed(outsider, story.getId()))
 				.isInstanceOf(ApiException.class);
@@ -168,7 +168,7 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 
 	@Test
 	void expiredStoriesCannotBeMarkedViewed() {
-		Story story = stories.create(member, image(member).getId(), null, StoryAudience.FOLLOWERS);
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
 		follows.follow(admin, member.getId());
 		jdbc.update("UPDATE stories SET expires_at = ? WHERE id = ?",
 				Timestamp.from(Instant.now().minusSeconds(60)), story.getId());
@@ -179,8 +179,8 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 
 	@Test
 	void blockedMembersCannotMarkEachOthersStoriesViewed() {
-		Story fromMember = stories.create(member, image(member).getId(), null, StoryAudience.FOLLOWERS);
-		Story fromAdmin = stories.create(admin, image(admin).getId(), null, StoryAudience.FOLLOWERS);
+		Story fromMember = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		Story fromAdmin = stories.create(admin, image(admin).getId(), StoryAudience.FOLLOWERS);
 		follows.follow(admin, member.getId());
 		follows.follow(member, admin.getId());
 		blocks.block(member, admin.getId());
@@ -193,7 +193,7 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 
 	@Test
 	void onlyMeStoriesCannotBeMarkedViewedByFollowers() {
-		Story story = stories.create(member, image(member).getId(), null, StoryAudience.ONLY_ME);
+		Story story = stories.create(member, image(member).getId(), StoryAudience.ONLY_ME);
 		follows.follow(admin, member.getId());
 
 		assertThatThrownBy(() -> stories.markViewed(admin, story.getId()))
@@ -209,7 +209,7 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 						.with(csrf())
 						.contentType("application/json")
 						.content("{\"query\":\"mutation { createStory(mediaId: \\\"" + asset.getId()
-								+ "\\\", caption: \\\"hi\\\") { id } }\"}"))
+								+ "\\\") { id } }\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.createStory.id").exists());
 

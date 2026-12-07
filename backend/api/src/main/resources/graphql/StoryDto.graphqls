@@ -1,7 +1,6 @@
 type Story {
   id: ID!
   author: Member!
-  caption: String
   mediaId: ID!
   mediaUrl: String!
   mediaKind: String!

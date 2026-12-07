@@ -14,7 +14,6 @@ const other = { __typename: 'Member' as const, id: '2', username: 'bob', display
 const segment = (id: string, owner: typeof author, mediaKind = 'image') => ({
   __typename: 'Story' as const,
   id,
-  caption: null,
   mediaId: `m-${id}`,
   mediaUrl: `/api/media/${id}`,
   mediaKind,

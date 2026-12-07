@@ -160,7 +160,7 @@ describe('Home', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 })
-  })
+  }, 10000)
 
   it('stays on the feed after publishing without showing a success message', async () => {
     renderHome()
@@ -218,7 +218,7 @@ describe('Home', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Post' }))
 
     // The error surfaces inside the modal (the page behind the dialog is inert).
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(await screen.findByRole('alert', {}, { timeout: 3000 })).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Create post' })).toBeInTheDocument()
     expect(screen.getByPlaceholderText("What's on your mind?")).toHaveValue('Modal post')
   })

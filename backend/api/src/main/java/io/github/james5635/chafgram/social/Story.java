@@ -30,9 +30,6 @@ public class Story {
 	@Column(name = "media_id", nullable = false)
 	private Long mediaId;
 
-	@Column(length = 220)
-	private String caption;
-
 	@Convert(converter = StoryAudience.StoryAudienceConverter.class)
 	@Column(nullable = false, length = 12)
 	private StoryAudience audience = StoryAudience.FOLLOWERS;
@@ -62,14 +59,6 @@ public class Story {
 
 	public void setMediaId(Long mediaId) {
 		this.mediaId = mediaId;
-	}
-
-	public String getCaption() {
-		return caption;
-	}
-
-	public void setCaption(String caption) {
-		this.caption = caption;
 	}
 
 	public StoryAudience getAudience() {

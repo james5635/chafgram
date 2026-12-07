@@ -26,7 +26,6 @@ const member = (id: string, username: string, displayName: string) => ({
 const story = (id: string, author: ReturnType<typeof member>, viewed: boolean) => ({
   __typename: 'Story' as const,
   id,
-  caption: null,
   mediaId: 'm1',
   mediaUrl: '/api/media/1',
   mediaKind: 'image',

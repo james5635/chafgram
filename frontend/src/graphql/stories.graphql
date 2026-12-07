@@ -11,7 +11,6 @@ query StoryTray {
     isSelf
     stories {
       id
-      caption
       mediaId
       mediaUrl
       mediaKind
@@ -29,8 +28,8 @@ query StoryTray {
   }
 }
 
-mutation CreateStory($mediaId: ID!, $caption: String, $audience: StoryAudience) {
-  createStory(mediaId: $mediaId, caption: $caption, audience: $audience) {
+mutation CreateStory($mediaId: ID!, $audience: StoryAudience) {
+  createStory(mediaId: $mediaId, audience: $audience) {
     id
   }
 }

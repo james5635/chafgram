@@ -38,7 +38,6 @@ import java.util.stream.Collectors;
 public class StoryService {
 
 	private static final Duration TTL = Duration.ofHours(24);
-	private static final int MAX_CAPTION = 220;
 
 	private final StoryRepository stories;
 	private final StoryViewRepository storyViews;
@@ -67,7 +66,7 @@ public class StoryService {
 	}
 
 	@Transactional
-	public Story create(User actor, Long mediaId, String caption, StoryAudience audience) {
+	public Story create(User actor, Long mediaId, StoryAudience audience) {
 		access.requireWriteable(actor);
 		if (mediaId == null) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "Story media is required");
@@ -77,16 +76,9 @@ public class StoryService {
 				.validateAttachable(actor, List.of(mediaId), 1, MediaKind.IMAGE, MediaKind.VIDEO)
 				.get(0);
 
-		String trimmed = caption == null ? null : caption.trim();
-		if (trimmed != null && trimmed.length() > MAX_CAPTION) {
-			throw new ApiException(HttpStatus.BAD_REQUEST,
-					"Caption is limited to " + MAX_CAPTION + " characters");
-		}
-
 		Story story = new Story();
 		story.setAuthorId(actor.getId());
 		story.setMediaId(media.getId());
-		story.setCaption(trimmed == null || trimmed.isEmpty() ? null : trimmed);
 		story.setAudience(audience == null ? StoryAudience.FOLLOWERS : audience);
 		story.setExpiresAt(Instant.now().plus(TTL));
 		return stories.save(story);
@@ -162,7 +154,7 @@ public class StoryService {
 		MediaAsset media = mediaAssets.findById(story.getMediaId())
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Story media not found"));
 		return new StoryDto(
-				story.getId(), author, story.getCaption(), story.getMediaId(),
+				story.getId(), author, story.getMediaId(),
 				mediaUrls.sign(story.getMediaId(), viewer.getId()),
 				media.getKind().name().toLowerCase(),
 				story.getCreatedAt(), story.getExpiresAt(), viewed);

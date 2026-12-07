@@ -233,13 +233,7 @@ export default function StoryViewer({
               className="max-h-full max-w-full"
             />
           ) : (
-            <img src={story.mediaUrl} alt={story.caption ?? ''} className="max-h-full max-w-full object-contain" />
-          )}
-
-          {story.caption && (
-            <p className="absolute inset-x-4 bottom-6 z-20 m-0 rounded-lg bg-black/45 px-3 py-2 text-sm text-white">
-              {story.caption}
-            </p>
+            <img src={story.mediaUrl} alt="" className="max-h-full max-w-full object-contain" />
           )}
 
           <div
