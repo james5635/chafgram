@@ -25,6 +25,7 @@ import io.github.james5635.chafgram.social.service.BlockService;
 import io.github.james5635.chafgram.social.service.CloseFriendsService;
 import io.github.james5635.chafgram.social.service.FollowService;
 import io.github.james5635.chafgram.social.service.StoryService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -85,6 +86,11 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 	private User admin;
 	private User member;
 	private User outsider;
+
+	@AfterEach
+	void resetWorkspaceTtl() {
+		jdbc.update("UPDATE workspace_settings SET story_ttl_hours = 24");
+	}
 
 	@BeforeEach
 	void setUp() {
@@ -327,6 +333,17 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 				"SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_NAME = 'stories' AND COLUMN_NAME = 'audience'",
 				String.class);
 		assertThat(column).isEqualTo("enum('followers','only_me','close_friends','custom')");
+	}
+
+	@Test
+	void storyExpiryUsesTheWorkspaceTtl() {
+		jdbc.update("UPDATE workspace_settings SET story_ttl_hours = 3");
+		Instant before = Instant.now().plus(3, ChronoUnit.HOURS).minusSeconds(5);
+
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+
+		assertThat(story.getExpiresAt()).isAfter(before)
+				.isBefore(Instant.now().plus(3, ChronoUnit.HOURS).plusSeconds(5));
 	}
 
 	@Test

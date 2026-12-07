@@ -2,7 +2,9 @@ package io.github.james5635.chafgram.social.service;
 
 import io.github.james5635.chafgram.common.ApiException;
 import io.github.james5635.chafgram.identity.User;
+import io.github.james5635.chafgram.identity.WorkspaceSettings;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
+import io.github.james5635.chafgram.identity.repository.WorkspaceSettingsRepository;
 import io.github.james5635.chafgram.identity.service.MemberAccess;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.MediaKind;
@@ -48,7 +50,7 @@ import java.util.stream.Collectors;
 @Service
 public class StoryService {
 
-	private static final Duration TTL = Duration.ofHours(24);
+	private static final int DEFAULT_TTL_HOURS = 24;
 
 	private final StoryRepository stories;
 	private final StoryViewRepository storyViews;
@@ -65,13 +67,14 @@ public class StoryService {
 	private final StoryOverlayCodec overlayCodec;
 	private final CloseFriendsService closeFriends;
 	private final StoryAudienceMemberRepository audienceMembers;
+	private final WorkspaceSettingsRepository workspaceSettings;
 
 	public StoryService(StoryRepository stories, StoryViewRepository storyViews, UserRepository users,
 			FollowService follows, BlockService blocks, MediaValidation mediaValidation,
 			MediaAssetRepository mediaAssets, MediaUrlService mediaUrls, Views memberViews, MemberAccess access,
 			StoryReactionRepository storyReactions, NotificationService notifications,
 			StoryOverlayCodec overlayCodec, CloseFriendsService closeFriends,
-			StoryAudienceMemberRepository audienceMembers) {
+			StoryAudienceMemberRepository audienceMembers, WorkspaceSettingsRepository workspaceSettings) {
 		this.stories = stories;
 		this.storyViews = storyViews;
 		this.users = users;
@@ -87,6 +90,7 @@ public class StoryService {
 		this.overlayCodec = overlayCodec;
 		this.closeFriends = closeFriends;
 		this.audienceMembers = audienceMembers;
+		this.workspaceSettings = workspaceSettings;
 	}
 
 	@Transactional
@@ -119,7 +123,11 @@ public class StoryService {
 		story.setMediaId(media.getId());
 		story.setAudience(resolved);
 		story.setOverlays(overlayCodec.encode(overlays));
-		story.setExpiresAt(Instant.now().plus(TTL));
+		int ttlHours = workspaceSettings.findById(WorkspaceSettings.SINGLETON_ID)
+				.map(WorkspaceSettings::getStoryTtlHours)
+				.filter(hours -> hours != null && hours > 0)
+				.orElse(DEFAULT_TTL_HOURS);
+		story.setExpiresAt(Instant.now().plus(Duration.ofHours(ttlHours)));
 		Story saved = stories.save(story);
 
 		for (User member : listed) {
