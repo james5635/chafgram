@@ -134,7 +134,7 @@ public class StoryService {
 	public void markViewed(User viewer, Long storyId) {
 		Story story = stories.findById(storyId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Story not found"));
-		if (story.getExpiresAt().isBefore(Instant.now()) || !visible(viewer, story)) {
+		if (!story.getExpiresAt().isAfter(Instant.now()) || !visible(viewer, story)) {
 			// Same answer for missing, expired and not-visible: never reveal a story.
 			throw new ApiException(HttpStatus.NOT_FOUND, "Story not found");
 		}

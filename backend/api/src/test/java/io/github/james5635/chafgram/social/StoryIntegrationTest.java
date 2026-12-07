@@ -152,6 +152,40 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void expiredStoriesCannotBeMarkedViewed() {
+		Story story = stories.create(member, image(member).getId(), null, StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+		jdbc.update("UPDATE stories SET expires_at = ? WHERE id = ?",
+				Timestamp.from(Instant.now().minusSeconds(60)), story.getId());
+
+		assertThatThrownBy(() -> stories.markViewed(admin, story.getId()))
+				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void blockedMembersCannotMarkEachOthersStoriesViewed() {
+		Story fromMember = stories.create(member, image(member).getId(), null, StoryAudience.FOLLOWERS);
+		Story fromAdmin = stories.create(admin, image(admin).getId(), null, StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+		follows.follow(member, admin.getId());
+		blocks.block(member, admin.getId());
+
+		assertThatThrownBy(() -> stories.markViewed(admin, fromMember.getId()))
+				.isInstanceOf(ApiException.class);
+		assertThatThrownBy(() -> stories.markViewed(member, fromAdmin.getId()))
+				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void onlyMeStoriesCannotBeMarkedViewedByFollowers() {
+		Story story = stories.create(member, image(member).getId(), null, StoryAudience.ONLY_ME);
+		follows.follow(admin, member.getId());
+
+		assertThatThrownBy(() -> stories.markViewed(admin, story.getId()))
+				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
 	@WithMockUser(username = "bob", roles = "MEMBER")
 	void graphqlRoundTripSignsTheMediaUrl() throws Exception {
 		MediaAsset asset = image(member);

@@ -18,12 +18,13 @@ function ringClass(hasUnseen: boolean) {
 /** Ephemeral stories tray at the top of the Home feed. */
 export default function StoriesTray() {
   const { t } = useI18n()
-  const { data, loading } = useQuery(StoryTrayDocument)
+  const { data, loading, refetch } = useQuery(StoryTrayDocument)
   const [createOpen, setCreateOpen] = useState(false)
-  const [viewing, setViewing] = useState<number | null>(null)
+  const [viewingId, setViewingId] = useState<string | null>(null)
   const groups = data?.storyTray ?? []
   const selfIndex = groups.findIndex((group) => group.isSelf)
   const selfGroup = selfIndex >= 0 ? groups[selfIndex] : null
+  const viewingIndex = viewingId ? groups.findIndex((group) => group.member.id === viewingId) : -1
 
   if (loading && groups.length === 0) {
     return <Skeleton className="island-shell h-24 rounded-xl" />
@@ -53,7 +54,7 @@ export default function StoriesTray() {
                 <>
                   <button
                     type="button"
-                    onClick={() => setViewing(selfIndex)}
+                    onClick={() => setViewingId(selfGroup.member.id)}
                     className={`rounded-full p-0.5 ${ringClass(selfGroup.hasUnseen)}`}
                     aria-label={t('stories.open', { name: selfGroup.member.displayName })}
                   >
@@ -87,11 +88,11 @@ export default function StoriesTray() {
               </span>
             </li>
 
-            {groups.map((group, index) => group.isSelf ? null : (
+            {groups.map((group) => group.isSelf ? null : (
               <li key={group.member.id} className="flex w-16 shrink-0 flex-col items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => setViewing(index)}
+                  onClick={() => setViewingId(group.member.id)}
                   className={`rounded-full p-0.5 ${ringClass(group.hasUnseen)}`}
                   aria-label={t('stories.open', { name: group.member.displayName })}
                 >
@@ -110,8 +111,16 @@ export default function StoriesTray() {
       </section>
 
       <CreateStoryDialog open={createOpen} onOpenChange={setCreateOpen} />
-      {viewing !== null && groups[viewing] && (
-        <StoryViewer groups={groups} initialGroup={viewing} onClose={() => setViewing(null)} />
+      {viewingIndex >= 0 && (
+        <StoryViewer
+          groups={groups}
+          initialGroup={viewingIndex}
+          onClose={() => {
+            setViewingId(null)
+            // The ring updates behind the overlay; refetch only after it closes.
+            void refetch()
+          }}
+        />
       )}
     </>
   )

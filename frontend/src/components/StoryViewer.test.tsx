@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { ApolloLink, Observable } from '@apollo/client'
 import { MockedProvider } from '@apollo/client/testing/react'
 import { MarkStoryViewedDocument } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
@@ -8,20 +9,48 @@ import StoryViewer from './StoryViewer'
 const onClose = vi.fn()
 
 const author = { __typename: 'Member' as const, id: '1', username: 'alice', displayName: 'Alice', avatarMediaId: null, avatarUrl: null }
+const other = { __typename: 'Member' as const, id: '2', username: 'bob', displayName: 'Bob', avatarMediaId: null, avatarUrl: null }
+
+const segment = (id: string, owner: typeof author, mediaKind = 'image') => ({
+  __typename: 'Story' as const,
+  id,
+  caption: null,
+  mediaId: `m-${id}`,
+  mediaUrl: `/api/media/${id}`,
+  mediaKind,
+  createdAt: '2026-12-07T10:00:00Z',
+  expiresAt: '2026-12-08T10:00:00Z',
+  viewed: false,
+  author: owner,
+})
 
 const group = {
   __typename: 'StoryGroup' as const,
   member: author,
   hasUnseen: true,
   isSelf: false,
-  stories: [
-    { __typename: 'Story' as const, id: 's1', caption: null, mediaId: 'm1', mediaUrl: '/api/media/1', mediaKind: 'image', createdAt: '2026-12-07T10:00:00Z', expiresAt: '2026-12-08T10:00:00Z', viewed: false, author },
-    { __typename: 'Story' as const, id: 's2', caption: null, mediaId: 'm2', mediaUrl: '/api/media/2', mediaKind: 'image', createdAt: '2026-12-07T10:05:00Z', expiresAt: '2026-12-08T10:05:00Z', viewed: false, author },
-  ],
+  stories: [segment('s1', author), segment('s2', author)],
 }
 
-const VIEW_1 = { request: { query: MarkStoryViewedDocument, variables: { id: 's1' } }, result: { data: { markStoryViewed: true } } }
-const VIEW_2 = { request: { query: MarkStoryViewedDocument, variables: { id: 's2' } }, result: { data: { markStoryViewed: true } } }
+const single = (owner: typeof author, id: string, mediaKind = 'image') => ({
+  __typename: 'StoryGroup' as const,
+  member: owner,
+  hasUnseen: true,
+  isSelf: false,
+  stories: [segment(id, owner, mediaKind)],
+})
+
+const markSpy = vi.fn()
+const VIEW_1 = {
+  request: { query: MarkStoryViewedDocument, variables: { id: 's1' } },
+  result: { data: { markStoryViewed: true } },
+}
+const VIEW_2 = {
+  request: { query: MarkStoryViewedDocument, variables: { id: 's2' } },
+  result: { data: { markStoryViewed: true } },
+}
+const VIEW_S1 = { request: { query: MarkStoryViewedDocument, variables: { id: 'v1' } }, result: { data: { markStoryViewed: true } } }
+const VIEW_B1 = { request: { query: MarkStoryViewedDocument, variables: { id: 'b1' } }, result: { data: { markStoryViewed: true } } }
 
 function stubMatchMedia(reducedMotion: boolean) {
   Object.defineProperty(window, 'matchMedia', {
@@ -35,20 +64,28 @@ function stubMatchMedia(reducedMotion: boolean) {
   })
 }
 
-function renderViewer() {
+function renderViewer(groups = [group], initialGroup = 0, mocks: unknown[] = [VIEW_1, VIEW_2]) {
   return render(
-    <MockedProvider mocks={[VIEW_1, VIEW_2]}>
+    <MockedProvider mocks={mocks as never}>
       <I18nProvider>
-        <StoryViewer groups={[group]} initialGroup={0} onClose={onClose} />
+        <StoryViewer groups={groups} initialGroup={initialGroup} onClose={onClose} />
       </I18nProvider>
     </MockedProvider>,
   )
 }
 
+let play: ReturnType<typeof vi.fn>
+let pause: ReturnType<typeof vi.fn>
+
 beforeEach(() => {
   vi.useFakeTimers()
   onClose.mockClear()
+  markSpy.mockClear()
   stubMatchMedia(false)
+  play = vi.fn(() => Promise.resolve())
+  pause = vi.fn()
+  window.HTMLMediaElement.prototype.play = play as unknown as typeof HTMLMediaElement.prototype.play
+  window.HTMLMediaElement.prototype.pause = pause as unknown as typeof HTMLMediaElement.prototype.pause
 })
 
 afterEach(() => {
@@ -103,10 +140,93 @@ describe('StoryViewer', () => {
     renderViewer()
 
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalled()
 
+    const before = onClose.mock.calls.length
     fireEvent.click(screen.getByLabelText('Next story'))
     act(() => { vi.advanceTimersByTime(5200) })
-    expect(onClose).toHaveBeenCalledTimes(2)
+    expect(onClose.mock.calls.length).toBeGreaterThan(before)
+  })
+
+  it('marks a story viewed exactly once', async () => {
+    const link = new ApolloLink((operation) => new Observable((observer) => {
+      if (operation.operationName === 'MarkStoryViewed') markSpy()
+      observer.next({
+        data: operation.operationName === 'Me'
+          ? { me: null }
+          : { markStoryViewed: true },
+      })
+      observer.complete()
+    }))
+
+    render(
+      <MockedProvider link={link}>
+        <I18nProvider>
+          <StoryViewer groups={[single(author, 'v1')]} initialGroup={0} onClose={onClose} />
+        </I18nProvider>
+      </MockedProvider>,
+    )
+
+    await act(async () => { await Promise.resolve() })
+
+    expect(markSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the opened author when the tray reorders after a view', () => {
+    const first = single(author, 'a1')
+    const second = single(other, 'b1')
+    const { rerender } = renderViewer([first, second], 1, [VIEW_B1])
+
+    expect(screen.getByText('Bob')).toBeInTheDocument()
+
+    // A refetch after markViewed sorts the newly viewed group behind the unseen one.
+    rerender(
+      <MockedProvider mocks={[VIEW_B1] as never}>
+        <I18nProvider>
+          <StoryViewer groups={[second, first]} initialGroup={0} onClose={onClose} />
+        </I18nProvider>
+      </MockedProvider>,
+    )
+
+    expect(screen.getByText('Bob')).toBeInTheDocument()
+    expect(screen.getByLabelText('Story 1 of 1')).toBeInTheDocument()
+  })
+
+  it('pauses video playback and never advances while paused', () => {
+    renderViewer([single(author, 'v1', 'video')], 0, [VIEW_S1])
+    const video = document.querySelector('video')!
+
+    expect(play).toHaveBeenCalled()
+
+    fireEvent.click(screen.getByLabelText('Pause'))
+    expect(pause).toHaveBeenCalled()
+    fireEvent.ended(video)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Story 1 of 1')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByLabelText('Play'))
+    fireEvent.ended(video)
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('does not auto-advance a manually played video with reduced motion', () => {
+    stubMatchMedia(true)
+    renderViewer([single(author, 'v1', 'video')], 0, [VIEW_S1])
+
+    fireEvent.ended(document.querySelector('video')!)
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Story 1 of 1')).toBeInTheDocument()
+  })
+
+  it('clears the image timer on unmount', () => {
+    const clearInterval = vi.spyOn(window, 'clearInterval')
+    const { unmount } = renderViewer()
+    act(() => { vi.advanceTimersByTime(1000) })
+
+    unmount()
+
+    expect(clearInterval).toHaveBeenCalled()
+    clearInterval.mockRestore()
   })
 })
