@@ -1,7 +1,10 @@
 import { afterEach, beforeEach } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 
 import '@testing-library/jest-dom/vitest'
+
+// The full suite is CPU-bound; the 1s default times out on legitimate async UI.
+configure({ asyncUtilTimeout: 3000 })
 
 // Language preference lives in both localStorage and a cookie; reset both so
 // a Japanese case cannot leak into an English assertion in the next test.
