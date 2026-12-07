@@ -164,7 +164,20 @@ members', unseen groups first.
 **FR-11.3 (M)** Opening a story marks it viewed for that member (never the author);
 the tray ring shows unseen vs viewed. The viewer auto-advances (5s images, video end),
 pauses on long-press or Space, and supports tap zones, arrow keys, swipe and Escape.
+**FR-11.4 (M)** Swiping up in the viewer opens a reply composer pre-filled with the author
+handle; the DM references the live story (author + permalink) and never copies its media.
+A story can also be forwarded into any conversation. After expiry the card reads as
+expired. *(proposal)*
+**FR-11.5 (M)** Members react to a story with one of six reaction types (like, love, haha,
+wow, sad, angry); one reaction per viewer, changeable, and the author is notified once.
 *(proposal)*
+**FR-11.6 (M)** Members report a story from the viewer's more menu with the standard
+reason and optional details; a member cannot report their own story. *(proposal)*
+**FR-11.7 (M)** The author sees the viewer list (avatar, name, time, reaction) for their
+own story, refreshed while open; nobody else can query it. *(proposal)*
+**FR-11.8 (M)** `GET /story/:storyId` (web route) opens a single story through the same
+audience, block and expiry rules as the tray; missing, expired and not-visible are
+indistinguishable. *(proposal)*
 
 See also: [`product.md`](../product.md) (intent), [`business-rules.md`](business-rules.md)
 (rules), [`architecture.md`](architecture.md) (how).
