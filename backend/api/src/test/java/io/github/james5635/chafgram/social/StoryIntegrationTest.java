@@ -15,6 +15,10 @@ import io.github.james5635.chafgram.messaging.Message;
 import io.github.james5635.chafgram.messaging.dto.MessageDto;
 import io.github.james5635.chafgram.messaging.dto.MessageViews;
 import io.github.james5635.chafgram.messaging.service.MessagingService;
+import io.github.james5635.chafgram.moderation.Report;
+import io.github.james5635.chafgram.moderation.ReportReason;
+import io.github.james5635.chafgram.moderation.ReportTargetType;
+import io.github.james5635.chafgram.moderation.service.ReportService;
 import io.github.james5635.chafgram.social.dto.StoryGroupDto;
 import io.github.james5635.chafgram.social.dto.StoryViewerDto;
 import io.github.james5635.chafgram.social.service.BlockService;
@@ -69,6 +73,9 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private MessageViews messageViews;
+
+	@Autowired
+	private ReportService reports;
 
 	private User admin;
 	private User member;
@@ -219,6 +226,20 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
 
 		assertThatThrownBy(() -> messaging.send(outsider, member.getId(), null, null, story.getId()))
+				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void membersCanReportAStoryButNotTheirOwn() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+
+		Report report = reports.file(admin, ReportTargetType.STORY, story.getId(), ReportReason.HARASSMENT, null);
+		assertThat(report.getId()).isNotNull();
+
+		assertThatThrownBy(() -> reports.file(member, ReportTargetType.STORY, story.getId(), ReportReason.SPAM, null))
+				.isInstanceOf(ApiException.class);
+		assertThatThrownBy(() -> reports.file(admin, ReportTargetType.STORY, 999_999L, ReportReason.SPAM, null))
 				.isInstanceOf(ApiException.class);
 	}
 
