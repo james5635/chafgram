@@ -28,10 +28,12 @@ export default function StoryViewer({
   groups,
   initialGroup,
   onClose,
+  readOnly = false,
 }: {
   groups: StoryGroup[]
   initialGroup: number
   onClose: () => void
+  readOnly?: boolean
 }) {
   const { t, language } = useI18n()
   const autoAdvanceMs = useStoryAutoAdvanceMs()
@@ -107,12 +109,12 @@ export default function StoryViewer({
 
   // Record a view once per segment (the author is never recorded server-side).
   useEffect(() => {
-    if (!story || story.viewed || marked.current.has(story.id)) return
+    if (readOnly || !story || story.viewed || marked.current.has(story.id)) return
     marked.current.add(story.id)
     void markViewed({ variables: { id: story.id } }).catch(() => {
       // Expired or blocked since the tray loaded — ignore; the viewer stays usable.
     })
-  }, [story, markViewed])
+  }, [story, markViewed, readOnly])
 
   // Image timer; videos advance on `ended` instead.
   useEffect(() => {
@@ -268,7 +270,7 @@ export default function StoryViewer({
             const dy = event.clientY - start.y
             if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) {
               if (dy > 0) onClose()
-              else if (!group.isSelf) setReplyOpen(true)
+              else if (!group.isSelf && !readOnly) setReplyOpen(true)
               return
             }
             if (Math.abs(dx) > 60) {
@@ -331,7 +333,7 @@ export default function StoryViewer({
             <span className="text-sm font-semibold">{group.member.displayName}</span>
             <span className="text-xs text-white/70">{formatCreatedAt(story.createdAt, language)}</span>
             <div className="ml-auto flex items-center gap-1">
-              {group.isSelf && (
+              {group.isSelf && !readOnly && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -343,17 +345,19 @@ export default function StoryViewer({
                   <Eye aria-hidden="true" />
                 </Button>
               )}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setShareOpen(true)}
-                aria-label={t('stories.share')}
-                className="text-white hover:bg-white/10 hover:text-white"
-              >
-                <Share2 aria-hidden="true" />
-              </Button>
-              {!group.isSelf && (
+              {!readOnly && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShareOpen(true)}
+                  aria-label={t('stories.share')}
+                  className="text-white hover:bg-white/10 hover:text-white"
+                >
+                  <Share2 aria-hidden="true" />
+                </Button>
+              )}
+              {!group.isSelf && !readOnly && (
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     render={
@@ -406,7 +410,7 @@ export default function StoryViewer({
             </div>
           )}
 
-          {!group.isSelf && (
+          {!group.isSelf && !readOnly && (
             <div className="absolute inset-x-0 bottom-4 z-20 flex justify-center">
               <StoryReactions story={story} />
             </div>

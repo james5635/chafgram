@@ -1,0 +1,44 @@
+query Highlights($username: String!) {
+  highlights(username: $username) {
+    id
+    title
+    coverUrl
+    coverKind
+    coverMediaId
+    coverStoryId
+    storyCount
+    createdAt
+  }
+}
+
+query HighlightPlayback($id: ID!) {
+  highlight(id: $id) {
+    id
+    title
+    owner {
+      id
+      username
+      displayName
+      avatarMediaId
+      avatarUrl
+    }
+    stories {
+      id
+      mediaId
+      mediaUrl
+      mediaKind
+      createdAt
+      expiresAt
+      viewed
+      myReaction
+      overlays
+      author {
+        id
+        username
+        displayName
+        avatarMediaId
+        avatarUrl
+      }
+    }
+  }
+}

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import AppShell from '@/components/AppShell'
 import EditProfileDialog from '@/components/EditProfileDialog'
 import PostCard from '@/components/PostCard'
+import HighlightsRow from '@/components/HighlightsRow'
 import FollowButton from '@/components/FollowButton'
 import { profileCoverPlaceholder } from '@/lib/placeholders'
 import { toPostCardData } from '@/lib/post-mappers'
@@ -206,6 +207,8 @@ export function Profile() {
 
           </div>
         </Card>
+
+        {member && <HighlightsRow username={member.username} isSelf={isSelf} />}
 
         <section className="mt-8 space-y-6">
           <div aria-busy={postsPending}>

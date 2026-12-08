@@ -297,6 +297,29 @@ describe('StoryViewer', () => {
     expect(screen.getByLabelText('Story 1 of 2')).toBeInTheDocument()
   })
 
+  it('read-only playback hides interactions and does not mark views', async () => {
+    const markSpy = vi.fn()
+    const link = new ApolloLink((operation) => new Observable((observer) => {
+      if (operation.operationName === 'MarkStoryViewed') markSpy()
+      observer.next({ data: operation.operationName === 'Me' ? { me: null } : { markStoryViewed: true } })
+      observer.complete()
+    }))
+    render(
+      <MockedProvider link={link}>
+        <I18nProvider>
+          <StoryViewer groups={[group]} initialGroup={0} onClose={onClose} readOnly />
+        </I18nProvider>
+      </MockedProvider>,
+    )
+    await act(async () => { await Promise.resolve() })
+
+    expect(markSpy).not.toHaveBeenCalled()
+    expect(screen.queryByLabelText('Send to…')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('reply')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('React to this story')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Pause')).toBeInTheDocument()
+  })
+
   it('opens the share sheet from the header', () => {
     renderViewer()
     fireEvent.click(screen.getByLabelText('Send to…'))
