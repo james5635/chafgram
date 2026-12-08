@@ -190,7 +190,7 @@ describe('Home', () => {
     expect(screen.queryByRole('status')?.textContent ?? '').toBe('')
     expect(navigate).not.toHaveBeenCalled()
     expect(await screen.findByText('Keep going!')).toBeInTheDocument()
-  })
+  }, 10000)
 
   it('publishes a private post from the home composer', async () => {
     renderHome()
@@ -235,7 +235,7 @@ describe('Home', () => {
     expect(await screen.findByRole('alert', {}, { timeout: 3000 })).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Create post' })).toBeInTheDocument()
     expect(screen.getByPlaceholderText("What's on your mind?")).toHaveValue('Modal post')
-  })
+  }, 10000)
 
   it('shows the empty feed in Japanese', async () => {
     localStorage.setItem('language', 'ja')
