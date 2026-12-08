@@ -201,5 +201,12 @@ A highlight replays its stories sequentially in the viewer without expiry and is
 anyone who can see the profile (blocks still apply); only the owner can create, rename,
 re-cover (a story frame or an uploaded image) or delete one. *(proposal)*
 
+**FR-11.14 (M)** The author has a private archive of expired stories, browsable as a month
+calendar in the viewer's timezone; a day opens its stories with read-only replay. No other
+member (admin included) can read it. *(proposal)*
+**FR-11.15 (M)** The archive shows author-only insights per story, day and month: views,
+replies, shares and early exits (a viewer leaving before the sequence finishes, counted per
+departure; DM story context distinguishes replies from shares). *(proposal)*
+
 See also: [`product.md`](../product.md) (intent), [`business-rules.md`](business-rules.md)
 (rules), [`architecture.md`](architecture.md) (how).
