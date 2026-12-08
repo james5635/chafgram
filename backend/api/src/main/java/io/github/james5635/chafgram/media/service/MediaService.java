@@ -17,6 +17,7 @@ import java.awt.image.BufferedImage;
 import java.util.Map;
 import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
 import io.github.james5635.chafgram.media.utils.BlurhashEncoder;
+import io.github.james5635.chafgram.identity.repository.LoginImageRepository;
 import io.github.james5635.chafgram.media.utils.MediaStorage;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.MediaKind;
@@ -35,13 +36,15 @@ public class MediaService {
 	private final MediaAssetRepository mediaAssets;
 	private final ApplicationEventPublisher eventPublisher;
 	private final AuditService audit;
+	private final LoginImageRepository loginImages;
 
 	public MediaService(MediaStorage storage, MediaAssetRepository mediaAssets,
-			ApplicationEventPublisher eventPublisher, AuditService audit) {
+			ApplicationEventPublisher eventPublisher, AuditService audit, LoginImageRepository loginImages) {
 		this.storage = storage;
 		this.mediaAssets = mediaAssets;
 		this.eventPublisher = eventPublisher;
 		this.audit = audit;
+		this.loginImages = loginImages;
 	}
 
 	@Transactional
@@ -128,6 +131,8 @@ public class MediaService {
 		}
 		asset.setStatus(MediaStatus.DELETED);
 		mediaAssets.save(asset);
+		// Public login artwork must not keep pointing at a tombstoned asset.
+		loginImages.deleteByMediaId(mediaId);
 		audit.log(actor.getId(), "media.delete", "media", asset.getId(),
 				Map.of("ownerUserId", asset.getOwnerUserId(),
 						"kind", asset.getKind().name().toLowerCase()));

@@ -26,6 +26,6 @@ public class PublicQueryResolver {
 	public WorkspaceDto workspace() {
 		WorkspaceResponse w = workspaceService.get();
 		return new WorkspaceDto(w.name(), w.slug(), w.primaryColor(), w.logoMediaId(),
-				w.storyTtlHours(), w.storyAutoAdvanceSeconds());
+				w.storyTtlHours(), w.storyAutoAdvanceSeconds(), w.loginImages());
 	}
 }

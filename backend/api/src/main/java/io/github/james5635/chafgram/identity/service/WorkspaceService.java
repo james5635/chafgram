@@ -2,6 +2,7 @@ package io.github.james5635.chafgram.identity.service;
 
 import io.github.james5635.chafgram.common.ApiException;
 import io.github.james5635.chafgram.identity.dto.UpdateWorkspaceRequest;
+import io.github.james5635.chafgram.identity.dto.LoginImageDto;
 import io.github.james5635.chafgram.identity.dto.WorkspaceResponse;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.MediaKind;
@@ -25,17 +26,19 @@ public class WorkspaceService {
 	private final WorkspaceSettingsRepository settings;
 	private final MemberAccess access;
 	private final MediaValidation mediaValidation;
+	private final LoginImageService loginImages;
 
 	public WorkspaceService(WorkspaceSettingsRepository settings, MemberAccess access,
-			MediaValidation mediaValidation) {
+			MediaValidation mediaValidation, LoginImageService loginImages) {
 		this.settings = settings;
 		this.access = access;
 		this.mediaValidation = mediaValidation;
+		this.loginImages = loginImages;
 	}
 
 	@Transactional(readOnly = true)
 	public WorkspaceResponse get() {
-		return toResponse(singleton());
+		return toResponse(singleton(), loginImages.list());
 	}
 
 	@Transactional
@@ -75,7 +78,7 @@ public class WorkspaceService {
 		}
 
 		settings.save(workspace);
-		return toResponse(workspace);
+		return toResponse(workspace, loginImages.list());
 	}
 
 	private WorkspaceSettings singleton() {
@@ -84,13 +87,14 @@ public class WorkspaceService {
 						"workspace_settings singleton (id=1) is missing"));
 	}
 
-	static WorkspaceResponse toResponse(WorkspaceSettings workspace) {
+	static WorkspaceResponse toResponse(WorkspaceSettings workspace, List<LoginImageDto> loginImages) {
 		return new WorkspaceResponse(
 				workspace.getName(),
 				workspace.getSlug(),
 				workspace.getPrimaryColor(),
 				workspace.getLogoMediaId(),
 				workspace.getStoryTtlHours() == null ? 24 : workspace.getStoryTtlHours(),
-				workspace.getStoryAutoAdvanceSeconds() == null ? 5 : workspace.getStoryAutoAdvanceSeconds());
+				workspace.getStoryAutoAdvanceSeconds() == null ? 5 : workspace.getStoryAutoAdvanceSeconds(),
+				loginImages);
 	}
 }

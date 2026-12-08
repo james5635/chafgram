@@ -148,6 +148,15 @@ class WorkspaceControllerTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void workspaceExposesLoginImages() throws Exception {
+		mockMvc.perform(post("/graphql").with(csrf()).contentType("application/json")
+						.content("{\"query\":\"{ workspace { loginImages { id mediaId } } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.workspace.loginImages").isArray());
+	}
+
+	@Test
 	@WithMockUser(username = "alice", roles = "MEMBER")
 	void memberCannotUpdateWorkspace() throws Exception {
 		mockMvc.perform(post("/graphql")

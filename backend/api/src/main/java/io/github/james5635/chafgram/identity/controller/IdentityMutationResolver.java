@@ -1,5 +1,7 @@
 package io.github.james5635.chafgram.identity.controller;
 
+import io.github.james5635.chafgram.identity.LoginImage;
+import io.github.james5635.chafgram.identity.dto.LoginImageDto;
 import io.github.james5635.chafgram.identity.dto.MemberDetailDto;
 import io.github.james5635.chafgram.identity.dto.MemberResponse;
 import io.github.james5635.chafgram.identity.dto.UpdateWorkspaceRequest;
@@ -17,6 +19,7 @@ import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import io.github.james5635.chafgram.identity.service.AccountFlowService;
 import io.github.james5635.chafgram.identity.service.MemberAccess;
+import io.github.james5635.chafgram.identity.service.LoginImageService;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.identity.service.WorkspaceService;
 import io.github.james5635.chafgram.identity.utils.Validation;
@@ -34,17 +37,20 @@ public class IdentityMutationResolver {
 
 	private final MemberService memberService;
 	private final WorkspaceService workspaceService;
+	private final LoginImageService loginImages;
 	private final AccountFlowService accountFlows;
 	private final MemberAccess access;
 	private final CurrentMember current;
 
 	public IdentityMutationResolver(MemberService memberService, WorkspaceService workspaceService,
-			AccountFlowService accountFlows, MemberAccess access, CurrentMember current) {
+			AccountFlowService accountFlows, MemberAccess access, CurrentMember current,
+			LoginImageService loginImages) {
 		this.memberService = memberService;
 		this.workspaceService = workspaceService;
 		this.accountFlows = accountFlows;
 		this.access = access;
 		this.current = current;
+		this.loginImages = loginImages;
 	}
 
 	@MutationMapping
@@ -57,7 +63,21 @@ public class IdentityMutationResolver {
 				new UpdateWorkspaceRequest(name, slug, primaryColor, logoMediaId,
 						storyTtlHours, storyAutoAdvanceSeconds));
 		return new WorkspaceDto(updated.name(), updated.slug(), updated.primaryColor(),
-				updated.logoMediaId(), updated.storyTtlHours(), updated.storyAutoAdvanceSeconds());
+				updated.logoMediaId(), updated.storyTtlHours(), updated.storyAutoAdvanceSeconds(),
+				updated.loginImages());
+	}
+
+	@MutationMapping
+	@PreAuthorize("hasRole('ADMIN')")
+	public LoginImageDto addLoginImage(@Argument Long mediaId) {
+		LoginImage image = loginImages.add(current.require().getUsername(), mediaId);
+		return new LoginImageDto(image.getId(), image.getMediaId());
+	}
+
+	@MutationMapping
+	@PreAuthorize("hasRole('ADMIN')")
+	public boolean removeLoginImage(@Argument Long id) {
+		return loginImages.remove(current.require().getUsername(), id);
 	}
 
 	@MutationMapping
