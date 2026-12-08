@@ -183,6 +183,28 @@ describe('Admin dashboard', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Remove login image 9' })).not.toBeInTheDocument())
   })
 
+  it('shows an error when login images cannot load', async () => {
+    renderAdmin([
+      meMock(), meMock(), membersMock, reportsMock, auditMock,
+      { request: { query: WorkspaceDocument }, error: new Error('boom') },
+    ])
+    fireEvent.click(await screen.findByRole('tab', { name: 'Login images' }))
+
+    expect(await screen.findByText('Could not load the login images.')).toBeInTheDocument()
+  })
+
+  it('surfaces a failed login image removal', async () => {
+    renderAdmin([
+      meMock(), meMock(), membersMock, reportsMock, auditMock,
+      { request: { query: WorkspaceDocument }, result: { data: { workspace: { ...WORKSPACE, loginImages: [LOGIN_IMAGE] } } } },
+      { request: { query: RemoveLoginImageDocument, variables: { id: '1' } }, error: new Error('offline') },
+    ])
+    fireEvent.click(await screen.findByRole('tab', { name: 'Login images' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove login image 9' }))
+
+    expect(await screen.findByText('Could not remove the image.')).toBeInTheDocument()
+  })
+
   it('turns non-admins away', async () => {
     renderAdmin([meMock({ ...ME_ADMIN, role: 'member' }), meMock({ ...ME_ADMIN, role: 'member' })])
 

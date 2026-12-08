@@ -162,6 +162,12 @@ describe('Login screen without passkeys', () => {
     expect(region).toHaveAttribute('aria-busy', 'false')
   })
 
+  it('uses the translucent floating card', () => {
+    renderLogin()
+
+    expect(screen.getByTestId('login-card')).toHaveClass('login-card')
+  })
+
   it('shows a login background photo when one is configured', async () => {
     renderLogin([workspaceMock([LOGIN_IMAGE])])
     expect(await screen.findByTestId('login-background')).toHaveAttribute('src', '/api/login-images/9')

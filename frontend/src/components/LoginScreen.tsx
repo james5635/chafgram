@@ -68,8 +68,8 @@ export default function LoginScreen() {
           </>
         )}
         <section
-          className="island-shell rise-in relative z-10 w-full max-w-md rounded-2xl p-8 shadow-2xl backdrop-blur-md sm:p-12"
-          style={{ backgroundColor: 'color-mix(in oklab, var(--surface-strong) 82%, transparent)' }}
+          data-testid="login-card"
+          className="login-card rise-in relative z-10 w-full max-w-md rounded-2xl border border-[var(--line)] p-8 shadow-2xl backdrop-blur-md sm:p-12"
           aria-busy={busy}
         >
           <div inert={busy ? true : undefined}>

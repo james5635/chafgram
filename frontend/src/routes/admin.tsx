@@ -382,11 +382,11 @@ function WorkspacePanel() {
 function LoginImagesPanel() {
   const { t } = useI18n()
   const fileInput = useRef<HTMLInputElement>(null)
-  const { data, loading } = useQuery(WorkspaceDocument)
+  const { data, loading, error } = useQuery(WorkspaceDocument)
   const [addLoginImage] = useMutation(AddLoginImageDocument, { refetchQueries: [WorkspaceDocument] })
   const [removeLoginImage] = useMutation(RemoveLoginImageDocument, { refetchQueries: [WorkspaceDocument] })
   const [uploading, setUploading] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<string | null>(null)
   const images = data?.workspace.loginImages ?? []
   const full = images.length >= 10
 
@@ -394,14 +394,30 @@ function LoginImagesPanel() {
     const file = files?.[0]
     if (!file) return
     setUploading(true)
-    setFailed(false)
+    setFailed(null)
+    let asset
     try {
-      const asset = await uploadMedia(file, { onProgress: () => {} })
+      asset = await uploadMedia(file, { onProgress: () => {} })
+    } catch {
+      setFailed(t('loginImages.uploadFailed'))
+      setUploading(false)
+      return
+    }
+    try {
       await addLoginImage({ variables: { mediaId: String(asset.id) } })
     } catch {
-      setFailed(true)
+      setFailed(t('loginImages.addFailed'))
     } finally {
       setUploading(false)
+    }
+  }
+
+  async function remove(id: string) {
+    setFailed(null)
+    try {
+      await removeLoginImage({ variables: { id } })
+    } catch {
+      setFailed(t('loginImages.removeFailed'))
     }
   }
 
@@ -430,7 +446,8 @@ function LoginImagesPanel() {
         <span className="text-xs text-[var(--sea-ink-soft)]">{t('loginImages.limit', { max: 10 })}</span>
       </div>
 
-      {failed && <Alert variant="destructive"><AlertDescription>{t('loginImages.uploadFailed')}</AlertDescription></Alert>}
+      {error && <Alert variant="destructive"><AlertDescription>{t('loginImages.loadFailed')}</AlertDescription></Alert>}
+      {failed && <Alert variant="destructive"><AlertDescription>{failed}</AlertDescription></Alert>}
       {loading && images.length === 0 && <Skeleton className="h-40 rounded-xl" />}
       {!loading && images.length === 0 && (
         <Empty><EmptyHeader><EmptyTitle>{t('loginImages.empty')}</EmptyTitle></EmptyHeader></Empty>
@@ -445,7 +462,7 @@ function LoginImagesPanel() {
               size="icon-xs"
               variant="outline"
               aria-label={`${t('loginImages.remove')} ${image.mediaId}`}
-              onClick={() => void removeLoginImage({ variables: { id: image.id } })}
+              onClick={() => void remove(image.id)}
               className="absolute right-1 top-1 rounded-full"
             >
               <X aria-hidden="true" />
