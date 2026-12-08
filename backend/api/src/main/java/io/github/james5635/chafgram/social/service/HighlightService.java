@@ -5,8 +5,10 @@ import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.identity.service.MemberAccess;
 import io.github.james5635.chafgram.media.MediaAsset;
+import io.github.james5635.chafgram.media.MediaKind;
 import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
 import io.github.james5635.chafgram.media.service.MediaUrlService;
+import io.github.james5635.chafgram.media.service.MediaValidation;
 import io.github.james5635.chafgram.social.Highlight;
 import io.github.james5635.chafgram.social.HighlightStory;
 import io.github.james5635.chafgram.social.Story;
@@ -41,11 +43,12 @@ public class HighlightService {
 	private final MemberAccess access;
 	private final BlockService blocks;
 	private final StoryService storyService;
+	private final MediaValidation mediaValidation;
 
 	public HighlightService(HighlightRepository highlights, HighlightStoryRepository highlightStories,
 			StoryRepository stories, MediaAssetRepository mediaAssets, MediaUrlService mediaUrls,
 			UserRepository users, Views memberViews, MemberAccess access, BlockService blocks,
-			StoryService storyService) {
+			StoryService storyService, MediaValidation mediaValidation) {
 		this.highlights = highlights;
 		this.highlightStories = highlightStories;
 		this.stories = stories;
@@ -56,6 +59,7 @@ public class HighlightService {
 		this.access = access;
 		this.blocks = blocks;
 		this.storyService = storyService;
+		this.mediaValidation = mediaValidation;
 	}
 
 	@Transactional
@@ -91,6 +95,53 @@ public class HighlightService {
 		}
 		addEntry(highlightId, story.getId(), (int) count);
 		return highlight;
+	}
+
+	@Transactional
+	public Highlight update(User actor, Long highlightId, String title, Long coverStoryId, Long coverMediaId) {
+		access.requireWriteable(actor);
+		Highlight highlight = ownedHighlight(actor, highlightId);
+		if (coverStoryId != null && coverMediaId != null) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Choose one cover source");
+		}
+		if (title != null) {
+			String trimmed = title.trim();
+			if (trimmed.isEmpty() || trimmed.length() > MAX_TITLE) {
+				throw new ApiException(HttpStatus.BAD_REQUEST,
+						"A highlight title of 1-" + MAX_TITLE + " characters is required");
+			}
+			highlight.setTitle(trimmed);
+		}
+		if (coverStoryId != null) {
+			if (!highlightStories.existsByHighlightIdAndStoryId(highlightId, coverStoryId)) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "Story is not in this highlight");
+			}
+			highlight.setCoverStoryId(coverStoryId);
+			highlight.setCoverMediaId(null);
+		}
+		if (coverMediaId != null) {
+			MediaAsset cover = mediaValidation
+					.validateAttachable(actor, List.of(coverMediaId), 1, MediaKind.IMAGE)
+					.get(0);
+			highlight.setCoverMediaId(cover.getId());
+			highlight.setCoverStoryId(null);
+		}
+		return highlights.save(highlight);
+	}
+
+	@Transactional
+	public Highlight clearCover(User actor, Long highlightId) {
+		access.requireWriteable(actor);
+		Highlight highlight = ownedHighlight(actor, highlightId);
+		highlight.setCoverMediaId(null);
+		highlight.setCoverStoryId(null);
+		return highlights.save(highlight);
+	}
+
+	@Transactional
+	public void delete(User actor, Long highlightId) {
+		access.requireWriteable(actor);
+		highlights.delete(ownedHighlight(actor, highlightId));
 	}
 
 	@Transactional(readOnly = true)

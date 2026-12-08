@@ -71,6 +71,9 @@ type Mutation {
   addCloseFriend(userId: ID!): Boolean!
   createHighlight(title: String!, storyId: ID!): Highlight!
   addStoryToHighlight(highlightId: ID!, storyId: ID!): Highlight!
+  updateHighlight(id: ID!, title: String, coverStoryId: ID, coverMediaId: ID): Highlight!
+  clearHighlightCover(id: ID!): Highlight!
+  deleteHighlight(id: ID!): Boolean!
   removeCloseFriend(userId: ID!): Boolean!
   unblockMember(id: ID!): Boolean!
   reactToPost(id: ID!, type: ReactionType!): ReactionSummary!

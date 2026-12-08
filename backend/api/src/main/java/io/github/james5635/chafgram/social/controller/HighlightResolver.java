@@ -47,4 +47,23 @@ public class HighlightResolver {
 		User actor = current.require();
 		return highlights.toDto(highlights.addStory(actor, highlightId, storyId), actor);
 	}
+
+	@MutationMapping
+	public HighlightDto updateHighlight(@Argument Long id, @Argument String title,
+			@Argument Long coverStoryId, @Argument Long coverMediaId) {
+		User actor = current.require();
+		return highlights.toDto(highlights.update(actor, id, title, coverStoryId, coverMediaId), actor);
+	}
+
+	@MutationMapping
+	public HighlightDto clearHighlightCover(@Argument Long id) {
+		User actor = current.require();
+		return highlights.toDto(highlights.clearCover(actor, id), actor);
+	}
+
+	@MutationMapping
+	public boolean deleteHighlight(@Argument Long id) {
+		highlights.delete(current.require(), id);
+		return true;
+	}
 }

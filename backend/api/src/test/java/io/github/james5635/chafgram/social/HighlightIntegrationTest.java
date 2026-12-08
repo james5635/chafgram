@@ -149,6 +149,43 @@ class HighlightIntegrationTest extends AbstractIntegrationTest {
 				.isInstanceOf(ApiException.class);
 	}
 
+	@Test
+	void updatesTitleAndCoverExplicitly() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		Highlight highlight = highlights.create(member, "Trip", story.getId());
+		MediaAsset cover = image(member);
+
+		highlights.update(member, highlight.getId(), "Summer", null, cover.getId());
+		assertThat(highlights.list(member, "bob").get(0).coverMediaId()).isEqualTo(cover.getId());
+
+		highlights.update(member, highlight.getId(), "Renamed", null, null);
+		assertThat(highlights.list(member, "bob").get(0).coverMediaId()).isEqualTo(cover.getId());
+
+		highlights.update(member, highlight.getId(), null, story.getId(), null);
+		assertThat(highlights.list(member, "bob").get(0).coverStoryId()).isEqualTo(story.getId());
+
+		highlights.clearCover(member, highlight.getId());
+		assertThat(highlights.list(member, "bob").get(0).coverMediaId()).isNull();
+		assertThat(highlights.list(member, "bob").get(0).coverStoryId()).isNull();
+
+		assertThatThrownBy(() -> highlights.update(member, highlight.getId(), null, story.getId(), cover.getId()))
+				.isInstanceOf(ApiException.class);
+		assertThatThrownBy(() -> highlights.update(outsider, highlight.getId(), "Nope", null, null))
+				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void deletesOnlyYourOwnHighlightWithoutTouchingStories() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		Highlight highlight = highlights.create(member, "Trip", story.getId());
+
+		assertThatThrownBy(() -> highlights.delete(outsider, highlight.getId())).isInstanceOf(ApiException.class);
+		highlights.delete(member, highlight.getId());
+		assertThat(highlightStories.countByHighlightId(highlight.getId())).isZero();
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM stories WHERE id = ?", Integer.class, story.getId()))
+				.isEqualTo(1);
+	}
+
 	private MediaAsset image(User owner) {
 		MediaAsset asset = new MediaAsset();
 		asset.setOwnerUserId(owner.getId());
