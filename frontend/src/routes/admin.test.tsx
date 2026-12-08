@@ -100,6 +100,8 @@ describe('Admin dashboard', () => {
     ])
 
     expect(await screen.findByText('Maya')).toBeInTheDocument()
+    // The section nav sits in a left column on desktop, like Settings.
+    expect(document.querySelector('[data-slot="tabs"]')).toHaveAttribute('data-orientation', 'vertical')
 
     fireEvent.click(screen.getByRole('button', { name: 'Admin' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeDisabled())

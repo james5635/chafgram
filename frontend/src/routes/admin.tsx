@@ -66,8 +66,8 @@ export function Admin() {
           {t('admin.title')}
         </h1>
 
-        <Tabs defaultValue="members" className="gap-5 md:flex-row md:items-start">
-          <TabsList className="h-fit w-full justify-start gap-1 bg-transparent p-0 md:w-48 md:shrink-0 md:flex-col">
+        <Tabs defaultValue="members" orientation="vertical" className="flex flex-col gap-5 sm:flex-row">
+          <TabsList className="h-fit w-full justify-start gap-1 bg-transparent p-0 sm:w-48 sm:shrink-0">
             <TabsTrigger value="members" className={navItem}>{t('admin.tabs.members')}</TabsTrigger>
             <TabsTrigger value="reports" className={navItem}>{t('admin.tabs.reports')}</TabsTrigger>
             <TabsTrigger value="audit" className={navItem}>{t('admin.tabs.audit')}</TabsTrigger>
