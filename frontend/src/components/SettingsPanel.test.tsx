@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MockedProvider } from '@apollo/client/testing/react'
 
 import SettingsPanel from './SettingsPanel'
-import { CloseFriendsDocument, MeDocument, SetLanguageDocument, UpdateWorkspaceDocument, WorkspaceDocument } from '../generated/graphql'
+import { CloseFriendsDocument, MeDocument, SetLanguageDocument } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
 
 const MEMBER = {
@@ -27,18 +27,8 @@ const MEMBER = {
   createdAt: '2024-03-01T00:00:00Z',
 }
 
-const WORKSPACE = {
-  __typename: 'Workspace' as const,
-  name: 'Chafgram',
-  slug: 'chafgram',
-  primaryColor: null,
-  logoMediaId: null,
-  storyTtlHours: 24,
-  storyAutoAdvanceSeconds: 5,
-}
-
-function renderPanel(extraMocks: unknown[] = [], me = MEMBER) {
-  const currentMeMock = { request: { query: MeDocument }, result: { data: { me } } }
+function renderPanel(extraMocks: unknown[] = []) {
+  const currentMeMock = { request: { query: MeDocument }, result: { data: { me: MEMBER } } }
   return render(
     <MockedProvider mocks={[currentMeMock, currentMeMock, currentMeMock, ...(extraMocks as never[])]}>
       <I18nProvider>
@@ -49,31 +39,6 @@ function renderPanel(extraMocks: unknown[] = [], me = MEMBER) {
 }
 
 describe('SettingsPanel', () => {
-  it('lets an admin save story durations', async () => {
-    renderPanel([
-      { request: { query: WorkspaceDocument }, result: { data: { workspace: WORKSPACE } } },
-      {
-        request: {
-          query: UpdateWorkspaceDocument,
-          variables: { storyTtlHours: 48, storyAutoAdvanceSeconds: 5 },
-        },
-        result: { data: { updateWorkspace: { ...WORKSPACE, storyTtlHours: 48 } } },
-      },
-    ])
-
-    fireEvent.click(await screen.findByRole('tab', { name: 'Workspace' }))
-    fireEvent.change(await screen.findByLabelText('Story expiry (hours)'), { target: { value: '48' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
-    expect(await screen.findByText('Workspace settings saved')).toBeInTheDocument()
-  })
-
-  it('hides the workspace tab from members', async () => {
-    renderPanel([], { ...MEMBER, role: 'member' })
-    await screen.findByRole('tab', { name: 'General' })
-    expect(screen.queryByRole('tab', { name: 'Workspace' })).not.toBeInTheDocument()
-  })
-
   it('opens the privacy tab with the close friends manager', async () => {
     renderPanel([{ request: { query: CloseFriendsDocument }, result: { data: { closeFriends: [] } } }])
 
@@ -118,10 +83,10 @@ describe('SettingsPanel', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: 'Notifications' }))
 
-    const checkboxes = screen.getAllByRole('checkbox')
-    expect(checkboxes).toHaveLength(3)
-    for (const checkbox of checkboxes) {
-      expect(checkbox).toHaveAttribute('data-slot', 'checkbox')
+    const switches = screen.getAllByRole('switch')
+    expect(switches).toHaveLength(3)
+    for (const item of switches) {
+      expect(item).toHaveAttribute('data-slot', 'switch')
     }
   })
 

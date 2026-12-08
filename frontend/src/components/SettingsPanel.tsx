@@ -1,18 +1,16 @@
 import { useMutation, useQuery } from '@apollo/client/react'
 import { useState } from 'react'
-import { Bell, Building2, Languages, Palette, Shield, UserRound } from 'lucide-react'
+import { Bell, Languages, Palette, Shield, UserRound } from 'lucide-react'
 import ThemePicker from './ThemePicker'
 import CloseFriendsManager from './CloseFriendsManager'
-import { MeDocument, SetLanguageDocument, UpdateWorkspaceDocument, WorkspaceDocument } from '../generated/graphql'
+import { MeDocument, SetLanguageDocument } from '../generated/graphql'
 import { useI18n } from '../i18n'
 import type { Language } from '../i18n'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -27,29 +25,7 @@ export default function SettingsPanel() {
   const [saveLanguage] = useMutation(SetLanguageDocument)
   const [error, setError] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
-  const [ttlOverride, setTtlOverride] = useState<string | null>(null)
-  const [autoAdvanceOverride, setAutoAdvanceOverride] = useState<string | null>(null)
-  const [workspaceSaved, setWorkspaceSaved] = useState(false)
-  const [workspaceError, setWorkspaceError] = useState(false)
   const me = data?.me
-  const isAdmin = me?.role === 'admin'
-  const { data: workspaceData } = useQuery(WorkspaceDocument, { skip: !isAdmin })
-  const [updateWorkspace, { loading: savingWorkspace }] = useMutation(UpdateWorkspaceDocument)
-  const ttl = ttlOverride ?? String(workspaceData?.workspace.storyTtlHours ?? '')
-  const autoAdvance = autoAdvanceOverride ?? String(workspaceData?.workspace.storyAutoAdvanceSeconds ?? '')
-
-  async function saveWorkspace() {
-    setWorkspaceSaved(false)
-    setWorkspaceError(false)
-    try {
-      await updateWorkspace({
-        variables: { storyTtlHours: Number(ttl), storyAutoAdvanceSeconds: Number(autoAdvance) },
-      })
-      setWorkspaceSaved(true)
-    } catch {
-      setWorkspaceError(true)
-    }
-  }
 
   async function chooseLanguage(next: Language) {
     if (next === language) return
@@ -87,12 +63,6 @@ export default function SettingsPanel() {
           <Shield aria-hidden="true" />
           {t('settings.privacy')}
         </TabsTrigger>
-        {isAdmin && (
-          <TabsTrigger value="workspace" className={navItem}>
-            <Building2 aria-hidden="true" />
-            {t('settings.workspace')}
-          </TabsTrigger>
-        )}
       </TabsList>
 
       <div className="min-w-0 flex-1 overflow-y-auto">
@@ -158,21 +128,21 @@ export default function SettingsPanel() {
                 <p className="m-0 text-sm text-[var(--sea-ink)]">{t('settings.newFollowers')}</p>
                 <p className="m-0 mt-0.5 text-[0.75rem] text-[var(--sea-ink-soft)]">{t('settings.newFollowersHint')}</p>
               </span>
-              <Checkbox id="notify-followers" defaultChecked />
+              <Switch id="notify-followers" defaultChecked />
             </label>
             <label htmlFor="notify-comments" className="flex items-center justify-between px-4 py-3 cursor-pointer group">
               <span>
                 <p className="m-0 text-sm text-[var(--sea-ink)]">{t('settings.comments')}</p>
                 <p className="m-0 mt-0.5 text-[0.75rem] text-[var(--sea-ink-soft)]">{t('settings.commentsHint')}</p>
               </span>
-              <Checkbox id="notify-comments" defaultChecked />
+              <Switch id="notify-comments" defaultChecked />
             </label>
             <label htmlFor="notify-messages" className="flex items-center justify-between px-4 py-3 cursor-pointer group">
               <span>
                 <p className="m-0 text-sm text-[var(--sea-ink)]">{t('settings.directMessages')}</p>
                 <p className="m-0 mt-0.5 text-[0.75rem] text-[var(--sea-ink-soft)]">{t('settings.directMessagesHint')}</p>
               </span>
-              <Checkbox id="notify-messages" defaultChecked />
+              <Switch id="notify-messages" defaultChecked />
             </label>
           </div>
         </TabsContent>
@@ -181,55 +151,6 @@ export default function SettingsPanel() {
           <CloseFriendsManager />
         </TabsContent>
 
-        <TabsContent value="workspace">
-          {!workspaceData ? (
-            <Skeleton className="h-40 w-full" />
-          ) : (
-            <div className="flex flex-col gap-4">
-              <FieldGroup>
-                <Field>
-                  <FieldLabel htmlFor="story-ttl">{t('workspace.storyExpiry')}</FieldLabel>
-                  <Input
-                    id="story-ttl"
-                    type="number"
-                    min={1}
-                    max={168}
-                    value={ttl}
-                    onChange={(event) => setTtlOverride(event.target.value)}
-                  />
-                  <p className="m-0 text-xs text-[var(--sea-ink-soft)]">{t('workspace.storyExpiryHint')}</p>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="story-auto-advance">{t('workspace.autoAdvance')}</FieldLabel>
-                  <Input
-                    id="story-auto-advance"
-                    type="number"
-                    min={2}
-                    max={15}
-                    value={autoAdvance}
-                    onChange={(event) => setAutoAdvanceOverride(event.target.value)}
-                  />
-                  <p className="m-0 text-xs text-[var(--sea-ink-soft)]">{t('workspace.autoAdvanceHint')}</p>
-                </Field>
-              </FieldGroup>
-
-              <Button type="button" onClick={() => void saveWorkspace()} disabled={savingWorkspace} className="self-start">
-                {t('workspace.save')}
-              </Button>
-
-              {workspaceSaved && (
-                <Alert>
-                  <AlertDescription>{t('workspace.saved')}</AlertDescription>
-                </Alert>
-              )}
-              {workspaceError && (
-                <Alert variant="destructive">
-                  <AlertDescription>{t('workspace.failed')}</AlertDescription>
-                </Alert>
-              )}
-            </div>
-          )}
-        </TabsContent>
       </div>
     </Tabs>
   )

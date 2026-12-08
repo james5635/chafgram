@@ -28,6 +28,8 @@ import {
   MeDocument,
   ResolveReportDocument,
   SetMemberRoleDocument,
+  UpdateWorkspaceDocument,
+  WorkspaceDocument,
 } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
 
@@ -55,6 +57,16 @@ const AUDIT = {
   __typename: 'AuditLogEntry' as const,
   id: 'a1', actorId: '1', action: 'member.suspend', targetType: 'user', targetId: '2',
   createdAt: '2026-12-08T10:00:00Z',
+}
+
+const WORKSPACE = {
+  __typename: 'Workspace' as const,
+  name: 'Chafgram',
+  slug: 'chafgram',
+  primaryColor: null,
+  logoMediaId: null,
+  storyTtlHours: 24,
+  storyAutoAdvanceSeconds: 5,
 }
 
 const meMock = (me = ME_ADMIN) => ({ request: { query: MeDocument }, result: { data: { me } } })
@@ -117,6 +129,26 @@ describe('Admin dashboard', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Audit log' }))
     expect(await screen.findByText('member.suspend')).toBeInTheDocument()
   }, 15000)
+
+  it('saves workspace story durations', async () => {
+    renderAdmin([
+      meMock(), meMock(), membersMock, reportsMock, auditMock,
+      { request: { query: WorkspaceDocument }, result: { data: { workspace: WORKSPACE } } },
+      {
+        request: {
+          query: UpdateWorkspaceDocument,
+          variables: { storyTtlHours: 48, storyAutoAdvanceSeconds: 5 },
+        },
+        result: { data: { updateWorkspace: { ...WORKSPACE, storyTtlHours: 48 } } },
+      },
+    ])
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Workspace' }))
+    fireEvent.change(await screen.findByLabelText('Story expiry (hours)'), { target: { value: '48' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Workspace settings saved')).toBeInTheDocument()
+  })
 
   it('turns non-admins away', async () => {
     renderAdmin([meMock({ ...ME_ADMIN, role: 'member' }), meMock({ ...ME_ADMIN, role: 'member' })])

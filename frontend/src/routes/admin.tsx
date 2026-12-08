@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -24,6 +25,8 @@ import {
   ResolveReportDocument,
   SetMemberRoleDocument,
   SuspendMemberDocument,
+  UpdateWorkspaceDocument,
+  WorkspaceDocument,
 } from '../generated/graphql'
 import type { AdminAuditLogQuery } from '../generated/graphql'
 
@@ -73,6 +76,7 @@ export function Admin() {
             <TabsTrigger value="members" className={navItem}>{t('admin.tabs.members')}</TabsTrigger>
             <TabsTrigger value="reports" className={navItem}>{t('admin.tabs.reports')}</TabsTrigger>
             <TabsTrigger value="audit" className={navItem}>{t('admin.tabs.audit')}</TabsTrigger>
+            <TabsTrigger value="workspace" className={navItem}>{t('admin.tabs.workspace')}</TabsTrigger>
           </TabsList>
 
           <div className="min-w-0 flex-1">
@@ -80,6 +84,7 @@ export function Admin() {
             <TabsContent value="members"><MembersPanel /></TabsContent>
             <TabsContent value="reports"><ReportsPanel /></TabsContent>
             <TabsContent value="audit"><AuditPanel /></TabsContent>
+            <TabsContent value="workspace"><WorkspacePanel /></TabsContent>
           </div>
         </Tabs>
       </div>
@@ -300,6 +305,71 @@ function ReportsPanel() {
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+function WorkspacePanel() {
+  const { t } = useI18n()
+  const { data, loading } = useQuery(WorkspaceDocument)
+  const [updateWorkspace, { loading: saving }] = useMutation(UpdateWorkspaceDocument)
+  const [ttlOverride, setTtlOverride] = useState<string | null>(null)
+  const [autoAdvanceOverride, setAutoAdvanceOverride] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const ttl = ttlOverride ?? String(data?.workspace.storyTtlHours ?? '')
+  const autoAdvance = autoAdvanceOverride ?? String(data?.workspace.storyAutoAdvanceSeconds ?? '')
+
+  async function save() {
+    setSaved(false)
+    setFailed(false)
+    try {
+      await updateWorkspace({
+        variables: { storyTtlHours: Number(ttl), storyAutoAdvanceSeconds: Number(autoAdvance) },
+      })
+      setSaved(true)
+    } catch {
+      setFailed(true)
+    }
+  }
+
+  if (loading && !data) return <Skeleton className="h-40 rounded-xl" />
+
+  return (
+    <div className="flex flex-col gap-4">
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="admin-story-ttl">{t('workspace.storyExpiry')}</FieldLabel>
+          <Input
+            id="admin-story-ttl"
+            type="number"
+            min={1}
+            max={168}
+            value={ttl}
+            onChange={(event) => setTtlOverride(event.target.value)}
+          />
+          <p className="m-0 text-xs text-[var(--sea-ink-soft)]">{t('workspace.storyExpiryHint')}</p>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="admin-story-auto-advance">{t('workspace.autoAdvance')}</FieldLabel>
+          <Input
+            id="admin-story-auto-advance"
+            type="number"
+            min={2}
+            max={15}
+            value={autoAdvance}
+            onChange={(event) => setAutoAdvanceOverride(event.target.value)}
+          />
+          <p className="m-0 text-xs text-[var(--sea-ink-soft)]">{t('workspace.autoAdvanceHint')}</p>
+        </Field>
+      </FieldGroup>
+
+      <Button type="button" onClick={() => void save()} disabled={saving} className="self-start">
+        {t('workspace.save')}
+      </Button>
+
+      {saved && <Alert><AlertDescription>{t('workspace.saved')}</AlertDescription></Alert>}
+      {failed && <Alert variant="destructive"><AlertDescription>{t('workspace.failed')}</AlertDescription></Alert>}
     </div>
   )
 }
