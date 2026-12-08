@@ -148,6 +148,8 @@ describe('Search screen', () => {
     expect(screen.getByText('Bella Design')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Bob Builder/ })).toHaveAttribute('href', '/profile/bob')
     expect(screen.getByText('Bob Builder').closest('[data-slot="card"]')).not.toBeNull()
+    // The directory is a responsive card grid, not a single-column list.
+    expect(screen.getByRole('list')).toHaveClass('grid')
   })
 
   it('typing filters the directory and clearing restores it', async () => {

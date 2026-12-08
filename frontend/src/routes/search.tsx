@@ -106,9 +106,9 @@ export function Search() {
         )}
 
         {initialLoading && (
-          <div className="space-y-3" aria-busy="true">
-            {[0, 1, 2].map((n) => (
-              <Skeleton key={n} className="island-shell h-16 rounded-xl" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy="true">
+            {[0, 1, 2, 3].map((n) => (
+              <Skeleton key={n} className="island-shell h-44 rounded-xl" />
             ))}
           </div>
         )}
@@ -122,53 +122,53 @@ export function Search() {
         )}
 
         {!error && people.length > 0 && (
-          <ul className="m-0 space-y-3 p-0 list-none">
+          <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {people.map((person) => {
               const status = person.status.toLowerCase()
               if (status === 'deactivated') {
                 return (
                   <li key={person.id}>
-                    <Card className="flex items-center gap-3 rounded-xl p-4">
-                    <Avatar className="h-10 w-10" aria-label={t('search.deactivated')}>
-                      <AvatarFallback name={t('search.deactivated')} />
-                    </Avatar>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-[var(--sea-ink-soft)]">{t('search.deactivated')}</span>
-                    </span>
+                    <Card className="flex h-full flex-col items-center justify-center gap-2 rounded-xl p-4 text-center">
+                      <Avatar className="size-16" aria-label={t('search.deactivated')}>
+                        <AvatarFallback name={t('search.deactivated')} />
+                      </Avatar>
+                      <span className="text-sm font-semibold text-[var(--sea-ink-soft)]">
+                        {t('search.deactivated')}
+                      </span>
                     </Card>
                   </li>
                 )
               }
               return (
                 <li key={person.id}>
-                  <Card className="flex items-center gap-3 rounded-xl p-4">
-                  <Link
-                    to="/profile/$username"
-                    params={{ username: person.username }}
-                    className="flex min-w-0 flex-1 items-center gap-3 no-underline"
-                  >
-                    <Avatar className="h-10 w-10" aria-label={person.displayName}>
-                      {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt={person.displayName} />}
-                      <AvatarFallback name={person.displayName} seed={person.username} />
-                    </Avatar>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-[var(--sea-ink)]">{person.displayName}</span>
-                      <span className="block text-[0.75rem] text-[var(--sea-ink-soft)]">@{person.username}</span>
-                      {person.bio && (
-                        <span className="block text-[0.75rem] text-[var(--sea-ink-soft)]">{person.bio}</span>
-                      )}
-                    </span>
-                  </Link>
-                  {status === 'suspended' && (
-                    <Badge variant="outline">{t('search.suspended')}</Badge>
-                  )}
-                  <FollowButton
-                    userId={person.id}
-                    name={person.displayName}
-                    isFollowing={person.isFollowing}
-                    size="sm"
-                    disabled={status === 'suspended'}
-                  />
+                  <Card className="flex h-full flex-col items-center gap-3 rounded-xl p-4 text-center">
+                    <Link
+                      to="/profile/$username"
+                      params={{ username: person.username }}
+                      className="flex min-w-0 flex-col items-center gap-2 no-underline"
+                    >
+                      <Avatar className="size-16" aria-label={person.displayName}>
+                        {person.avatarUrl && <AvatarImage src={person.avatarUrl} alt={person.displayName} />}
+                        <AvatarFallback name={person.displayName} seed={person.username} />
+                      </Avatar>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-[var(--sea-ink)]">{person.displayName}</span>
+                        <span className="block truncate text-[0.75rem] text-[var(--sea-ink-soft)]">@{person.username}</span>
+                      </span>
+                    </Link>
+                    {person.bio && (
+                      <span className="line-clamp-2 text-[0.75rem] text-[var(--sea-ink-soft)]">{person.bio}</span>
+                    )}
+                    {status === 'suspended' && (
+                      <Badge variant="outline">{t('search.suspended')}</Badge>
+                    )}
+                    <FollowButton
+                      userId={person.id}
+                      name={person.displayName}
+                      isFollowing={person.isFollowing}
+                      size="sm"
+                      disabled={status === 'suspended'}
+                    />
                   </Card>
                 </li>
               )
