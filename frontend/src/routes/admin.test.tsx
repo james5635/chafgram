@@ -176,8 +176,10 @@ describe('Admin dashboard', () => {
       target: { files: [new File(['x'], 'photo.png', { type: 'image/png' })] },
     })
     await waitFor(() => expect(uploadMedia).toHaveBeenCalled())
+    // Wait for the add refetch before removing, so the two refetches cannot race.
+    await screen.findByRole('button', { name: 'Remove login image 12' })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove login image 9' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove login image 9' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Remove login image 9' })).not.toBeInTheDocument())
   })
 
