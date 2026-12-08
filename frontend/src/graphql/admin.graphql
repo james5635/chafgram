@@ -1,0 +1,76 @@
+query AdminMembers($first: Int = 50, $query: String) {
+  members(first: $first, query: $query) {
+    id
+    username
+    displayName
+    email
+    role
+    status
+    emailVerifiedAt
+    createdAt
+  }
+}
+
+query AdminReports($first: Int = 100) {
+  reportQueue(first: $first) {
+    id
+    reporterId
+    targetType
+    targetId
+    reason
+    status
+    resolvedBy
+    resolvedAt
+    createdAt
+  }
+}
+
+query AdminAuditLog($first: Int = 100) {
+  auditLog(first: $first) {
+    id
+    actorId
+    action
+    targetType
+    targetId
+    createdAt
+  }
+}
+
+mutation SetMemberRole($id: ID!, $role: String!) {
+  setMemberRole(id: $id, role: $role) {
+    id
+    role
+    status
+  }
+}
+
+mutation SuspendMember($id: ID!) {
+  suspendMember(id: $id) {
+    id
+    role
+    status
+  }
+}
+
+mutation DeactivateMember($id: ID!) {
+  deactivateMember(id: $id) {
+    id
+    role
+    status
+  }
+}
+
+mutation ReactivateMember($id: ID!) {
+  reactivateMember(id: $id) {
+    id
+    role
+    status
+  }
+}
+
+mutation ResolveReport($id: ID!, $resolution: String!, $note: String) {
+  resolveReport(id: $id, resolution: $resolution, note: $note) {
+    id
+    status
+  }
+}

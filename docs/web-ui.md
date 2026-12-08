@@ -92,6 +92,7 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/watch` | Yes | Watch — vertical shorts feed | Swipe / wheel / ↑↓ through shorts ≤ 60 s |
 | `/watch/:postId` | Yes | Watch deep link | Opens the feed scrolled to that video |
 | `/notifications` | Yes | Notifications | Read + mark activity read |
+| `/admin` | Admin | Admin dashboard | Member roles/status, report queue with resolve actions, audit log; linked from the account menu |
 | `/profile/:username` | Yes | Profile | Cover + avatar, posts / replies / media / likes; edit own (cover, avatar, details) or follow others |
 | Profile highlights | On profile | Highlights | Rings under the bio; tap replays all stories read-only; own rings open edit (title, cover, delete) on menu/long-press |
 | `/profile/:username/followers` | Yes | Followers | List members following the profile |

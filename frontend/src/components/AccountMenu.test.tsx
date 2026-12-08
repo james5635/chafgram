@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   location: { pathname: '/' },
   logoutRequest: vi.fn(),
   clearAccessToken: vi.fn(),
+  navigate: vi.fn(),
 }))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
@@ -14,6 +15,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   return {
     ...actual,
     useLocation: () => mocks.location,
+    useNavigate: () => mocks.navigate,
     Link: ({ to, children, onClick, ...rest }: {
       to: string
       children: ReactNode
@@ -76,6 +78,22 @@ beforeEach(() => {
 })
 
 describe('AccountMenu', () => {
+  it('shows the admin entry only for admins', () => {
+    const { unmount } = renderMenu()
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+    expect(screen.queryByRole('menuitem', { name: 'Admin' })).not.toBeInTheDocument()
+    unmount()
+
+    render(
+      <MockedProvider mocks={[]}>
+        <AccountMenu displayName="Rojame" username="rojame" isAdmin />
+      </MockedProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Admin' }))
+    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/admin' })
+  })
+
   it('starts closed with a labelled trigger', () => {
     renderMenu()
 

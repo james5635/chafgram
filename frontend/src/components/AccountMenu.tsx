@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from '@tanstack/react-router'
-import { ChevronRight, LogOut, Settings } from 'lucide-react'
+import { useLocation, useNavigate } from '@tanstack/react-router'
+import { ChevronRight, LogOut, Settings, Shield } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -22,15 +22,17 @@ interface AccountMenuProps {
   username: string
   avatarUrl?: string | null
   collapsed?: boolean
+  isAdmin?: boolean
 }
 
 /** The signed-in member's chip and its shadcn DropdownMenu (Settings / Sign out). */
-export default function AccountMenu({ displayName, username, avatarUrl, collapsed = false }: AccountMenuProps) {
+export default function AccountMenu({ displayName, username, avatarUrl, collapsed = false, isAdmin = false }: AccountMenuProps) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const { busy, run } = useBusy()
   const location = useLocation()
+  const navigate = useNavigate()
 
   useEffect(() => {
     setOpen(false)
@@ -86,6 +88,25 @@ export default function AccountMenu({ displayName, username, avatarUrl, collapse
         aria-label={t('nav.accountOptions')}
         className="w-56 border-[var(--line)] bg-[var(--surface-strong)] backdrop-blur-md"
       >
+        {isAdmin && (
+          <DropdownMenuItem
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setOpen(false)
+                  void navigate({ to: '/admin' })
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left"
+              >
+                <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {t('account.admin')}
+              </Button>
+            }
+          />
+        )}
         <DropdownMenuItem
           render={
             <Button

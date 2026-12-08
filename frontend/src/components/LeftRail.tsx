@@ -108,6 +108,7 @@ export default function LeftRail({ booted = true }: { booted?: boolean }) {
           username={username}
           avatarUrl={avatarUrl}
           collapsed={collapsed}
+          isAdmin={data?.me.role === 'admin'}
         />
       </div>
     </aside>

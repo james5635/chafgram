@@ -1,0 +1,252 @@
+import { useEffect, useState } from 'react'
+import { useMutation, useQuery } from '@apollo/client/react'
+import { createFileRoute } from '@tanstack/react-router'
+import { Shield } from 'lucide-react'
+import AppShell from '@/components/AppShell'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
+import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useSessionGuard } from '../hooks/useSessionGuard'
+import { useI18n } from '../i18n'
+import {
+  AdminAuditLogDocument,
+  AdminMembersDocument,
+  AdminReportsDocument,
+  DeactivateMemberDocument,
+  ReactivateMemberDocument,
+  ResolveReportDocument,
+  SetMemberRoleDocument,
+  SuspendMemberDocument,
+} from '../generated/graphql'
+import type { AdminAuditLogQuery } from '../generated/graphql'
+
+export const Route = createFileRoute('/admin')({
+  component: Admin,
+})
+
+const navItem = 'h-auto flex-none justify-start gap-2 rounded-xl px-3 py-2 text-sm font-medium'
+
+/** Admin-only console: member management, the report queue and the audit log. */
+export function Admin() {
+  const { t } = useI18n()
+  const { me, loading } = useSessionGuard()
+
+  if (loading && !me) {
+    return (
+      <AppShell>
+        <div className="page-wrap px-4 pt-6"><Skeleton className="h-64 rounded-xl" /></div>
+      </AppShell>
+    )
+  }
+
+  if (me?.role !== 'admin') {
+    return (
+      <AppShell>
+        <div className="page-wrap px-4 pt-6">
+          <Empty>
+            <EmptyHeader><EmptyTitle>{t('admin.adminsOnly')}</EmptyTitle></EmptyHeader>
+            <EmptyDescription>{t('admin.adminsOnlyHint')}</EmptyDescription>
+          </Empty>
+        </div>
+      </AppShell>
+    )
+  }
+
+  return (
+    <AppShell>
+      <div className="page-wrap px-4 pb-8 pt-6">
+        <h1 className="m-0 mb-5 flex items-center gap-2 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">
+          <Shield className="size-6" aria-hidden="true" />
+          {t('admin.title')}
+        </h1>
+
+        <Tabs defaultValue="members" className="gap-5 md:flex-row md:items-start">
+          <TabsList className="h-fit w-full justify-start gap-1 bg-transparent p-0 md:w-48 md:shrink-0 md:flex-col">
+            <TabsTrigger value="members" className={navItem}>{t('admin.tabs.members')}</TabsTrigger>
+            <TabsTrigger value="reports" className={navItem}>{t('admin.tabs.reports')}</TabsTrigger>
+            <TabsTrigger value="audit" className={navItem}>{t('admin.tabs.audit')}</TabsTrigger>
+          </TabsList>
+
+          <div className="min-w-0 flex-1">
+            <TabsContent value="members"><MembersPanel /></TabsContent>
+            <TabsContent value="reports"><ReportsPanel /></TabsContent>
+            <TabsContent value="audit"><AuditPanel /></TabsContent>
+          </div>
+        </Tabs>
+      </div>
+    </AppShell>
+  )
+}
+
+type AuditRow = AdminAuditLogQuery['auditLog'][number]
+
+function MembersPanel() {
+  const { t } = useI18n()
+  const [search, setSearch] = useState('')
+  const [term, setTerm] = useState('')
+  const { data, loading, error } = useQuery(AdminMembersDocument, {
+    variables: { first: 50, query: term },
+  })
+  const [setRole] = useMutation(SetMemberRoleDocument)
+  const [suspend] = useMutation(SuspendMemberDocument)
+  const [deactivate] = useMutation(DeactivateMemberDocument)
+  const [reactivate] = useMutation(ReactivateMemberDocument)
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setTerm(search.trim()), 250)
+    return () => window.clearTimeout(id)
+  }, [search])
+
+  const members = data?.members ?? []
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Input
+        aria-label={t('admin.searchMembers')}
+        placeholder={t('admin.searchMembers')}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+
+      {error && <Alert variant="destructive"><AlertDescription>{t('admin.loadFailed')}</AlertDescription></Alert>}
+      {loading && members.length === 0 && <Skeleton className="h-40 rounded-xl" />}
+      {!loading && !error && members.length === 0 && (
+        <Empty><EmptyHeader><EmptyTitle>{t('admin.noMembers')}</EmptyTitle></EmptyHeader></Empty>
+      )}
+
+      <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 lg:grid-cols-2">
+        {members.map((member) => (
+          <li key={member.id}>
+            <Card className="flex h-full flex-col gap-3 rounded-xl p-4">
+              <div className="flex min-w-0 items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="m-0 truncate text-sm font-semibold text-[var(--sea-ink)]">{member.displayName}</p>
+                  <p className="m-0 truncate text-xs text-[var(--sea-ink-soft)]">@{member.username} · {member.email}</p>
+                </div>
+                <Badge variant={member.status === 'active' ? 'secondary' : 'outline'}>
+                  {member.status}
+                </Badge>
+              </div>
+
+              <ToggleGroup
+                value={[member.role.toUpperCase()]}
+                onValueChange={(value) => {
+                  const next = Array.isArray(value) ? value[0] : value
+                  if (next === 'MEMBER' || next === 'ADMIN') {
+                    void setRole({ variables: { id: member.id, role: next } })
+                  }
+                }}
+                aria-label={t('admin.roleFor', { name: member.displayName })}
+                className="flex gap-2"
+              >
+                <ToggleGroupItem value="MEMBER">{t('admin.role.member')}</ToggleGroupItem>
+                <ToggleGroupItem value="ADMIN">{t('admin.role.admin')}</ToggleGroupItem>
+              </ToggleGroup>
+
+              <div className="flex flex-wrap gap-2">
+                {member.status === 'active' ? (
+                  <>
+                    <Button type="button" size="sm" variant="outline"
+                      onClick={() => void suspend({ variables: { id: member.id } })}>
+                      {t('admin.suspend')}
+                    </Button>
+                    <Button type="button" size="sm" variant="outline"
+                      onClick={() => void deactivate({ variables: { id: member.id } })}>
+                      {t('admin.deactivate')}
+                    </Button>
+                  </>
+                ) : (
+                  <Button type="button" size="sm" variant="outline"
+                    onClick={() => void reactivate({ variables: { id: member.id } })}>
+                    {t('admin.reactivate')}
+                  </Button>
+                )}
+              </div>
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function ReportsPanel() {
+  const { t } = useI18n()
+  const { data, loading, error } = useQuery(AdminReportsDocument, { variables: { first: 100 } })
+  const [resolveReport] = useMutation(ResolveReportDocument)
+  const reports = data?.reportQueue ?? []
+
+  return (
+    <div className="flex flex-col gap-4">
+      {error && <Alert variant="destructive"><AlertDescription>{t('admin.loadFailed')}</AlertDescription></Alert>}
+      {loading && reports.length === 0 && <Skeleton className="h-32 rounded-xl" />}
+      {!loading && !error && reports.length === 0 && (
+        <Empty><EmptyHeader><EmptyTitle>{t('admin.noReports')}</EmptyTitle></EmptyHeader></Empty>
+      )}
+
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        {reports.map((report) => (
+          <li key={report.id}>
+            <Card className="flex flex-col gap-3 rounded-xl p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="outline">{report.status}</Badge>
+                <span className="text-sm font-semibold text-[var(--sea-ink)]">
+                  {t('admin.reportTarget', { type: report.targetType, id: report.targetId })}
+                </span>
+                <span className="text-xs text-[var(--sea-ink-soft)]">{report.reason}</span>
+              </div>
+              {report.status === 'open' && (
+                <div className="flex gap-2">
+                  <Button type="button" size="sm"
+                    onClick={() => void resolveReport({ variables: { id: report.id, resolution: 'actioned', note: null } })}>
+                    {t('admin.action')}
+                  </Button>
+                  <Button type="button" size="sm" variant="outline"
+                    onClick={() => void resolveReport({ variables: { id: report.id, resolution: 'dismissed', note: null } })}>
+                    {t('admin.dismiss')}
+                  </Button>
+                </div>
+              )}
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function AuditPanel() {
+  const { t } = useI18n()
+  const { data, loading, error } = useQuery(AdminAuditLogDocument, { variables: { first: 100 } })
+  const entries = data?.auditLog ?? []
+
+  return (
+    <div className="flex flex-col gap-4">
+      {error && <Alert variant="destructive"><AlertDescription>{t('admin.loadFailed')}</AlertDescription></Alert>}
+      {loading && entries.length === 0 && <Skeleton className="h-32 rounded-xl" />}
+      {!loading && !error && entries.length === 0 && (
+        <Empty><EmptyHeader><EmptyTitle>{t('admin.noAudit')}</EmptyTitle></EmptyHeader></Empty>
+      )}
+
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {entries.map((entry: AuditRow) => (
+          <li key={entry.id} className="island-shell flex flex-wrap items-center gap-2 rounded-xl px-4 py-3 text-sm">
+            <span className="font-semibold text-[var(--sea-ink)]">{entry.action}</span>
+            {entry.targetType && (
+              <span className="text-xs text-[var(--sea-ink-soft)]">
+                {entry.targetType} #{entry.targetId}
+              </span>
+            )}
+            <span className="ml-auto text-xs text-[var(--sea-ink-soft)]">{entry.createdAt}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
