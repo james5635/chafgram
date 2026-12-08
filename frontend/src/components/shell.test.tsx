@@ -113,8 +113,7 @@ describe('LeftRail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Toggle rail' }))
 
     const rail = screen.getByRole('complementary', { name: 'Main navigation' })
-    expect(rail).toHaveClass('w-16')
-    expect(rail).not.toHaveClass('w-64')
+    expect(rail).toHaveStyle({ width: '64px' })
 
     for (const label of ['Home', 'Search', 'Explore', 'Watch', 'Messages', 'Notifications', 'Profile']) {
       const link = screen.getByRole('link', { name: label })
@@ -146,6 +145,18 @@ describe('LeftRail', () => {
     expect(expand.parentElement).toHaveClass('mb-6')
     expect(screen.queryByRole('link', { name: 'Chafgram home' })).not.toBeInTheDocument()
     expect(screen.queryByText('Chafgram')).not.toBeInTheDocument()
+  })
+
+  it('resizes the rail from the keyboard', () => {
+    renderShell(<LeftRail />)
+    const rail = screen.getByRole('complementary', { name: 'Main navigation' })
+    const handle = screen.getByRole('separator', { name: 'Resize navigation' })
+
+    fireEvent.keyDown(handle, { key: 'ArrowRight' })
+    expect(rail).toHaveStyle({ width: '272px' })
+
+    fireEvent.keyDown(handle, { key: 'Home' })
+    expect(rail).toHaveStyle({ width: '200px' })
   })
 
   it('does not show unread badges in the navigation links', () => {
@@ -224,13 +235,12 @@ describe('AppShell', () => {
     )
     const offset = screen.getByTestId('content').parentElement!.parentElement!
 
-    expect(offset).toHaveClass('pl-64', 'pt-6')
-    expect(offset).not.toHaveClass('lg:pl-64')
+    expect(offset).toHaveClass('pt-6')
+    expect(offset).toHaveStyle({ paddingLeft: '256px' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Toggle rail' }))
 
-    expect(offset).toHaveClass('pl-16')
-    expect(offset).not.toHaveClass('pl-64')
+    expect(offset).toHaveStyle({ paddingLeft: '64px' })
     expect(container).toBeInTheDocument()
   })
 

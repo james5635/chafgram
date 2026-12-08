@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useQuery } from '@apollo/client/react'
 import { Home, Search, Compass, Clapperboard, MessageSquare, Bell, User, PanelLeft, PanelLeftOpen } from 'lucide-react'
@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import AccountMenu from './AccountMenu'
 import { useHydrated } from '../hooks/useHydrated'
 import { readViewer, saveViewer } from '../lib/viewer-cache'
-import { useRail } from '../hooks/useRail'
+import { MAX_RAIL_WIDTH, MIN_RAIL_WIDTH, useRail } from '../hooks/useRail'
 import { useI18n } from '../i18n'
 import type { TranslationKey } from '../i18n'
 
@@ -24,7 +24,8 @@ const navLinks = [
 export default function LeftRail({ booted = true }: { booted?: boolean }) {
   const location = useLocation()
   const { t } = useI18n()
-  const { collapsed, toggle } = useRail()
+  const { collapsed, toggle, width, setWidth } = useRail()
+  const resizeStart = useRef<{ x: number; width: number } | null>(null)
   const RailIcon = collapsed ? PanelLeftOpen : PanelLeft
   const hydrated = useHydrated()
   // The signed-in member is the only source for the user chip — never a
@@ -47,7 +48,8 @@ export default function LeftRail({ booted = true }: { booted?: boolean }) {
 
   return (
     <aside
-      className={`fixed left-0 top-0 bottom-0 z-20 flex flex-col border-r border-[var(--line)] bg-[var(--surface)] py-4 backdrop-blur-md ${collapsed ? 'w-16 px-2' : 'w-64 px-3'}`}
+      className={`fixed left-0 top-0 bottom-0 z-20 flex flex-col border-r border-[var(--line)] bg-[var(--surface)] py-4 backdrop-blur-md ${collapsed ? 'px-2' : 'px-3'}`}
+      style={{ width }}
       aria-label={t('rail.main')}
     >
       <div className={`flex items-center gap-2 ${collapsed ? 'mb-6' : 'mb-4'}`}>
@@ -111,6 +113,45 @@ export default function LeftRail({ booted = true }: { booted?: boolean }) {
           isAdmin={data?.me.role === 'admin'}
         />
       </div>
+
+      {!collapsed && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t('rail.resize')}
+          aria-valuenow={width}
+          aria-valuemin={MIN_RAIL_WIDTH}
+          aria-valuemax={MAX_RAIL_WIDTH}
+          tabIndex={0}
+          onPointerDown={(event) => {
+            if (event.pointerId !== undefined) event.currentTarget.setPointerCapture?.(event.pointerId)
+            resizeStart.current = { x: event.clientX, width }
+          }}
+          onPointerMove={(event) => {
+            const start = resizeStart.current
+            if (!start) return
+            setWidth(start.width + event.clientX - start.x)
+          }}
+          onPointerUp={() => { resizeStart.current = null }}
+          onPointerCancel={() => { resizeStart.current = null }}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowRight') {
+              event.preventDefault()
+              setWidth(width + 16)
+            } else if (event.key === 'ArrowLeft') {
+              event.preventDefault()
+              setWidth(width - 16)
+            } else if (event.key === 'Home') {
+              event.preventDefault()
+              setWidth(MIN_RAIL_WIDTH)
+            } else if (event.key === 'End') {
+              event.preventDefault()
+              setWidth(MAX_RAIL_WIDTH)
+            }
+          }}
+          className="absolute inset-y-0 right-0 z-30 w-1.5 cursor-col-resize touch-none bg-transparent transition-colors hover:bg-[var(--brand-light)] focus-visible:bg-[var(--brand-light)] focus-visible:outline-none"
+        />
+      )}
     </aside>
   )
 }

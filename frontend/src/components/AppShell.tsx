@@ -10,12 +10,12 @@ interface AppShellProps {
 /** Shared shell for authenticated screens: fixed left rail + offset content. */
 export default function AppShell({ children, rightRail }: AppShellProps) {
   useSessionGuard()
-  const { collapsed } = useRail()
+  const { width } = useRail()
 
   return (
     <>
       <LeftRail />
-      <div className={`flex min-h-screen pt-6 ${collapsed ? 'pl-16' : 'pl-64'}`}>
+      <div className="flex min-h-screen pt-6" style={{ paddingLeft: width }}>
         <div className="flex-1 min-w-0">{children}</div>
         {rightRail}
       </div>
