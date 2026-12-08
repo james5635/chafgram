@@ -74,3 +74,14 @@ mutation ResolveReport($id: ID!, $resolution: String!, $note: String) {
     status
   }
 }
+
+mutation AddLoginImage($mediaId: ID!) {
+  addLoginImage(mediaId: $mediaId) {
+    id
+    mediaId
+  }
+}
+
+mutation RemoveLoginImage($id: ID!) {
+  removeLoginImage(id: $id)
+}

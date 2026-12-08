@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@apollo/client/react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Shield } from 'lucide-react'
+import { Shield, X } from 'lucide-react'
 import AppShell from '@/components/AppShell'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -14,6 +14,7 @@ import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { uploadMedia } from '../lib/media-upload-client'
 import { useSessionGuard } from '../hooks/useSessionGuard'
 import { useI18n } from '../i18n'
 import {
@@ -23,6 +24,8 @@ import {
   DeactivateMemberDocument,
   ReactivateMemberDocument,
   ResolveReportDocument,
+  AddLoginImageDocument,
+  RemoveLoginImageDocument,
   SetMemberRoleDocument,
   SuspendMemberDocument,
   UpdateWorkspaceDocument,
@@ -77,6 +80,7 @@ export function Admin() {
             <TabsTrigger value="reports" className={navItem}>{t('admin.tabs.reports')}</TabsTrigger>
             <TabsTrigger value="audit" className={navItem}>{t('admin.tabs.audit')}</TabsTrigger>
             <TabsTrigger value="workspace" className={navItem}>{t('admin.tabs.workspace')}</TabsTrigger>
+            <TabsTrigger value="login-images" className={navItem}>{t('admin.tabs.loginImages')}</TabsTrigger>
           </TabsList>
 
           <div className="min-w-0 flex-1">
@@ -85,6 +89,7 @@ export function Admin() {
             <TabsContent value="reports"><ReportsPanel /></TabsContent>
             <TabsContent value="audit"><AuditPanel /></TabsContent>
             <TabsContent value="workspace"><WorkspacePanel /></TabsContent>
+            <TabsContent value="login-images"><LoginImagesPanel /></TabsContent>
           </div>
         </Tabs>
       </div>
@@ -370,6 +375,84 @@ function WorkspacePanel() {
 
       {saved && <Alert><AlertDescription>{t('workspace.saved')}</AlertDescription></Alert>}
       {failed && <Alert variant="destructive"><AlertDescription>{t('workspace.failed')}</AlertDescription></Alert>}
+    </div>
+  )
+}
+
+function LoginImagesPanel() {
+  const { t } = useI18n()
+  const fileInput = useRef<HTMLInputElement>(null)
+  const { data, loading } = useQuery(WorkspaceDocument)
+  const [addLoginImage] = useMutation(AddLoginImageDocument, { refetchQueries: [WorkspaceDocument] })
+  const [removeLoginImage] = useMutation(RemoveLoginImageDocument, { refetchQueries: [WorkspaceDocument] })
+  const [uploading, setUploading] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const images = data?.workspace.loginImages ?? []
+  const full = images.length >= 10
+
+  async function upload(files: FileList | null) {
+    const file = files?.[0]
+    if (!file) return
+    setUploading(true)
+    setFailed(false)
+    try {
+      const asset = await uploadMedia(file, { onProgress: () => {} })
+      await addLoginImage({ variables: { mediaId: String(asset.id) } })
+    } catch {
+      setFailed(true)
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <h2 className="m-0 text-base font-bold text-[var(--sea-ink)]">{t('loginImages.title')}</h2>
+        <p className="m-0 text-sm text-[var(--sea-ink-soft)]">{t('loginImages.description')}</p>
+      </div>
+
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        aria-label={t('loginImages.upload')}
+        onChange={(event) => {
+          void upload(event.target.files)
+          event.target.value = ''
+        }}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" disabled={uploading || full} onClick={() => fileInput.current?.click()}>
+          {t('loginImages.upload')}
+        </Button>
+        <span className="text-xs text-[var(--sea-ink-soft)]">{t('loginImages.limit', { max: 10 })}</span>
+      </div>
+
+      {failed && <Alert variant="destructive"><AlertDescription>{t('loginImages.uploadFailed')}</AlertDescription></Alert>}
+      {loading && images.length === 0 && <Skeleton className="h-40 rounded-xl" />}
+      {!loading && images.length === 0 && (
+        <Empty><EmptyHeader><EmptyTitle>{t('loginImages.empty')}</EmptyTitle></EmptyHeader></Empty>
+      )}
+
+      <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
+        {images.map((image) => (
+          <li key={image.id} className="relative overflow-hidden rounded-xl border border-[var(--line)]">
+            <img src={`/api/login-images/${image.mediaId}`} alt="" className="aspect-video w-full object-cover" />
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="outline"
+              aria-label={`${t('loginImages.remove')} ${image.mediaId}`}
+              onClick={() => void removeLoginImage({ variables: { id: image.id } })}
+              className="absolute right-1 top-1 rounded-full"
+            >
+              <X aria-hidden="true" />
+            </Button>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

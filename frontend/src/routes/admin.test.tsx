@@ -30,8 +30,13 @@ import {
   SetMemberRoleDocument,
   UpdateWorkspaceDocument,
   WorkspaceDocument,
+  AddLoginImageDocument,
+  RemoveLoginImageDocument,
 } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
+
+const { uploadMedia } = vi.hoisted(() => ({ uploadMedia: vi.fn() }))
+vi.mock('../lib/media-upload-client', () => ({ uploadMedia }))
 
 const ME_ADMIN = {
   __typename: 'Member' as const,
@@ -68,6 +73,9 @@ const WORKSPACE = {
   storyTtlHours: 24,
   storyAutoAdvanceSeconds: 5,
 }
+
+const LOGIN_IMAGE = { __typename: 'LoginImage' as const, id: '1', mediaId: '9' }
+const NEW_LOGIN_IMAGE = { __typename: 'LoginImage' as const, id: '2', mediaId: '12' }
 
 const meMock = (me = ME_ADMIN) => ({ request: { query: MeDocument }, result: { data: { me } } })
 const membersMock = {
@@ -148,6 +156,29 @@ describe('Admin dashboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('Workspace settings saved')).toBeInTheDocument()
+  })
+
+  it('lists, uploads and removes login images', async () => {
+    uploadMedia.mockResolvedValue({ id: 12 })
+    renderAdmin([
+      meMock(), meMock(), membersMock, reportsMock, auditMock,
+      { request: { query: WorkspaceDocument }, result: { data: { workspace: { ...WORKSPACE, loginImages: [LOGIN_IMAGE] } } } },
+      { request: { query: AddLoginImageDocument, variables: { mediaId: '12' } }, result: { data: { addLoginImage: { __typename: 'LoginImage', id: '2', mediaId: '12' } } } },
+      { request: { query: WorkspaceDocument }, result: { data: { workspace: { ...WORKSPACE, loginImages: [LOGIN_IMAGE, NEW_LOGIN_IMAGE] } } } },
+      { request: { query: RemoveLoginImageDocument, variables: { id: '1' } }, result: { data: { removeLoginImage: true } } },
+      { request: { query: WorkspaceDocument }, result: { data: { workspace: { ...WORKSPACE, loginImages: [NEW_LOGIN_IMAGE] } } } },
+    ])
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Login images' }))
+    expect(await screen.findByText('Login screen images')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Upload image'), {
+      target: { files: [new File(['x'], 'photo.png', { type: 'image/png' })] },
+    })
+    await waitFor(() => expect(uploadMedia).toHaveBeenCalled())
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove login image 9' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Remove login image 9' })).not.toBeInTheDocument())
   })
 
   it('turns non-admins away', async () => {
