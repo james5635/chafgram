@@ -18,17 +18,38 @@ vi.mock('../lib/auth-client', () => ({
 }))
 vi.mock('../lib/errors', () => ({ isUnauthorizedError: mocks.isUnauthorizedError }))
 
-import { useSessionGuard } from './useSessionGuard'
+import { signedOutTarget, useSessionGuard } from './useSessionGuard'
 
 beforeEach(() => {
   vi.clearAllMocks()
+  window.history.replaceState({}, '', '/settings')
   mocks.useQuery.mockReturnValue({ data: undefined, error: undefined, loading: false })
   mocks.consumeReLogin.mockReturnValue(false)
   mocks.isUnauthorizedError.mockReturnValue(false)
   mocks.subscribeAuth.mockReturnValue(vi.fn())
 })
 
+describe('signedOutTarget', () => {
+  it('sends unauthenticated visitors of the home feed to the welcome page', () => {
+    expect(signedOutTarget('/')).toBe('/welcome')
+  })
+
+  it('keeps the sign-in screen for other protected routes', () => {
+    expect(signedOutTarget('/search')).toBe('/login')
+    expect(signedOutTarget('/messages/c1')).toBe('/login')
+  })
+})
+
 describe('useSessionGuard', () => {
+  it('sends home visitors to the welcome page', async () => {
+    window.history.replaceState({}, '', '/')
+    mocks.consumeReLogin.mockReturnValue(true)
+
+    renderHook(() => useSessionGuard())
+
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: '/welcome' }))
+  })
+
   it('redirects when a failed refresh left a re-login signal before mount', async () => {
     mocks.consumeReLogin.mockReturnValue(true)
 
