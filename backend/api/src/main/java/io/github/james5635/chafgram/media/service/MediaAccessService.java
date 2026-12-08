@@ -11,10 +11,14 @@ import io.github.james5635.chafgram.messaging.Message;
 import io.github.james5635.chafgram.messaging.MessageMedia;
 import io.github.james5635.chafgram.messaging.repository.MessageMediaRepository;
 import io.github.james5635.chafgram.messaging.repository.MessageRepository;
+import io.github.james5635.chafgram.social.Highlight;
+import io.github.james5635.chafgram.social.HighlightStory;
 import io.github.james5635.chafgram.social.Post;
 import io.github.james5635.chafgram.social.PostMedia;
 import io.github.james5635.chafgram.social.Story;
 import io.github.james5635.chafgram.social.repository.CloseFriendRepository;
+import io.github.james5635.chafgram.social.repository.HighlightRepository;
+import io.github.james5635.chafgram.social.repository.HighlightStoryRepository;
 import io.github.james5635.chafgram.social.repository.FollowRepository;
 import io.github.james5635.chafgram.social.repository.PostMediaRepository;
 import io.github.james5635.chafgram.social.repository.PostRepository;
@@ -27,6 +31,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.MediaStatus;
@@ -58,6 +64,8 @@ public class MediaAccessService {
 	private final FollowRepository follows;
 	private final CloseFriendRepository closeFriends;
 	private final StoryAudienceMemberRepository audienceMembers;
+	private final HighlightRepository highlights;
+	private final HighlightStoryRepository highlightStories;
 	private final UserBlockRepository blocks;
 	private final UserRepository users;
 	private final WorkspaceSettingsRepository workspaceSettings;
@@ -71,6 +79,8 @@ public class MediaAccessService {
 			FollowRepository follows,
 			CloseFriendRepository closeFriends,
 			StoryAudienceMemberRepository audienceMembers,
+			HighlightRepository highlights,
+			HighlightStoryRepository highlightStories,
 			UserBlockRepository blocks,
 			UserRepository users,
 			WorkspaceSettingsRepository workspaceSettings) {
@@ -83,6 +93,8 @@ public class MediaAccessService {
 		this.follows = follows;
 		this.closeFriends = closeFriends;
 		this.audienceMembers = audienceMembers;
+		this.highlights = highlights;
+		this.highlightStories = highlightStories;
 		this.blocks = blocks;
 		this.users = users;
 		this.workspaceSettings = workspaceSettings;
@@ -168,12 +180,30 @@ public class MediaAccessService {
 			}
 		}
 
-		// 7. Avatar or workspace logo → allow (any member)
+		// 7. Highlight media is re-shared with profile viewers (past expiry and audience)
+		Set<Long> highlightOwners = new HashSet<>();
+		for (Story story : stories.findByMediaId(asset.getId())) {
+			for (HighlightStory entry : highlightStories.findByStoryId(story.getId())) {
+				highlights.findById(entry.getHighlightId())
+						.ifPresent(highlight -> highlightOwners.add(highlight.getOwnerId()));
+			}
+		}
+		for (Highlight cover : highlights.findByCoverMediaId(asset.getId())) {
+			highlightOwners.add(cover.getOwnerId());
+		}
+		for (Long ownerId : highlightOwners) {
+			if (!blocks.isBlockedBy(ownerId, viewer.getId())
+					&& !blocks.isBlockedBy(viewer.getId(), ownerId)) {
+				return;
+			}
+		}
+
+		// 8. Avatar or workspace logo → allow (any member)
 		if (isAvatarOrLogo(viewer, asset)) {
 			return;
 		}
 
-		// 8. Deny → identical 404
+		// 9. Deny → identical 404
 		throw new ApiException(HttpStatus.NOT_FOUND, "Media not found", ErrorCode.MEDIA_NOT_FOUND);
 	}
 
