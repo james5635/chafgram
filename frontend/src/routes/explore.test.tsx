@@ -87,7 +87,7 @@ describe('Explore screen', () => {
 
     expect(screen.getByRole('heading', { name: 'Explore' })).toBeInTheDocument()
     for (const tab of ['For You', 'Following', 'Trending', 'Nearby']) {
-      expect(screen.getByRole('button', { name: tab })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: tab })).not.toBeInTheDocument()
     }
     expect(await screen.findByRole('img', { name: 'Rojame' })).toHaveAttribute(
       'src',
