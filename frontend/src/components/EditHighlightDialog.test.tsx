@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MockedProvider } from '@apollo/client/testing/react'
+import { ApolloLink, Observable } from '@apollo/client'
 import {
   DeleteHighlightDocument,
   HighlightPlaybackDocument,
+  HighlightsDocument,
   UpdateHighlightDocument,
 } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
@@ -57,6 +59,11 @@ const playbackMock = {
   result: { data: { highlight: PLAYBACK } },
 }
 
+const highlightsMock = {
+  request: { query: HighlightsDocument, variables: { username: 'alice' } },
+  result: { data: { highlights: [HIGHLIGHT] } },
+}
+
 describe('EditHighlightDialog', () => {
   it('saves the title and a story cover', async () => {
     const onOpenChange = vi.fn()
@@ -67,9 +74,10 @@ describe('EditHighlightDialog', () => {
           request: { query: UpdateHighlightDocument, variables: { id: 'h1', title: 'Summer', coverStoryId: 's1' } },
           result: { data: { updateHighlight: { __typename: 'Highlight', id: 'h1', title: 'Summer' } } },
         },
+        highlightsMock,
       ]}>
         <I18nProvider>
-          <EditHighlightDialog highlight={HIGHLIGHT} open onOpenChange={onOpenChange} />
+          <EditHighlightDialog highlight={HIGHLIGHT} username="alice" open onOpenChange={onOpenChange} />
         </I18nProvider>
       </MockedProvider>,
     )
@@ -81,15 +89,43 @@ describe('EditHighlightDialog', () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
   })
 
+  it('refreshes the profile row after saving', async () => {
+    let highlightsCalls = 0
+    const link = new ApolloLink((operation) => new Observable((observer) => {
+      if (operation.operationName === 'Highlights') highlightsCalls++
+      observer.next({
+        data: operation.operationName === 'HighlightPlayback'
+          ? { highlight: PLAYBACK }
+          : operation.operationName === 'UpdateHighlight'
+            ? { updateHighlight: { __typename: 'Highlight', id: 'h1', title: 'Summer' } }
+            : { highlights: [HIGHLIGHT] },
+      })
+      observer.complete()
+    }))
+    render(
+      <MockedProvider link={link}>
+        <I18nProvider>
+          <EditHighlightDialog highlight={HIGHLIGHT} username="alice" open onOpenChange={vi.fn()} />
+        </I18nProvider>
+      </MockedProvider>,
+    )
+
+    fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Summer' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(highlightsCalls).toBe(1))
+  })
+
   it('deletes after confirmation', async () => {
     const onOpenChange = vi.fn()
     render(
       <MockedProvider mocks={[
         playbackMock,
         { request: { query: DeleteHighlightDocument, variables: { id: 'h1' } }, result: { data: { deleteHighlight: true } } },
+        highlightsMock,
       ]}>
         <I18nProvider>
-          <EditHighlightDialog highlight={HIGHLIGHT} open onOpenChange={onOpenChange} />
+          <EditHighlightDialog highlight={HIGHLIGHT} username="alice" open onOpenChange={onOpenChange} />
         </I18nProvider>
       </MockedProvider>,
     )

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useApolloClient, useQuery } from '@apollo/client/react'
 import { MoreHorizontal } from 'lucide-react'
 import { useI18n } from '../i18n'
@@ -28,7 +28,12 @@ export default function HighlightsRow({
   const [playback, setPlayback] = useState<Playback | null>(null)
   const [editing, setEditing] = useState<HighlightItem | null>(null)
   const holdTimer = useRef<number | null>(null)
+  const held = useRef(false)
   const highlights = data?.highlights ?? []
+
+  useEffect(() => () => {
+    if (holdTimer.current) window.clearTimeout(holdTimer.current)
+  }, [])
 
   if (highlights.length === 0) return null
 
@@ -47,7 +52,10 @@ export default function HighlightsRow({
 
   function holdStart(highlight: HighlightItem) {
     if (!isSelf) return
-    holdTimer.current = window.setTimeout(() => setEditing(highlight), HOLD_MS)
+    holdTimer.current = window.setTimeout(() => {
+      held.current = true
+      setEditing(highlight)
+    }, HOLD_MS)
   }
 
   function holdEnd() {
@@ -55,6 +63,14 @@ export default function HighlightsRow({
       window.clearTimeout(holdTimer.current)
       holdTimer.current = null
     }
+  }
+
+  function ringClick(highlight: HighlightItem) {
+    if (held.current) {
+      held.current = false
+      return
+    }
+    void play(highlight.id)
   }
 
   return (
@@ -67,7 +83,7 @@ export default function HighlightsRow({
                 type="button"
                 variant="ghost"
                 aria-label={highlight.title}
-                onClick={() => void play(highlight.id)}
+                onClick={() => ringClick(highlight)}
                 onPointerDown={() => holdStart(highlight)}
                 onPointerUp={holdEnd}
                 onPointerLeave={holdEnd}
@@ -105,6 +121,7 @@ export default function HighlightsRow({
       {editing && (
         <EditHighlightDialog
           highlight={editing}
+          username={username}
           open
           onOpenChange={(open) => { if (!open) setEditing(null) }}
         />

@@ -6,6 +6,7 @@ import {
   ClearHighlightCoverDocument,
   DeleteHighlightDocument,
   HighlightPlaybackDocument,
+  HighlightsDocument,
   UpdateHighlightDocument,
 } from '../generated/graphql'
 import type { HighlightsQuery } from '../generated/graphql'
@@ -22,10 +23,12 @@ type HighlightItem = HighlightsQuery['highlights'][number]
 /** Edit a highlight's title and cover, or delete it. Owner-only server-side. */
 export default function EditHighlightDialog({
   highlight,
+  username,
   open,
   onOpenChange,
 }: {
   highlight: HighlightItem
+  username: string
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
@@ -35,9 +38,10 @@ export default function EditHighlightDialog({
     variables: { id: highlight.id },
     skip: !open,
   })
-  const [update] = useMutation(UpdateHighlightDocument)
-  const [clearCover] = useMutation(ClearHighlightCoverDocument)
-  const [remove] = useMutation(DeleteHighlightDocument)
+  const refetch = [{ query: HighlightsDocument, variables: { username } }]
+  const [update] = useMutation(UpdateHighlightDocument, { refetchQueries: refetch })
+  const [clearCover] = useMutation(ClearHighlightCoverDocument, { refetchQueries: refetch })
+  const [remove] = useMutation(DeleteHighlightDocument, { refetchQueries: refetch })
   const [title, setTitle] = useState(highlight.title)
   const [coverStoryId, setCoverStoryId] = useState<string | null>(highlight.coverStoryId)
   const [coverMediaId, setCoverMediaId] = useState<string | null>(highlight.coverMediaId)

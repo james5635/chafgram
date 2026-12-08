@@ -186,6 +186,30 @@ class HighlightIntegrationTest extends AbstractIntegrationTest {
 				.isEqualTo(1);
 	}
 
+	@Test
+	void validatesCoverSources() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		Story other = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		Highlight highlight = highlights.create(member, "Trip", story.getId());
+
+		assertThatThrownBy(() -> highlights.update(member, highlight.getId(), null, other.getId(), null))
+				.isInstanceOf(ApiException.class);
+		assertThatThrownBy(() -> highlights.update(member, highlight.getId(), null, null, image(admin).getId()))
+				.isInstanceOf(ApiException.class);
+
+		MediaAsset video = image(member);
+		video.setKind(MediaKind.VIDEO);
+		mediaAssets.save(video);
+		assertThatThrownBy(() -> highlights.update(member, highlight.getId(), null, null, video.getId()))
+				.isInstanceOf(ApiException.class);
+
+		MediaAsset processing = image(member);
+		processing.setStatus(MediaStatus.PROCESSING);
+		mediaAssets.save(processing);
+		assertThatThrownBy(() -> highlights.update(member, highlight.getId(), null, null, processing.getId()))
+			.isInstanceOf(ApiException.class);
+	}
+
 	private MediaAsset image(User owner) {
 		MediaAsset asset = new MediaAsset();
 		asset.setOwnerUserId(owner.getId());
