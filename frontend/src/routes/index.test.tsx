@@ -138,6 +138,15 @@ describe('Home', () => {
     expect(composer.querySelector('[data-slot="avatar-fallback"]')).toHaveTextContent('N')
   })
 
+  it('puts the composer above the stories tray', async () => {
+    renderHome()
+
+    const composer = await screen.findByRole('button', { name: /What's on your mind\?/ })
+    const tray = await screen.findByLabelText('Stories')
+
+    expect(composer.compareDocumentPosition(tray) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('shows the prompt card instead of an inline composer, and renders the feed', async () => {
     renderHome()
 

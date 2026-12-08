@@ -52,17 +52,19 @@ export function Home() {
     <AppShell rightRail={<RightRail />}>
       <div className="px-4 pb-8 pt-4 sm:pt-6">
         <div className="page-wrap">
-          <StoriesTray />
+          <div className="mb-4">
+            <ComposerPost
+              member={{
+                name: me?.displayName ?? cached?.displayName ?? 'You',
+                username: me?.username ?? cached?.username ?? 'me',
+                initials: (me?.displayName ?? cached?.displayName ?? 'You').slice(0, 2).toUpperCase(),
+                avatar: me?.avatarUrl ?? undefined,
+              }}
+              onSubmit={publish}
+            />
+          </div>
 
-          <ComposerPost
-            member={{
-              name: me?.displayName ?? cached?.displayName ?? 'You',
-              username: me?.username ?? cached?.username ?? 'me',
-              initials: (me?.displayName ?? cached?.displayName ?? 'You').slice(0, 2).toUpperCase(),
-              avatar: me?.avatarUrl ?? undefined,
-            }}
-            onSubmit={publish}
-          />
+          <StoriesTray />
 
           <section className="mt-8 space-y-6" aria-busy={loading}>
             {error && (
