@@ -12,3 +12,6 @@ media-data/
 Thumbs.db
 
 .tmp
+
+# Local design-skill working files
+.taste-skill/
