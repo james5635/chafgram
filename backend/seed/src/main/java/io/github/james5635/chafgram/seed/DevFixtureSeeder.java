@@ -7,7 +7,8 @@ import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.identity.service.AccountFlowService;
 import io.github.james5635.chafgram.identity.service.AccountTokenService;
-import io.github.james5635.chafgram.identity.service.LoginImageService;
+import io.github.james5635.chafgram.identity.LoginImage;
+import io.github.james5635.chafgram.identity.repository.LoginImageRepository;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.MediaKind;
@@ -83,7 +84,7 @@ public class DevFixtureSeeder implements ApplicationRunner {
     private final NotificationService notifications;
     private final ReportService reports;
     private final AuditService audit;
-    private final LoginImageService loginImages;
+    private final LoginImageRepository loginImages;
 
     public DevFixtureSeeder(
             PlatformTransactionManager transactionManager,
@@ -102,7 +103,7 @@ public class DevFixtureSeeder implements ApplicationRunner {
             NotificationService notifications,
             ReportService reports,
             AuditService audit,
-            LoginImageService loginImages) {
+            LoginImageRepository loginImages) {
         this.transactionManager = transactionManager;
         this.members = members;
         this.users = users;
@@ -163,6 +164,9 @@ public class DevFixtureSeeder implements ApplicationRunner {
     }
 
     private void seedLoginImages(User admin) {
+        // Insert through the repository: LoginImageService takes a username and
+        // touches presence in a REQUIRES_NEW transaction, which deadlocks against
+        // the seeder's long transaction and costs a 50s lock timeout per image.
         for (String filename : loginImageFiles()) {
             String storageKey = "demo/login/" + filename;
             long size = writeClasspathBlob(storageKey, "images/" + filename);
@@ -177,7 +181,9 @@ public class DevFixtureSeeder implements ApplicationRunner {
             asset.setSizeBytes(size);
             asset.setBlurhash("LEHV6nWB2yk8pyo0adR*.7kCMdnj");
             MediaAsset saved = mediaAssets.save(asset);
-            loginImages.add(admin.getUsername(), saved.getId());
+            LoginImage row = new LoginImage();
+            row.setMediaId(saved.getId());
+            loginImages.save(row);
         }
     }
 
