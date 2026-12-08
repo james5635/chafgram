@@ -171,6 +171,8 @@ describe('Login screen without passkeys', () => {
   it('shows a login background photo when one is configured', async () => {
     renderLogin([workspaceMock([LOGIN_IMAGE])])
     expect(await screen.findByTestId('login-background')).toHaveAttribute('src', '/api/login-images/9')
+    // Never flash the default white page before the photo paints.
+    expect(screen.getByRole('main')).toHaveClass('bg-[var(--photo-backdrop)]')
   })
 
   it('renders the form when the workspace query fails', async () => {

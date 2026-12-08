@@ -22,6 +22,7 @@ html[lang="ja"] {
 }
 
 :root {
+  --photo-backdrop: #0b1220;
   --sea-ink: #14213d;
   --sea-ink-soft: #51617d;
   --lagoon: #78a9ff;

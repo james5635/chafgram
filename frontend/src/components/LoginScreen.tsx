@@ -21,7 +21,7 @@ export default function LoginScreen() {
   const { busy, run } = useBusy()
   const { t, te } = useI18n()
   const busyLabel = t('auth.signingIn')
-  const { data: workspaceData } = useQuery(WorkspaceDocument)
+  const { data: workspaceData, loading: workspaceLoading } = useQuery(WorkspaceDocument)
   // One image per visit: pick once per mount and keep it stable while typing.
   const [pick] = useState(() => Math.floor(Math.random() * 1000))
   const images = workspaceData?.workspace.loginImages ?? []
@@ -52,7 +52,7 @@ export default function LoginScreen() {
   return (
     <>
       <span className="sr-only" role="status" aria-live="polite">{busy ? busyLabel : ''}</span>
-      <main className="relative flex min-h-dvh items-center justify-center px-4 py-10">
+      <main className={`relative flex min-h-dvh items-center justify-center px-4 py-10 ${workspaceLoading || loginImage ? 'bg-[var(--photo-backdrop)]' : ''}`}>
         {loginImage && (
           <>
             <img
