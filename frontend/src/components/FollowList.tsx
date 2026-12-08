@@ -55,9 +55,9 @@ export default function FollowList({ kind }: FollowListProps) {
         )}
 
         {pending && (
-          <div className="space-y-3" aria-busy="true">
-            {[0, 1, 2].map((n) => (
-              <Skeleton key={n} className="island-shell h-16 rounded-xl" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy="true">
+            {[0, 1, 2, 3].map((n) => (
+              <Skeleton key={n} className="island-shell h-44 rounded-xl" />
             ))}
           </div>
         )}
@@ -69,30 +69,30 @@ export default function FollowList({ kind }: FollowListProps) {
         )}
 
         {!pending && !failed && members.length > 0 && (
-          <ul className="m-0 space-y-3 p-0 list-none">
+          <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {members.map((member) => (
               <li key={member.id}>
-                <Card className="flex items-center gap-3 rounded-xl p-4">
-                <Link
-                  to="/profile/$username"
-                  params={{ username: member.username }}
-                  className="flex min-w-0 flex-1 items-center gap-3 no-underline"
-                >
-                  <Avatar className="h-10 w-10" aria-label={member.displayName}>
-                    {member.avatarUrl && <AvatarImage src={member.avatarUrl} alt={member.displayName} />}
-                    <AvatarFallback name={member.displayName} seed={member.username} />
-                  </Avatar>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-[var(--sea-ink)]">{member.displayName}</span>
-                    <span className="block text-[0.75rem] text-[var(--sea-ink-soft)]">@{member.username}</span>
-                  </span>
-                </Link>
-                <FollowButton
-                  userId={member.id}
-                  name={member.displayName}
-                  isFollowing={member.isFollowing}
-                  size="sm"
-                />
+                <Card className="flex h-full flex-col items-center gap-3 rounded-xl p-4 text-center">
+                  <Link
+                    to="/profile/$username"
+                    params={{ username: member.username }}
+                    className="flex min-w-0 flex-col items-center gap-2 no-underline"
+                  >
+                    <Avatar className="size-16" aria-label={member.displayName}>
+                      {member.avatarUrl && <AvatarImage src={member.avatarUrl} alt={member.displayName} />}
+                      <AvatarFallback name={member.displayName} seed={member.username} />
+                    </Avatar>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-[var(--sea-ink)]">{member.displayName}</span>
+                      <span className="block truncate text-[0.75rem] text-[var(--sea-ink-soft)]">@{member.username}</span>
+                    </span>
+                  </Link>
+                  <FollowButton
+                    userId={member.id}
+                    name={member.displayName}
+                    isFollowing={member.isFollowing}
+                    size="sm"
+                  />
                 </Card>
               </li>
             ))}

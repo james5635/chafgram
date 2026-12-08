@@ -100,6 +100,8 @@ describe('Followers and Following routes', () => {
 
     expect(useParams).toHaveBeenCalledWith({ strict: false })
     expect(await screen.findByText('Bob Builder')).toBeInTheDocument()
+    // The list is a responsive card grid, not a single-column list.
+    expect(screen.getByRole('list')).toHaveClass('grid')
     expect(screen.getByText('@bob')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Bob Builder/ })).toHaveAttribute('href', '/profile/bob')
     fireEvent.click(screen.getByRole('button', { name: 'Follow Bob Builder' }))
