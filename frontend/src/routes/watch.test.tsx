@@ -135,6 +135,12 @@ beforeEach(() => {
 })
 
 describe('Watch feed (/watch)', () => {
+  it('renders inside the app shell', async () => {
+    renderScreen(<WatchRoute />)
+
+    expect(await screen.findByLabelText('Main navigation')).toBeInTheDocument()
+  })
+
   it('renders the shorts from watchFeed, autoplays the first video muted and looping, and announces it', async () => {
     renderScreen(<WatchRoute />)
 

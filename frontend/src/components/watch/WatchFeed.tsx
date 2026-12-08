@@ -266,7 +266,7 @@ export default function WatchFeed({ initialPostId, onExit }: WatchFeedProps) {
   return (
     <div
       ref={theaterRef}
-      className="watch-theater fixed inset-0 z-40 overflow-hidden bg-[var(--bg-base)] text-[var(--sea-ink)]"
+      className="watch-theater relative h-[calc(100dvh-1.5rem)] w-full overflow-hidden bg-[var(--bg-base)] text-[var(--sea-ink)]"
       data-testid="watch-feed"
     >
       <Button

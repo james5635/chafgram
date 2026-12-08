@@ -288,7 +288,7 @@ export default function WatchSlide({
 
   return (
     <section
-      className="flex h-[100dvh] w-full snap-start items-center justify-center"
+      className="flex h-full w-full snap-start items-center justify-center"
       aria-label={`${post.author.displayName}: ${post.body ?? t('watch.heading')}`}
     >
       <div
