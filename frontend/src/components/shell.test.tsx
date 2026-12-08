@@ -256,6 +256,7 @@ describe('AppShell', () => {
   })
 
   it('sends the visitor to the sign-in screen when the session is missing', async () => {
+    window.history.replaceState({}, '', '/settings')
     render(
       <MockedProvider
         mocks={[
