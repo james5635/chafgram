@@ -80,7 +80,7 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/welcome` | No | Welcome / landing | Sign in or create an account |
 | `/register` | No | Register | Open account creation (username, email, password, confirm) → auto sign-in → `/onboarding` |
 | `/onboarding` | After sign-in | Profile setup | Avatar, display name, bio and skills, then the home feed (skippable) |
-| `/login` | No | Login | Password sign in (username or email) |
+| `/login` | No | Login | Password sign in (username or email) on a floating translucent card over a full-screen photo (admin-managed artwork) |
 | `/` | Yes | Home feed | Stories tray at the top (own + ring, + create), then the prompt card/composer and the following feed |
 | Story viewer | Overlay | Full-screen stories | Segmented progress, tap zones, workspace-paced auto-advance (default 5s, video on end), pause, swipe down to close, swipe up to reply by DM, six quick reactions, share, report, author viewer list, avatar → profile, keyboard |
 | Story creation | In the create dialog | One image/video from camera or gallery, overlay editor (draggable text, freehand drawing, location/mention/hashtag stickers), audience (Followers / Close friends / Custom list / Only me), save to device, share |
@@ -92,7 +92,7 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/watch` | Yes | Watch — vertical shorts feed | Swipe / wheel / ↑↓ through shorts ≤ 60 s |
 | `/watch/:postId` | Yes | Watch deep link | Opens the feed scrolled to that video |
 | `/notifications` | Yes | Notifications | Read + mark activity read |
-| `/admin` | Admin | Admin dashboard | Member roles/status, report queue with resolve actions, audit log; linked from the account menu |
+| `/admin` | Admin | Admin dashboard | Graphical dashboard, member roles/status, report queue with resolve actions, audit log, workspace durations, login images; linked from the account menu |
 | `/profile/:username` | Yes | Profile | Cover + avatar, posts / replies / media / likes; edit own (cover, avatar, details) or follow others |
 | Profile highlights | On profile | Highlights | Rings under the bio; tap replays all stories read-only; own rings open edit (title, cover, delete) on menu/long-press |
 | `/profile/:username/followers` | Yes | Followers | List members following the profile |

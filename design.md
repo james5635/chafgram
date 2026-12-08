@@ -344,10 +344,12 @@ backend connection). It follows this system as follows:
 4. **Compose (done).** Posting happens in the home feed's composer modal; there is no
    dedicated `/compose` route. Upload progress shows inline during media transfer.
 5. **Auth / landing (done).** `/welcome` is a full-viewport marketing card with its own nav,
-   hero, and illustration; `/login` is a password-only form (username or email). Both use
+   hero, and illustration; `/login` is a password-only form (username or email) floating on a
+   full-screen photo with a translucent card. Both use
    the ambient hero treatment scoped to those pages (app chrome hidden).
-6. **Admin console (not yet implemented).** Same tokens, denser layout, `.demo-table`
-   patterns; clearly separated from member surfaces.
+6. **Admin console (done).** `/admin` keeps the same tokens in a denser layout with
+   `.demo-table` patterns: members, reports, audit log, login images and workspace
+   durations. Clearly separated from member surfaces.
 7. **Empty/loading/error states** follow §8; skeletons use `sand`/`foam` shimmer, never
    spinners for content regions. Indeterminate action overlays use the token surface +
    spinner instead (§8–§10), for explicit user mutations only.

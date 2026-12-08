@@ -32,6 +32,10 @@ time-boxed tokens (`account_tokens`, only SHA-256 hashes stored).
 **FR-1.8 (M)** Each member has a UI language (`en` or `ja`, default `en`), stored on the
 user and changeable in Settings. The choice applies immediately, sets `<html lang>`, and
 persists across devices. API errors are localized by stable error codes.
+**FR-1.9 (M)** The login screen shows one of the workspace's admin-managed artwork images
+behind a floating, partially transparent sign-in card (falling back to the default surface
+when none is configured). Only an admin can add or remove images, only their own ready image
+can be added, and the public bytes route serves registered artwork only. *(proposal)*
 
 ## 2. Members, profiles & social graph
 
