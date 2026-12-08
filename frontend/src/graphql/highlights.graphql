@@ -42,3 +42,11 @@ query HighlightPlayback($id: ID!) {
     }
   }
 }
+
+mutation CreateHighlight($title: String!, $storyId: ID!) {
+  createHighlight(title: $title, storyId: $storyId) { id title }
+}
+
+mutation AddStoryToHighlight($highlightId: ID!, $storyId: ID!) {
+  addStoryToHighlight(highlightId: $highlightId, storyId: $storyId) { id title }
+}

@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dial
 import ShareStorySheet from './ShareStorySheet'
 import StoryOverlayLayer from './StoryOverlayLayer'
 import StoryReactions from './StoryReactions'
+import AddToHighlightDialog from './AddToHighlightDialog'
 import StoryReportDialog from './StoryReportDialog'
 import StoryViewersSheet from './StoryViewersSheet'
 import StoryReplySheet from './StoryReplySheet'
@@ -48,7 +49,8 @@ export default function StoryViewer({
   const [shareOpen, setShareOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
   const [viewersOpen, setViewersOpen] = useState(false)
-  const overlayOpen = replyOpen || shareOpen || reportOpen || viewersOpen
+  const [highlightOpen, setHighlightOpen] = useState(false)
+  const overlayOpen = replyOpen || shareOpen || reportOpen || viewersOpen || highlightOpen
   const [markViewed] = useMutation(MarkStoryViewedDocument)
   // Callback ref: the dialog portal can attach the video after the first effect.
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null)
@@ -357,7 +359,7 @@ export default function StoryViewer({
                   <Share2 aria-hidden="true" />
                 </Button>
               )}
-              {!group.isSelf && !readOnly && (
+              {!readOnly && (
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     render={
@@ -373,9 +375,15 @@ export default function StoryViewer({
                     }
                   />
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => setReportOpen(true)}>
-                      {t('stories.report')}
-                    </DropdownMenuItem>
+                    {group.isSelf ? (
+                      <DropdownMenuItem onClick={() => setHighlightOpen(true)}>
+                        {t('stories.addToHighlight')}
+                      </DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem onClick={() => setReportOpen(true)}>
+                        {t('stories.report')}
+                      </DropdownMenuItem>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
@@ -443,6 +451,7 @@ export default function StoryViewer({
         <ShareStorySheet storyId={String(story.id)} open={shareOpen} onOpenChange={setShareOpen} />
         <StoryReportDialog storyId={String(story.id)} open={reportOpen} onOpenChange={setReportOpen} />
         <StoryViewersSheet storyId={String(story.id)} open={viewersOpen} onOpenChange={setViewersOpen} />
+        <AddToHighlightDialog storyId={String(story.id)} username={group.member.username} open={highlightOpen} onOpenChange={setHighlightOpen} />
       </DialogContent>
     </Dialog>
   )

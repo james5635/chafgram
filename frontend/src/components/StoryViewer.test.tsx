@@ -19,6 +19,9 @@ vi.mock('./ShareStorySheet', () => ({
 vi.mock('./StoryReportDialog', () => ({
   default: ({ open }: { open: boolean }) => (open ? <div data-testid="report" /> : null),
 }))
+vi.mock('./AddToHighlightDialog', () => ({
+  default: ({ open }: { open: boolean }) => (open ? <div data-testid="add-highlight" /> : null),
+}))
 vi.mock('./StoryViewersSheet', () => ({
   default: ({ open }: { open: boolean }) => (open ? <div data-testid="viewers" /> : null),
 }))
@@ -371,6 +374,14 @@ describe('StoryViewer', () => {
 
     expect(onClose).not.toHaveBeenCalled()
     expect(screen.getByTestId('reply')).toBeInTheDocument()
+  })
+
+  it('opens add-to-highlight for your own story', async () => {
+    vi.useRealTimers()
+    renderViewer([{ ...single(author, 'v1'), isSelf: true }], 0, [VIEW_S1])
+    fireEvent.click(screen.getByLabelText('More options'))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Add to highlight' }))
+    expect(screen.getByTestId('add-highlight')).toBeInTheDocument()
   })
 
   it('links the author avatar to their profile', () => {
