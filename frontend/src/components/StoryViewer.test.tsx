@@ -431,6 +431,32 @@ describe('StoryViewer', () => {
     expect(exits).toBe(1)
   })
 
+  it('does not record an exit for the author', async () => {
+    let exits = 0
+    const link = new ApolloLink((operation) => new Observable((observer) => {
+      if (operation.operationName === 'RecordStoryExit') exits++
+      observer.next({
+        data: operation.operationName === 'Me'
+          ? { me: null }
+          : { markStoryViewed: true, recordStoryExit: true },
+      })
+      observer.complete()
+    }))
+    render(
+      <MockedProvider link={link}>
+        <I18nProvider>
+          <StoryViewer groups={[{ ...single(author, 'v1'), isSelf: true }]} initialGroup={0} onClose={onClose} />
+        </I18nProvider>
+      </MockedProvider>,
+    )
+    await act(async () => { await Promise.resolve() })
+
+    fireEvent.click(screen.getByLabelText('Close'))
+    await act(async () => { await Promise.resolve() })
+
+    expect(exits).toBe(0)
+  })
+
   it('does not record an exit after finishing or in read-only playback', async () => {
     let exits = 0
     const link = new ApolloLink((operation) => new Observable((observer) => {

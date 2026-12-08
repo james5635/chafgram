@@ -217,6 +217,13 @@ describe('Profile screen', () => {
     expect(screen.getByLabelText('Link')).toHaveValue('https://example.com')
   })
 
+  it('links the archive from your own profile', async () => {
+    params.username = 'me'
+    renderScreen(<Profile />, [meMock, postsMock([MEMBER_POST])])
+
+    expect(await screen.findByRole('link', { name: 'Archive' })).toHaveAttribute('href', '/archive')
+  })
+
   it('saves a second edit after a first save closed the dialog', async () => {
     params.username = 'me'
     renderScreen(<Profile />, [

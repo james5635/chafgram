@@ -167,9 +167,12 @@ export function Profile() {
                     >
                       {t('profile.editProfile')}
                     </Button>
-                    <Button asChild variant="outline" className="rounded-full">
-                      <Link to="/archive">{t('archive.title')}</Link>
-                    </Button>
+                    <Link
+                      to="/archive"
+                      className="rounded-full border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--sea-ink)] no-underline transition hover:bg-[var(--brand-light)]"
+                    >
+                      {t('archive.title')}
+                    </Link>
                   </>
                 ) : member ? (
                   <FollowButton
