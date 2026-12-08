@@ -92,6 +92,7 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/watch/:postId` | Yes | Watch deep link | Opens the feed scrolled to that video |
 | `/notifications` | Yes | Notifications | Read + mark activity read |
 | `/profile/:username` | Yes | Profile | View posts / replies / media / likes; edit own or follow others |
+| Profile highlights | On profile | Highlights | Rings under the bio; tap replays all stories read-only; own rings open edit (title, cover, delete) on menu/long-press |
 | `/profile/:username/followers` | Yes | Followers | List members following the profile |
 | `/profile/:username/following` | Yes | Following | List members the profile follows |
 | `/messages` | Yes | Direct messages (list) | Open a conversation |

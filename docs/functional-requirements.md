@@ -196,5 +196,10 @@ auto-advance (default 5 seconds, 2–15) for the workspace; members cannot. New 
 the configured expiry at creation (existing stories keep theirs), and the viewer uses the
 configured pace. *(proposal)*
 
+**FR-11.13 (M)** Members keep their own stories as named highlights on their profile.
+A highlight replays its stories sequentially in the viewer without expiry and is visible to
+anyone who can see the profile (blocks still apply); only the owner can create, rename,
+re-cover (a story frame or an uploaded image) or delete one. *(proposal)*
+
 See also: [`product.md`](../product.md) (intent), [`business-rules.md`](business-rules.md)
 (rules), [`architecture.md`](architecture.md) (how).
