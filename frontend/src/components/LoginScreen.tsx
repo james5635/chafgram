@@ -81,7 +81,6 @@ export default function LoginScreen() {
             />
           </>
         )}
-        {!waitingForPhoto && (
         <section
           data-testid="login-card"
           className="login-card rise-in relative z-10 w-full max-w-md rounded-2xl border border-[var(--line)] p-8 shadow-2xl backdrop-blur-md sm:p-12"
@@ -161,7 +160,6 @@ export default function LoginScreen() {
           </div>
           {busy && <BusyOverlay label={busyLabel} />}
         </section>
-        )}
       </main>
     </>
   )

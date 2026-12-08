@@ -187,7 +187,7 @@ describe('Login screen without passkeys', () => {
     expect(screen.getByRole('main')).toHaveClass('bg-[var(--photo-backdrop)]')
   })
 
-  it('waits for the chosen photo before showing the form', async () => {
+  it('never paints the default background while the chosen photo loads', async () => {
     let resolveImage: (() => void) | null = null
     class PendingImage {
       onload: (() => void) | null = null
@@ -198,10 +198,11 @@ describe('Login screen without passkeys', () => {
     renderLogin([workspaceMock([LOGIN_IMAGE], LOGIN_IMAGE)])
 
     await waitFor(() => expect(resolveImage).toBeTypeOf('function'))
-    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveClass('bg-[var(--photo-backdrop)]')
+    expect(screen.queryByTestId('login-background')).not.toBeInTheDocument()
 
     act(() => resolveImage!())
-    expect(await screen.findByLabelText('Password')).toBeInTheDocument()
+    expect(await screen.findByTestId('login-background')).toBeInTheDocument()
   })
 
   it('renders the form when the workspace query fails', async () => {
