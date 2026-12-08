@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
+import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -66,14 +67,16 @@ export function Admin() {
           {t('admin.title')}
         </h1>
 
-        <Tabs defaultValue="members" orientation="vertical" className="flex flex-col gap-5 sm:flex-row">
+        <Tabs defaultValue="dashboard" orientation="vertical" className="flex flex-col gap-5 sm:flex-row">
           <TabsList className="h-fit w-full justify-start gap-1 bg-transparent p-0 sm:w-48 sm:shrink-0">
+            <TabsTrigger value="dashboard" className={navItem}>{t('admin.tabs.dashboard')}</TabsTrigger>
             <TabsTrigger value="members" className={navItem}>{t('admin.tabs.members')}</TabsTrigger>
             <TabsTrigger value="reports" className={navItem}>{t('admin.tabs.reports')}</TabsTrigger>
             <TabsTrigger value="audit" className={navItem}>{t('admin.tabs.audit')}</TabsTrigger>
           </TabsList>
 
           <div className="min-w-0 flex-1">
+            <TabsContent value="dashboard"><DashboardPanel /></TabsContent>
             <TabsContent value="members"><MembersPanel /></TabsContent>
             <TabsContent value="reports"><ReportsPanel /></TabsContent>
             <TabsContent value="audit"><AuditPanel /></TabsContent>
@@ -85,6 +88,86 @@ export function Admin() {
 }
 
 type AuditRow = AdminAuditLogQuery['auditLog'][number]
+
+function countBy<T>(rows: T[], key: (row: T) => string): { label: string; count: number }[] {
+  const counts = new Map<string, number>()
+  for (const row of rows) {
+    const value = key(row)
+    counts.set(value, (counts.get(value) ?? 0) + 1)
+  }
+  return [...counts.entries()]
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count)
+}
+
+/** First tab: headline numbers plus distribution bars from the admin queries. */
+function DashboardPanel() {
+  const { t } = useI18n()
+  const members = useQuery(AdminMembersDocument, { variables: { first: 50, query: '' } })
+  const reports = useQuery(AdminReportsDocument, { variables: { first: 100 } })
+  const audit = useQuery(AdminAuditLogDocument, { variables: { first: 100 } })
+
+  const memberRows = members.data?.members ?? []
+  const reportRows = reports.data?.reportQueue ?? []
+  const auditRows = audit.data?.auditLog ?? []
+  const loading = members.loading || reports.loading || audit.loading
+
+  if (loading && memberRows.length === 0 && reportRows.length === 0 && auditRows.length === 0) {
+    return <Skeleton className="h-64 rounded-xl" />
+  }
+
+  const stats = [
+    { label: t('admin.dashboard.members'), value: memberRows.length },
+    { label: t('admin.dashboard.admins'), value: memberRows.filter((member) => member.role === 'admin').length },
+    { label: t('admin.dashboard.openReports'), value: reportRows.filter((report) => report.status === 'open').length },
+    { label: t('admin.dashboard.auditEvents'), value: auditRows.length },
+  ]
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {stats.map((stat) => (
+          <Card key={stat.label} className="rounded-xl p-4">
+            <p className="m-0 text-2xl font-bold text-[var(--sea-ink)]">{stat.value}</p>
+            <p className="m-0 text-xs text-[var(--sea-ink-soft)]">{stat.label}</p>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <Distribution title={t('admin.dashboard.memberStatus')} testId="member-status" rows={countBy(memberRows, (member) => member.status)} />
+        <Distribution title={t('admin.dashboard.reportStatus')} testId="report-status" rows={countBy(reportRows, (report) => report.status)} />
+        <Distribution title={t('admin.dashboard.topActions')} testId="audit-action" rows={countBy(auditRows, (entry) => entry.action).slice(0, 5)} />
+      </div>
+    </div>
+  )
+}
+
+function Distribution({ title, rows, testId }: { title: string; testId: string; rows: { label: string; count: number }[] }) {
+  const { t } = useI18n()
+  const max = Math.max(...rows.map((row) => row.count), 1)
+
+  return (
+    <Card className="rounded-xl p-4">
+      <p className="island-kicker m-0 mb-3">{title}</p>
+      {rows.length === 0 ? (
+        <p className="m-0 text-sm text-[var(--sea-ink-soft)]">{t('admin.dashboard.noData')}</p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {rows.map((row) => (
+            <li key={row.label} data-testid={`${testId}-${row.label}`} className="flex flex-col gap-1">
+              <span className="flex justify-between text-xs text-[var(--sea-ink-soft)]">
+                <span>{row.label}</span>
+                <span className="font-semibold text-[var(--sea-ink)]">{row.count}</span>
+              </span>
+              <Progress value={(row.count / max) * 100} aria-label={`${title} ${row.label}`} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
 
 function MembersPanel() {
   const { t } = useI18n()

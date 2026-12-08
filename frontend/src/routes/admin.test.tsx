@@ -99,10 +99,15 @@ describe('Admin dashboard', () => {
       },
     ])
 
-    expect(await screen.findByText('Maya')).toBeInTheDocument()
+    // The dashboard is the first tab and shows graphical distributions.
+    expect(await screen.findByText('Members by status')).toBeInTheDocument()
+    expect(screen.getByText('Reports by status')).toBeInTheDocument()
+    expect(screen.getByTestId('member-status-active')).toHaveTextContent('1')
     // The section nav sits in a left column on desktop, like Settings.
     expect(document.querySelector('[data-slot="tabs"]')).toHaveAttribute('data-orientation', 'vertical')
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Members' }))
+    expect(await screen.findByText('Maya')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Admin' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeDisabled())
 
