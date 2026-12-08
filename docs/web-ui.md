@@ -30,7 +30,7 @@ changed** and is implemented in `frontend/src/`.
 
 | Screen | What changed / added |
 |--------|----------------------|
-| **Landing** (`/welcome`) | Full-viewport marketing card with its own nav (Home · Explore · About anchor), "Sign In" + "Get Started" buttons, hero "Connect. Share. Belong.", subtitle, "Get Started →" + "Learn More ↓", and a blue chat-bubble/people illustration. There is no global header or footer. |
+| **Landing** (`/welcome`) | Full-page colour chapters with a plain nav (Home · Explore · About anchor, "Sign In" link + "Get Started" button), a two-ink hero statement "Connect. Share. Belong.", a self-hosted privacy chapter, an interactive product chapter (Feed / Stories / Watch / Messages previews), a closing CTA chapter and a tile footer with the wordmark at full width. There is no app shell. |
 | **Home feed** (`/`) | Unchanged layout; the top card is now a **post prompt** (avatar + "What's on your mind?", no Post button) that opens the composer in a **modal dialog**; the left rail ends with a **user chip** (avatar + name + `@handle` + chevron) instead of a Create Post button. |
 | **Explore** (`/explore`) | Grid of **public photo posts** from all members (followed or not) with real signed images; static tab pills, no Suggested Topics panel. |
 | **Profile** (`/profile/:username`) | Added a **cover photo** banner with an overlapping avatar (real image via the signed `Member.avatarUrl`, initials fallback), Edit Profile button below the cover on your own profile (`/profile/me`), stats row, Posts/Replies/Media/Likes tabs; right rail has **About** (live location, link, joined date) and **Skills** panels. **Edit Profile** opens a modal dialog (full-screen below `sm`) for display name, bio, avatar, location, link and skills; saving shows a "Profile updated" toast. |
@@ -291,21 +291,26 @@ Three-column layout: **left rail / content column / right rail**. Content column
 
 ### 4.1 Welcome (`/welcome`)
 
-Full-bleed ambient background (hero washes, `design.md` §5). Centered island-shell card max ~600px, `text-center`.
+A public marketing page of full-bleed colour chapters, built from the 60-30-10 palette
+(`design.md` §5). It always uses the light anchors - like the login artwork it is a brand
+surface, not a themed app screen. No app shell, no global header.
 
-**Components (what/where/how):**
-| Component | Where | How |
-|-----------|-------|-----|
-| Brand chip + wordmark | Header of card | inline-flex gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)] shadow; inner `h-2 w-2 rounded-full bg-[linear-gradient(90deg,#56c6be,#7ed3bf)]` dot; wordmark `font-bold tracking-tight` |
-| Kicker | Below brand | `island-kicker` (letter-spacing 0.16em, uppercase, font-weight 700, font-size 0.69rem, color var(--kicker)) |
-| h1 | Below kicker | `display-title` (Fraunces), `text-4xl font-bold text-[var(--sea-ink)] leading-[1.02] sm:text-6xl`, `mb-4` |
-| Lead paragraph | Below h1 | `max-w-lg text-base leading-8 text-[var(--sea-ink-soft)] sm:text-lg`, `m-0` |
-| Illustration | Below lead | `relative h-64 sm:h-80 rounded-xl overflow-hidden border border-[var(--line)] bg-[color-mix(in_oklab,var(--surface-strong)80%,white_20%)]` with radial-gradient overlay + centered speech-bubble glyph SVG (`text-[var(--sea-ink-soft)] h-32 w-32`) |
-| [Sign in] | Primary CTA | `flex-1 rounded-full border border-[var(--line)] bg-[color-mix(in_oklab,var(--brand)22%,var(--surface-strong))] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)] transition hover:bg-[color-mix(in_oklab,var(--brand)30%,var(--surface-strong))] sm:flex-none sm:w-48` → `/login` |
-| [Create account] | Secondary | `flex-1 rounded-full border border-[var(--line)] bg-transparent px-6 py-3 text-sm font-semibold text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] sm:flex-none sm:w-48` → `/register` |
-| Footer note | Bottom | `mt-8 text-[0.75rem] text-[var(--sea-ink-soft)]`: "New to Chafgram? Create an account." with a link to `/register`. |
+**Chapters, in order:**
 
-**Flow:** [Sign in] → `/login`. [Create account] → `/register` (open signup, BR-1.5) → auto sign-in → `/onboarding`.
+| Chapter | Field | Content |
+|---------|-------|---------|
+| 1. Statement | Slate White | Plain nav (wordmark, Home · Explore · About, Sign In link, Get Started button); two-line `h1` in Fraunces, line one in a pale ink and line two in full ink; supporting column bottom-right with the subtitle, [Get Started] and a "Learn More ↓" anchor to the product chapter |
+| 2. Privacy | Deep Charcoal | `h2` in the dominant ink, then the self-hosted paragraph and the open-source / self-hosted / no-telemetry / your-storage line in the right columns |
+| 3. Product | Slate White | `h2`, intro, and a vertical `Tabs` (Feed / Stories / Watch / Messages): each trigger is a label + one-sentence description, the panel is a `data-ui` interface fragment of that surface (post card, story frame, vertical video, conversation) |
+| 4. Close | Royal Blue | `h2` "Your company feed starts here.", one paragraph, white [Get Started] button and a white Sign In link |
+| Footer | Slate White | Board of tiles: statement tile, link tile, accent tile linking to `/register`, then a full-width charcoal tile with the wordmark at display size |
+
+**Motion:** hero lines rise in on load (staggered); sections use a scroll-driven
+`view()` rise where supported; stage switches cross-fade. All of it is CSS-only and
+disabled under `prefers-reduced-motion`.
+
+**Flow:** [Get Started] → `/register` (open signup, BR-1.5) → auto sign-in → `/onboarding`.
+[Sign In] → `/login`.
 
 Traceability: FR-1.1, FR-1.3, BR-1.3, BR-1.5.
 

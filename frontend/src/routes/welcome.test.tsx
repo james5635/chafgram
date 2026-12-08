@@ -1,6 +1,6 @@
 import { MockedProvider } from '@apollo/client/testing/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
@@ -54,24 +54,43 @@ describe('Welcome screen', () => {
     for (const link of screen.getAllByRole('link', { name: /Get Started/ })) {
       expect(link).toHaveAttribute('href', '/register')
     }
-    expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/login')
+    for (const link of screen.getAllByRole('link', { name: 'Sign In' })) {
+      expect(link).toHaveAttribute('href', '/login')
+    }
   })
 
   it('renders the marketing hero and CTAs', () => {
     renderScreen(<Welcome />)
 
     expect(screen.getByRole('heading', { name: /Connect\. Share\./ })).toBeInTheDocument()
-    expect(screen.getByText(/Join Chafgram and be part of a vibrant community/)).toBeInTheDocument()
+    expect(screen.getByText(/The private social network for your company/)).toBeInTheDocument()
     expect(screen.getByText(/Learn More/)).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /Get Started/ }).length).toBeGreaterThan(0)
-    expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/login')
-    expect(screen.getByRole('link', { name: 'Sign In' })).toBeInTheDocument()
   })
 
   it('renders the public nav', () => {
     renderScreen(<Welcome />)
     for (const label of ['Home', 'Explore', 'About']) {
-      expect(screen.getByText(label)).toBeInTheDocument()
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0)
     }
+  })
+
+  it('states the self-hosted privacy promise', () => {
+    renderScreen(<Welcome />)
+
+    expect(screen.getByRole('heading', { name: 'Nothing leaves your building.' })).toBeInTheDocument()
+    expect(screen.getByText(/open source and self-hosted/)).toBeInTheDocument()
+  })
+
+  it('switches the product preview between surfaces', () => {
+    renderScreen(<Welcome />)
+
+    expect(screen.getByText(/Sprint review moved to 3pm/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: /Stories/ }))
+    expect(screen.getByText('All-hands at 10:00, room 4B.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: /Messages/ }))
+    expect(screen.getByText('Do you have the Q4 deck?')).toBeInTheDocument()
   })
 })
