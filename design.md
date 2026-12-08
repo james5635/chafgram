@@ -89,7 +89,24 @@ Rules:
 
 ## 5. Color system
 
-Tokens are CSS custom properties on `:root` (light) and `:root[data-theme="dark"]`
+**The 60-30-10 rule.** Every surface splits its colour into three roles at a fixed ratio:
+
+| Role | Share | Anchor | Where it goes |
+|------|-------|--------|---------------|
+| Dominant | 60% | `#F8FAFC` Slate White | Page canvas, cards, sheets, dialogs, large surfaces |
+| Secondary | 30% | `#0F172A` Deep Charcoal | Text/ink, borders, dark media surfaces (player, overlays) |
+| Accent | 10% | `#2563EB` Royal Blue | Primary actions, active nav, links, focus ring, unread badges |
+
+The anchors are declared once in `frontend/src/styles.css` as `--palette-dominant`,
+`--palette-secondary`, `--palette-accent`; every other colour token derives from them:
+`--tone-*` for the Slate White / Deep Charcoal ramps and `--accent-*` for the Royal Blue
+ramp. Never introduce a colour outside these ramps — functional status colours are the
+documented exception (see below).
+
+Dark mode keeps the same ratio and inverts the dominance: Deep Charcoal becomes the 60%
+canvas, Slate White returns as the 30% ink, and Royal Blue stays the 10% accent.
+
+Tokens are CSS custom properties on `:root` (light) and the `data-theme` blocks
 (explicit dark), plus a `prefers-color-scheme` fallback for `auto`. Use token names, never
 raw hex, in components.
 
@@ -97,71 +114,93 @@ raw hex, in components.
 
 | Token | Value | Role |
 |-------|-------|------|
-| `--brand` | `#2563eb` | **Primary interactive** — filled buttons, active nav, unread badges, focus |
-| `--brand-dark` | `#1d4ed8` | Brand hover/active state; link text |
-| `--brand-light` | `#eff6ff` | Active nav wash, subtle brand surfaces |
-| `--sea-ink` | `#14213d` | Primary navy text |
-| `--sea-ink-soft` | `#51617d` | Secondary text, icons |
-| `--lagoon` | `#78a9ff` | Supporting blue — focus washes and highlights |
-| `--lagoon-deep` | `#2563eb` | Strong supporting blue |
-| `--palm` | `#31558e` | Deep blue for kickers |
-| `--sand` | `#e8eef9` | Pale blue neutral |
-| `--foam` | `#f7f9fe` | Near-white cool surface |
-| `--bg-base` | `#f4f6fb` | Page background base |
+| `--palette-dominant` | `#f8fafc` | 60% anchor — Slate White |
+| `--palette-secondary` | `#0f172a` | 30% anchor — Deep Charcoal |
+| `--palette-accent` | `#2563eb` | 10% anchor — Royal Blue |
+| `--brand` | `var(--accent-600)` (`#2563eb`) | **Primary interactive** — filled buttons, active nav, unread badges, focus |
+| `--brand-dark` | `var(--accent-700)` (`#1d4ed8`) | Brand hover/active state; link text |
+| `--brand-light` | `var(--accent-50)` (`#eff6ff`) | Active nav wash, subtle brand surfaces |
+| `--sea-ink` | `var(--tone-900)` (`#0f172a`) | Primary text |
+| `--sea-ink-soft` | `var(--tone-600)` (`#475569`) | Secondary text, icons |
+| `--lagoon` | `var(--accent-400)` (`#60a5fa`) | Supporting blue — focus washes and highlights |
+| `--lagoon-deep` | `var(--accent-600)` (`#2563eb`) | Strong supporting blue |
+| `--palm` | `var(--tone-700)` (`#334155`) | Deep neutral for kickers |
+| `--sand` | `var(--tone-200)` (`#e2e8f0`) | Pale neutral |
+| `--foam` | `var(--tone-50)` (`#f8fafc`) | Near-white cool surface |
+| `--bg-base` | `var(--tone-50)` (`#f8fafc`) | Page background (60%) |
 | `--surface` | `rgba(255,255,255,0.74)` | Card fill (translucent) |
 | `--surface-strong` | `rgba(255,255,255,0.9)` | Elevated card fill |
-| `--line` | `rgba(61,91,148,0.15)` | Hairline borders |
-| `--kicker` | `#31558e` | Eyebrow text |
+| `--line` | `rgba(15,23,42,0.12)` | Hairline borders |
+| `--kicker` | `var(--tone-700)` (`#334155`) | Eyebrow text |
 | `--header-bg` | `rgba(255,255,255,0.86)` | No global header (token retained) |
-| `--chip-bg` / `--chip-line` | `rgba(255,255,255,0.8)` / `rgba(61,91,148,0.18)` | Pills, brand chip |
+| `--chip-bg` / `--chip-line` | `rgba(255,255,255,0.8)` / `rgba(15,23,42,0.14)` | Pills, brand chip |
 | `--hero-a` / `--hero-b` | `rgba(96,165,250,0.3)` / `rgba(37,99,235,0.14)` | Background washes (marketing/welcome only — see below) |
 | `--inset-glint` | `rgba(255,255,255,0.82)` | Inner top highlight on shells |
 
 ### Dark
 
+Dark keeps the ratio with the dominance inverted: the 60% canvas is Deep Charcoal and
+the 30% ink is Slate White.
+
 | Token | Value | Role |
 |-------|-------|------|
-| `--brand` / `--brand-dark` / `--brand-light` | *inherited from light* (`#2563eb` / `#1d4ed8` / `#eff6ff`) | Brand tokens are currently mode-agnostic; see §14 for the dark link-contrast follow-up |
-| `--sea-ink` | `#e3ebff` | Primary text |
-| `--sea-ink-soft` | `#b2c2e2` | Secondary text |
-| `--lagoon` | `#78a9ff` | Supporting blue |
-| `--lagoon-deep` | `#8db6ff` | Strong supporting blue |
-| `--palm` | `#a6c4ff` | Lifted blue for kickers |
-| `--sand` / `--foam` | `#111c31` / `#14213a` | Cool, near-black surfaces |
-| `--bg-base` | `#091221` | Page background |
-| `--surface` / `--surface-strong` | `rgba(20,34,58,0.82)` / `rgba(17,29,50,0.94)` | Cards |
-| `--line` | `rgba(166,192,255,0.18)` | Hairline |
-| `--kicker` | `#a6c4ff` | Eyebrow text |
-| `--header-bg` | `rgba(9,18,33,0.86)` | No global header (token retained) |
-| `--chip-bg` / `--chip-line` | `rgba(20,34,58,0.9)` / `rgba(166,192,255,0.24)` | Pills |
+| `--bg-base` | `#0f172a` | Page background (60% canvas) |
+| `--sea-ink` | `#f8fafc` | Primary text (30% ink) |
+| `--sea-ink-soft` | `#94a3b8` | Secondary text |
+| `--lagoon` | `var(--accent-400)` (`#60a5fa`) | Supporting blue |
+| `--lagoon-deep` | `var(--accent-300)` (`#93c5fd`) | Strong supporting blue |
+| `--palm` | `var(--accent-300)` (`#93c5fd`) | Lifted blue for kickers |
+| `--sand` / `--foam` | `#1e293b` / `color-mix(#0f172a 92%, #f8fafc 8%)` | Cool, near-black surfaces |
+| `--surface` / `--surface-strong` | `rgba(30,41,59,0.82)` / `rgba(30,41,59,0.94)` | Cards |
+| `--line` | `rgba(248,250,252,0.16)` | Hairline |
+| `--kicker` | `#cbd5e1` | Eyebrow text |
+| `--header-bg` | `rgba(15,23,42,0.86)` | No global header (token retained) |
+| `--chip-bg` / `--chip-line` | `rgba(30,41,59,0.9)` / `rgba(248,250,252,0.22)` | Pills |
 | `--hero-a` / `--hero-b` | `rgba(96,165,250,0.18)` / `rgba(37,99,235,0.12)` | Background washes |
-| `--inset-glint` | `rgba(206,222,255,0.12)` | Inner highlight |
+| `--inset-glint` | `rgba(248,250,252,0.12)` | Inner highlight |
+| `--brand` / `--brand-dark` / `--brand-light` | `#2563eb` / `#1d4ed8` / `#eff6ff` | Accent stays Royal Blue; see §14 for the dark link-contrast follow-up |
 
 ### Background construction
 
-The shipped member app uses a **flat, clean canvas**: `body` is `#f4f6fb` with no aurora
-and no blueprint grid. Depth comes from the shells, not from wallpaper. The ambient
-radial washes (`--hero-a` / `--hero-b`) and `body::before` / `body::after` effects belong to
-**marketing, welcome, and login** surfaces only — add them locally to those surfaces, do not
-restore them globally. *(The starter template originally applied them to `body`; that was
-removed when the member UI was built.)*
+The shipped member app uses a **flat, clean canvas**: `body` is `#f8fafc` in light and
+`#0f172a` in dark, with no aurora and no blueprint grid. Depth comes from the shells, not
+from wallpaper. The ambient radial washes (`--hero-a` / `--hero-b`) and `body::before` /
+`body::after` effects belong to **marketing, welcome, and login** surfaces only — add them
+locally to those surfaces, do not restore them globally. *(The starter template originally
+applied them to `body`; that was removed when the member UI was built.)*
 
 **The Flat Canvas Rule.** Member screens are flat at rest. If a surface needs atmosphere,
 scope the gradient to that component — never to `body`.
 
-### Status colors *(proposal)*
+### Status colors
 
-Success → palm family; warning → amber (`rgba(193,126,42,…)` as used in `.demo-alert`);
-danger → `#c44747` family (`rgba(196,71,71,…)`, text `#9f3030` light / lifted in dark);
-info → brand blue. All status UI uses tinted backgrounds at ~10% alpha with matching 30% alpha
-borders, never solid fills.
+Functional status colours are the one exception to the 60-30-10 palette; they are defined
+as tokens so every screen uses the same values:
+
+| Token | Value | Use |
+|-------|-------|-----|
+| `--danger` / `--danger-ink` | `#c44747` / `#9f3030` | Destructive text and icons |
+| `--danger-tint` / `--danger-line` | 10% / 30% of `--danger` | Error alert fills and borders |
+| `--warning` | `#c17e2a` | Warnings |
+| `--warning-tint` / `--warning-line` | 10% / 30% of `--warning` | Warning alert fills and borders |
+| success | accent-neutral family | Success states reuse ink/accent, never a fourth hue |
+| info | `--brand` | Informational accents |
+
+All status UI uses tinted backgrounds at ~10% alpha with matching 30% alpha borders,
+never solid fills.
 
 ### Color hierarchy
 
-**The Blue Means Action Rule.** Brand blue marks the single primary action on a surface —
-filled button, active nav item, link, or unread badge. If everything is blue, nothing is.
-Lagoon and palm are supporting: focus washes, kickers, ambient moments, and status. Never
-use blue for static text or decoration.
+**The 60-30-10 rule is the hierarchy.** Accent blue marks the single primary action on a
+surface — filled button, active nav item, link, or unread badge. Together with focus and
+status accents it never exceeds ~10% of a screen; if everything is blue, nothing is.
+Secondary charcoal carries all text and structure; Slate White carries all surfaces.
+Never use blue for static text or decoration.
+
+Media and content colours (the story overlay text palette, generated placeholder
+gradients, theme-preview swatches) are data rather than UI chrome: inline SVG and
+data-URI strings may not read CSS variables, so `src/lib/palette.ts` mirrors the ramps
+for them. Keep those mirrors in sync with the tokens instead of inventing new hues.
 
 ## 6. Theming
 

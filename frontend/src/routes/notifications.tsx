@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { gradientPlaceholder } from '@/lib/placeholders'
+import { palette } from '@/lib/palette'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import AppShell from '../components/AppShell'
 import { useBusy } from '../hooks/useBusy'
@@ -25,9 +26,9 @@ export const Route = createFileRoute('/notifications')({
 
 const TABS = ['notifications.tabs.all', 'notifications.tabs.likes', 'notifications.tabs.comments', 'notifications.tabs.follows', 'notifications.tabs.mentions'] as const
 const THUMBNAILS = [
-  gradientPlaceholder({ colors: ['#93c5fd', '#2563eb'], width: 96, height: 64 }),
-  gradientPlaceholder({ colors: ['#bfdbfe', '#60a5fa'], width: 96, height: 64 }),
-  gradientPlaceholder({ colors: ['#dbeafe', '#3b82f6'], width: 96, height: 64 }),
+  gradientPlaceholder({ colors: [palette.accent300, palette.accent600], width: 96, height: 64 }),
+  gradientPlaceholder({ colors: [palette.accent200, palette.accent400], width: 96, height: 64 }),
+  gradientPlaceholder({ colors: [palette.accent100, palette.accent500], width: 96, height: 64 }),
 ]
 
 const ACTION_KEYS: Record<string, TranslationKey> = {

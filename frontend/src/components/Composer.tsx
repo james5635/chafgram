@@ -14,10 +14,10 @@ import { useI18n } from '../i18n'
 import type { PostVisibility } from '@/generated/types'
 
 const CHIPS = [
-  { label: 'composer.photo', color: '#2563eb', icon: Image, kind: 'PHOTO' as const },
-  { label: 'composer.video', color: '#2563eb', icon: Video, kind: 'VIDEO' as const },
-  { label: 'composer.feeling', color: '#f59e0b', icon: Heart, kind: undefined },
-  { label: 'composer.poll', color: '#4f46e5', icon: BarChart2, kind: undefined },
+  { label: 'composer.photo', color: 'var(--brand)', icon: Image, kind: 'PHOTO' as const },
+  { label: 'composer.video', color: 'var(--brand)', icon: Video, kind: 'VIDEO' as const },
+  { label: 'composer.feeling', color: 'var(--brand)', icon: Heart, kind: undefined },
+  { label: 'composer.poll', color: 'var(--brand)', icon: BarChart2, kind: undefined },
 ]
 
 export interface ComposerMedia {

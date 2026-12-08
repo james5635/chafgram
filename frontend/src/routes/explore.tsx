@@ -30,7 +30,7 @@ export function Explore() {
         </div>
 
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy={loading}>
-          {error && <p className="col-span-full text-sm text-[#9f3030]">{t('explore.couldNotLoad')} {te(error)}</p>}
+          {error && <p className="col-span-full text-sm text-[var(--danger-ink)]">{t('explore.couldNotLoad')} {te(error)}</p>}
           {loading && !data && [0, 1, 2].map((n) => <Skeleton key={n} className="h-48 rounded-xl" />)}
           {!loading && !error && posts.length === 0 && (
             <p className="col-span-full text-center text-sm text-[var(--sea-ink-soft)]">{t('explore.nothing')}</p>

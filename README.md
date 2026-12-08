@@ -43,7 +43,7 @@ see [`docs/functional-requirements.md`](docs/functional-requirements.md) and
 | UI       | Tailwind CSS v4 (CSS-first, `@tailwindcss/vite`), shadcn/ui primitives in `src/components/ui/` built on Base UI (`@base-ui/react`) + `class-variance-authority`, `lucide-react` icons, `tw-animate-css`; TanStack Devtools in dev only |
 | Testing  | Backend: JUnit + MockMvc + Testcontainers MySQL (hermetic). Frontend: Vitest 5 + React Testing Library (jsdom) |
 | Media    | S3-compatible object storage via the AWS SDK — locally [Garage](https://garagehq.deuxfleurs.fr/) via `compose.yaml` (`garage`, `garage-init`), bucket `chafgram-media`, endpoint `http://localhost:3900`, region `garage`. Local filesystem storage remains available with `CHAFGRAM_MEDIA_BACKEND=local` |
-| Design   | "Sea/lagoon" system — Fraunces + Manrope (Google Fonts), Geist Variable via `@fontsource-variable/geist` for primitives, token-driven light/dark/auto themes — see [design.md](design.md) |
+| Design   | 60-30-10 palette (Slate White / Deep Charcoal / Royal Blue) — Fraunces + Manrope (Google Fonts), Geist Variable via `@fontsource-variable/geist` for primitives, token-driven light/dark/auto themes — see [design.md](design.md) |
 
 ## Repository layout
 

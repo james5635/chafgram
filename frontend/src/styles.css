@@ -22,107 +22,131 @@ html[lang="ja"] {
 }
 
 :root {
-  --sea-ink: #14213d;
-  --sea-ink-soft: #51617d;
-  --lagoon: #78a9ff;
-  --lagoon-deep: #2563eb;
-  --palm: #31558e;
-  --sand: #e8eef9;
-  --foam: #f7f9fe;
-  --surface: rgba(255, 255, 255, 0.74);
-  --surface-strong: rgba(255, 255, 255, 0.9);
-  --line: rgba(61, 91, 148, 0.15);
-  --inset-glint: rgba(255, 255, 255, 0.82);
-  --kicker: #31558e;
-  --bg-base: #f4f6fb;
-  --header-bg: rgba(255, 255, 255, 0.86);
-  --chip-bg: rgba(255, 255, 255, 0.8);
-  --chip-line: rgba(61, 91, 148, 0.18);
-  --link-bg-hover: rgba(255, 255, 255, 0.9);
-  --hero-a: rgba(96, 165, 250, 0.3);
-  --hero-b: rgba(37, 99, 235, 0.14);
+  /* 60-30-10 palette (design.md §5): 60% dominant Slate White,
+     30% secondary Deep Charcoal, 10% accent Royal Blue. */
+  --palette-dominant: #f8fafc;
+  --palette-secondary: #0f172a;
+  --palette-accent: #2563eb;
 
-  /* Brand blue (matches web-ui.webp reference) */
-  --brand: #2563eb;
-  --brand-dark: #1d4ed8;
-  --brand-light: #eff6ff;
-  --background: oklch(0.985 0.008 265);
-  --foreground: oklch(0.22 0.04 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.04 265);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.04 265);
-  --primary: oklch(0.55 0.22 265);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.95 0.02 265);
-  --secondary-foreground: oklch(0.3 0.06 265);
-  --muted: oklch(0.96 0.015 265);
-  --muted-foreground: oklch(0.5 0.04 265);
-  --accent: oklch(0.95 0.02 265);
-  --accent-foreground: oklch(0.3 0.06 265);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.025 265);
-  --input: oklch(0.9 0.025 265);
-  --ring: oklch(0.62 0.19 265);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* Dominant ramp: near-white surfaces built from Slate White. */
+  --tone-0: #ffffff;
+  --tone-50: #f8fafc;
+  --tone-100: #f1f5f9;
+  --tone-200: #e2e8f0;
+  /* Secondary ramp: ink built from Deep Charcoal. */
+  --tone-500: #64748b;
+  --tone-600: #475569;
+  --tone-700: #334155;
+  --tone-900: #0f172a;
+  /* Accent ramp: the 10% Royal Blue and its tints. */
+  --accent-50: #eff6ff;
+  --accent-100: #dbeafe;
+  --accent-200: #bfdbfe;
+  --accent-300: #93c5fd;
+  --accent-400: #60a5fa;
+  --accent-500: #3b82f6;
+  --accent-600: #2563eb;
+  --accent-700: #1d4ed8;
+
+  /* Functional status colours are the documented exception to the palette. */
+  --danger: #c44747;
+  --danger-ink: #9f3030;
+  --danger-tint: color-mix(in srgb, var(--danger) 10%, transparent);
+  --danger-line: color-mix(in srgb, var(--danger) 30%, transparent);
+  --warning: #c17e2a;
+  --warning-tint: color-mix(in srgb, var(--warning) 10%, transparent);
+  --warning-line: color-mix(in srgb, var(--warning) 30%, transparent);
+
+  --sea-ink: var(--tone-900);
+  --sea-ink-soft: var(--tone-600);
+  --lagoon: var(--accent-400);
+  --lagoon-deep: var(--accent-600);
+  --palm: var(--tone-700);
+  --sand: var(--tone-200);
+  --foam: var(--tone-50);
+  --surface: color-mix(in srgb, var(--tone-0) 74%, transparent);
+  --surface-strong: color-mix(in srgb, var(--tone-0) 90%, transparent);
+  --line: color-mix(in srgb, var(--tone-900) 12%, transparent);
+  --inset-glint: color-mix(in srgb, var(--tone-0) 82%, transparent);
+  --kicker: var(--tone-700);
+  --bg-base: var(--tone-50);
+  --header-bg: color-mix(in srgb, var(--tone-0) 86%, transparent);
+  --chip-bg: color-mix(in srgb, var(--tone-0) 80%, transparent);
+  --chip-line: color-mix(in srgb, var(--tone-900) 14%, transparent);
+  --link-bg-hover: color-mix(in srgb, var(--tone-0) 90%, transparent);
+  --hero-a: color-mix(in srgb, var(--accent-400) 30%, transparent);
+  --hero-b: color-mix(in srgb, var(--accent-600) 14%, transparent);
+
+  /* Brand is the accent: keep it at 10% of any surface, for actions only. */
+  --brand: var(--accent-600);
+  --brand-dark: var(--accent-700);
+  --brand-light: var(--accent-50);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
 }
 
 :root:is([data-theme="dark"], [data-theme="github-dark"], [data-theme="one-dark-pro"], [data-theme="vscode-dark"], [data-theme="monokai"]) {
-  --sea-ink: #e3ebff;
-  --sea-ink-soft: #b2c2e2;
-  --lagoon: #78a9ff;
-  --lagoon-deep: #8db6ff;
-  --palm: #a6c4ff;
-  --sand: #111c31;
-  --foam: #14213a;
-  --surface: rgba(20, 34, 58, 0.82);
-  --surface-strong: rgba(17, 29, 50, 0.94);
-  --line: rgba(166, 192, 255, 0.18);
-  --inset-glint: rgba(206, 222, 255, 0.12);
-  --kicker: #a6c4ff;
-  --bg-base: #091221;
-  --header-bg: rgba(9, 18, 33, 0.86);
-  --chip-bg: rgba(20, 34, 58, 0.9);
-  --chip-line: rgba(166, 192, 255, 0.24);
-  --link-bg-hover: rgba(28, 46, 76, 0.82);
-  --hero-a: rgba(96, 165, 250, 0.18);
-  --hero-b: rgba(37, 99, 235, 0.12);
+  /* Dark mode inverts the dominance: Deep Charcoal is the 60% canvas,
+     Slate White returns as the 30% ink, Royal Blue stays the 10% accent. */
+  --tone-0: #020617;
+  --tone-50: #0f172a;
+  --tone-100: #1e293b;
+  --tone-200: #334155;
+  --tone-500: #94a3b8;
+  --tone-600: #cbd5e1;
+  --tone-700: #e2e8f0;
+  --tone-900: #f8fafc;
+
+  --sea-ink: var(--tone-900);
+  --sea-ink-soft: var(--tone-500);
+  --lagoon: var(--accent-400);
+  --lagoon-deep: var(--accent-300);
+  --palm: var(--accent-300);
+  --sand: var(--tone-100);
+  --foam: color-mix(in oklab, var(--tone-50) 92%, var(--tone-900) 8%);
+  --surface: color-mix(in srgb, var(--tone-100) 82%, transparent);
+  --surface-strong: color-mix(in srgb, var(--tone-100) 94%, transparent);
+  --line: color-mix(in srgb, var(--tone-900) 16%, transparent);
+  --inset-glint: color-mix(in srgb, var(--tone-900) 12%, transparent);
+  --kicker: var(--tone-600);
+  --bg-base: var(--tone-50);
+  --header-bg: color-mix(in srgb, var(--tone-50) 86%, transparent);
+  --chip-bg: color-mix(in srgb, var(--tone-100) 90%, transparent);
+  --chip-line: color-mix(in srgb, var(--tone-900) 22%, transparent);
+  --link-bg-hover: color-mix(in srgb, var(--tone-100) 82%, transparent);
+  --hero-a: color-mix(in srgb, var(--accent-400) 18%, transparent);
+  --hero-b: color-mix(in srgb, var(--accent-600) 12%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --sea-ink: #e3ebff;
-    --sea-ink-soft: #b2c2e2;
-    --lagoon: #78a9ff;
-    --lagoon-deep: #8db6ff;
-    --palm: #a6c4ff;
-    --sand: #111c31;
-    --foam: #14213a;
-    --surface: rgba(20, 34, 58, 0.82);
-    --surface-strong: rgba(17, 29, 50, 0.94);
-    --line: rgba(166, 192, 255, 0.18);
-    --inset-glint: rgba(206, 222, 255, 0.12);
-    --kicker: #a6c4ff;
-    --bg-base: #091221;
-    --header-bg: rgba(9, 18, 33, 0.86);
-    --chip-bg: rgba(20, 34, 58, 0.9);
-    --chip-line: rgba(166, 192, 255, 0.24);
-    --link-bg-hover: rgba(28, 46, 76, 0.82);
-    --hero-a: rgba(96, 165, 250, 0.18);
-    --hero-b: rgba(37, 99, 235, 0.12);
+    --tone-0: #020617;
+    --tone-50: #0f172a;
+    --tone-100: #1e293b;
+    --tone-200: #334155;
+    --tone-500: #94a3b8;
+    --tone-600: #cbd5e1;
+    --tone-700: #e2e8f0;
+    --tone-900: #f8fafc;
+
+    --sea-ink: var(--tone-900);
+    --sea-ink-soft: var(--tone-500);
+    --lagoon: var(--accent-400);
+    --lagoon-deep: var(--accent-300);
+    --palm: var(--accent-300);
+    --sand: var(--tone-100);
+    --foam: color-mix(in oklab, var(--tone-50) 92%, var(--tone-900) 8%);
+    --surface: color-mix(in srgb, var(--tone-100) 82%, transparent);
+    --surface-strong: color-mix(in srgb, var(--tone-100) 94%, transparent);
+    --line: color-mix(in srgb, var(--tone-900) 16%, transparent);
+    --inset-glint: color-mix(in srgb, var(--tone-900) 12%, transparent);
+    --kicker: var(--tone-600);
+    --bg-base: var(--tone-50);
+    --header-bg: color-mix(in srgb, var(--tone-50) 86%, transparent);
+    --chip-bg: color-mix(in srgb, var(--tone-100) 90%, transparent);
+    --chip-line: color-mix(in srgb, var(--tone-900) 22%, transparent);
+    --link-bg-hover: color-mix(in srgb, var(--tone-100) 82%, transparent);
+    --hero-a: color-mix(in srgb, var(--accent-400) 18%, transparent);
+    --hero-b: color-mix(in srgb, var(--accent-600) 12%, transparent);
   }
 }
 
@@ -256,8 +280,8 @@ pre code {
   background: linear-gradient(165deg, var(--surface-strong), var(--surface));
   box-shadow:
     0 1px 0 var(--inset-glint) inset,
-    0 18px 36px rgba(57, 91, 158, 0.1),
-    0 5px 14px rgba(26, 52, 105, 0.07);
+    0 18px 36px color-mix(in srgb, var(--tone-900) 10%, transparent),
+    0 5px 14px color-mix(in srgb, var(--tone-900) 7%, transparent);
   backdrop-filter: blur(4px);
 }
 
@@ -265,8 +289,8 @@ pre code {
   background: linear-gradient(165deg, color-mix(in oklab, var(--surface-strong) 93%, white 7%), var(--surface));
   box-shadow:
     0 1px 0 var(--inset-glint) inset,
-    0 14px 28px rgba(57, 91, 158, 0.09),
-    0 4px 12px rgba(26, 52, 105, 0.06);
+    0 14px 28px color-mix(in srgb, var(--tone-900) 9%, transparent),
+    0 4px 12px color-mix(in srgb, var(--tone-900) 6%, transparent);
 }
 
 .feature-card:hover {
@@ -298,8 +322,8 @@ pre code {
   background: linear-gradient(165deg, var(--surface-strong), var(--surface));
   box-shadow:
     0 1px 0 var(--inset-glint) inset,
-    0 14px 28px rgba(57, 91, 158, 0.09),
-    0 4px 12px rgba(26, 52, 105, 0.06);
+    0 14px 28px color-mix(in srgb, var(--tone-900) 9%, transparent),
+    0 4px 12px color-mix(in srgb, var(--tone-900) 6%, transparent);
   backdrop-filter: blur(4px);
 }
 
@@ -401,9 +425,9 @@ pre code {
 }
 
 .demo-button-danger {
-  border-color: rgba(196, 71, 71, 0.28);
-  background: rgba(196, 71, 71, 0.1);
-  color: #9f3030;
+  border-color: var(--danger-line);
+  background: var(--danger-tint);
+  color: var(--danger-ink);
 }
 
 .demo-list-item {
@@ -427,16 +451,16 @@ pre code {
 }
 
 .demo-alert {
-  border: 1px solid rgba(193, 126, 42, 0.3);
+  border: 1px solid var(--warning-line);
   border-radius: 1rem;
-  background: rgba(193, 126, 42, 0.1);
+  background: var(--warning-tint);
   color: var(--sea-ink);
   padding: 1rem;
 }
 
 .demo-alert-danger {
-  border-color: rgba(196, 71, 71, 0.3);
-  background: rgba(196, 71, 71, 0.1);
+  border-color: var(--danger-line);
+  background: var(--danger-tint);
 }
 
 .demo-code-block {
@@ -597,37 +621,39 @@ a {
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.65 0.18 265);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.27 0.035 265);
-  --secondary-foreground: oklch(0.92 0.025 265);
-  --muted: oklch(0.24 0.03 265);
-  --muted-foreground: oklch(0.72 0.04 265);
-  --accent: oklch(0.27 0.035 265);
-  --accent-foreground: oklch(0.92 0.025 265);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.38 0.04 265);
-  --input: oklch(0.38 0.04 265);
-  --ring: oklch(0.7 0.14 265);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  /* Kept for shadcn primitives that toggle a `.dark` class; the app itself
+     selects themes with data-theme. Mirrors the dark palette. */
+  --background: #0f172a;
+  --foreground: #f8fafc;
+  --card: #1e293b;
+  --card-foreground: #f8fafc;
+  --popover: #1e293b;
+  --popover-foreground: #f8fafc;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #334155;
+  --secondary-foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #1e293b;
+  --accent-foreground: #f8fafc;
+  --destructive: #c44747;
+  --border: #334155;
+  --input: #334155;
+  --ring: #2563eb;
+  --chart-1: #2563eb;
+  --chart-2: #60a5fa;
+  --chart-3: #f8fafc;
+  --chart-4: #cbd5e1;
+  --chart-5: #334155;
+  --sidebar: #0f172a;
+  --sidebar-foreground: #f8fafc;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1e293b;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: #334155;
+  --sidebar-ring: #2563eb;
 }
 
 @layer base {
@@ -657,10 +683,15 @@ a {
   --muted-foreground: var(--sea-ink-soft);
   --accent: var(--brand-light);
   --accent-foreground: var(--sea-ink);
-  --destructive: #9f3030;
+  --destructive: var(--danger-ink);
   --border: var(--line);
   --input: var(--line);
   --ring: var(--lagoon-deep);
+  --chart-1: var(--accent-600);
+  --chart-2: var(--accent-400);
+  --chart-3: var(--tone-900);
+  --chart-4: var(--tone-600);
+  --chart-5: var(--tone-200);
   --radius: 0.75rem;
   --sidebar: var(--header-bg);
   --sidebar-foreground: var(--sea-ink);
@@ -677,17 +708,24 @@ a {
    Values mirror the :root[data-theme="dark"] block above; scoped here because
    the dark tokens only apply at :root. */
 .watch-theater {
-  --sea-ink: #e3ebff;
-  --sea-ink-soft: #b2c2e2;
-  --lagoon: #78a9ff;
-  --lagoon-deep: #8db6ff;
-  --sand: #111c31;
-  --foam: #14213a;
-  --surface: rgba(20, 34, 58, 0.82);
-  --surface-strong: rgba(17, 29, 50, 0.94);
-  --line: rgba(166, 192, 255, 0.18);
-  --bg-base: #091221;
-  --brand-light: rgba(37, 99, 235, 0.28);
+  --tone-0: #020617;
+  --tone-50: #0f172a;
+  --tone-100: #1e293b;
+  --tone-500: #94a3b8;
+  --tone-600: #cbd5e1;
+  --tone-700: #e2e8f0;
+  --tone-900: #f8fafc;
+  --sea-ink: var(--tone-900);
+  --sea-ink-soft: var(--tone-500);
+  --lagoon: var(--accent-400);
+  --lagoon-deep: var(--accent-300);
+  --sand: var(--tone-100);
+  --foam: color-mix(in oklab, var(--tone-50) 92%, var(--tone-900) 8%);
+  --surface: color-mix(in srgb, var(--tone-100) 82%, transparent);
+  --surface-strong: color-mix(in srgb, var(--tone-100) 94%, transparent);
+  --line: color-mix(in srgb, var(--tone-900) 16%, transparent);
+  --bg-base: var(--tone-50);
+  --brand-light: color-mix(in srgb, var(--accent-600) 28%, transparent);
   color-scheme: dark;
 }
 

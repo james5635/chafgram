@@ -1,5 +1,6 @@
 import type { FollowingFeedQuery } from '../generated/graphql'
 import { en, ja, translate, type Language, type TranslationKey } from '../i18n/dictionaries'
+import { palette } from './palette'
 import { gradientPlaceholder } from './placeholders'
 
 type FeedPost = FollowingFeedQuery['followingFeed']['posts'][number]
@@ -77,7 +78,9 @@ function mediaFor(
   return [
     {
       url: gradientPlaceholder({
-        colors: type === 'VIDEO' ? ['#4a6f8c', '#9db8c9'] : ['#6ba8e0', '#bcdcf5'],
+        colors: type === 'VIDEO'
+          ? [palette.tone600, palette.tone500]
+          : [palette.accent400, palette.accent200],
       }),
       alt: localizedAlt(null, type, language),
       kind: 'IMAGE',

@@ -44,25 +44,32 @@ screen with `LeftRail` + the `lg:pl-64` content offset, optionally with a right 
 
 ### 2. Design tokens (web)
 
-All values are CSS custom properties from `design.md` §5 plus brand blue added in
+All values are CSS custom properties from `design.md` §5 in
 `frontend/src/styles.css`. Use tokens, never raw hex.
+
+**The 60-30-10 rule:** 60% dominant `#F8FAFC` Slate White (surfaces), 30% secondary
+`#0F172A` Deep Charcoal (text/structure), 10% accent `#2563EB` Royal Blue (actions).
+Dark mode keeps the ratio with the dominance inverted. The anchors are
+`--palette-dominant` / `--palette-secondary` / `--palette-accent`; ramps are `--tone-*`
+and `--accent-*`.
 
 | Role | Token | Value | Use |
 |------|-------|-------|-----|
-| Primary text | `--sea-ink` | `#14213d` (light) / `#e3ebff` (dark) | Body, headings, labels |
-| Secondary text | `--sea-ink-soft` | `#51617d` / `#b2c2e2` | Captions, metadata, inactive nav |
-| Brand | `--brand` | `#2563eb` | Primary buttons, active nav, links, focus |
+| Primary text | `--sea-ink` | `#0f172a` (light) / `#f8fafc` (dark) | Body, headings, labels (30%) |
+| Secondary text | `--sea-ink-soft` | `#475569` / `#94a3b8` | Captions, metadata, inactive nav |
+| Brand | `--brand` | `#2563eb` | Primary buttons, active nav, links, focus (10%) |
 | Brand dark | `--brand-dark` | `#1d4ed8` | Hover/active brand states |
 | Brand light | `--brand-light` | `#eff6ff` | Active nav bg, subtle brand surfaces |
-| Accent | `--lagoon` | `#78a9ff` / `#78a9ff` | Secondary accents |
-| Brand kicker | `--palm` | `#31558e` / `#a6c4ff` | Eyebrow text |
-| Base bg | `--bg-base` | `#f4f6fb` / `#091221` | Page background |
-| Card fill | `--surface` | `rgba(255,255,255,0.74)` / `rgba(20,34,58,0.82)` | `.island-shell` cards |
-| Card fill strong | `--surface-strong` | `rgba(255,255,255,0.9)` / `rgba(17,29,50,0.94)` | Elevated cards |
-| Hairline | `--line` | `rgba(61,91,148,0.15)` / `rgba(166,192,255,0.18)` | Dividers, input borders |
-| Header bg | `--header-bg` | `rgba(255,255,255,0.86)` / `rgba(9,18,33,0.86)` | Unused — no global header |
+| Accent | `--lagoon` | `#60a5fa` | Secondary accents |
+| Brand kicker | `--palm` | `#334155` / `#93c5fd` | Eyebrow text |
+| Base bg | `--bg-base` | `#f8fafc` / `#0f172a` | Page background (60%) |
+| Card fill | `--surface` | `rgba(255,255,255,0.74)` / `rgba(30,41,59,0.82)` | `.island-shell` cards |
+| Card fill strong | `--surface-strong` | `rgba(255,255,255,0.9)` / `rgba(30,41,59,0.94)` | Elevated cards |
+| Hairline | `--line` | `rgba(15,23,42,0.12)` / `rgba(248,250,252,0.16)` | Dividers, input borders |
+| Header bg | `--header-bg` | `rgba(255,255,255,0.86)` / `rgba(15,23,42,0.86)` | Unused — no global header |
 | Chip | `--chip-bg` / `--chip-line` | — | Pills, brand chip |
-| Link bg hover | `--link-bg-hover` | `rgba(255,255,255,0.9)` / `rgba(24,44,49,0.8)` | Ghost button hover |
+| Link bg hover | `--link-bg-hover` | `rgba(255,255,255,0.9)` / `rgba(30,41,59,0.82)` | Ghost button hover |
+| Danger | `--danger-ink` / `--danger-tint` | `#9f3030` / 10% tint | Errors, destructive actions (status exception) |
 
 Typography (design.md §4):
 - **Display/headings**: Fraunces (variable, `opsz` 9–144, weights 500/700). `line-height ≈ 1.02–1.05`. Never below ~1.25rem.

@@ -71,7 +71,7 @@ export function Home() {
 
           <section className="mt-8 space-y-6" aria-busy={loading}>
             {error && (
-              <div className="rounded-2xl border border-[rgba(196,71,71,0.3)] bg-[rgba(196,71,71,0.1)] p-5 text-sm text-[#9f3030]">
+              <div className="rounded-2xl border border-[rgba(196,71,71,0.3)] bg-[rgba(196,71,71,0.1)] p-5 text-sm text-[var(--danger-ink)]">
                 {t('feed.couldNotLoad')} {te(error)}
               </div>
             )}

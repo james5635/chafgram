@@ -88,11 +88,11 @@ const TRENDING = [
         <div className="flex flex-col items-center gap-3">
           <div className="relative w-full">
             <svg viewBox="0 0 200 90" className="w-full h-24" aria-hidden="true">
-              <path d="M20 70 Q80 90 180 50 L180 90 L20 90 Z" fill="#dbeafe" />
-              <path d="M185 12 L30 55 L85 62 L120 85 L135 60 L185 12 Z" fill="#60a5fa" />
-              <path d="M185 12 L85 62 L135 60 Z" fill="#3b82f6" />
-              <path d="M30 55 L185 12 L135 60 Z" fill="none" stroke="#2563eb" strokeWidth="1.5" strokeLinejoin="round" />
-              <path d="M120 85 L135 60 L185 12" fill="none" stroke="#2563eb" strokeWidth="1.5" strokeLinejoin="round" />
+              <path d="M20 70 Q80 90 180 50 L180 90 L20 90 Z" fill="var(--accent-100)" />
+              <path d="M185 12 L30 55 L85 62 L120 85 L135 60 L185 12 Z" fill="var(--accent-400)" />
+              <path d="M185 12 L85 62 L135 60 Z" fill="var(--accent-500)" />
+              <path d="M30 55 L185 12 L135 60 Z" fill="none" stroke="var(--accent-600)" strokeWidth="1.5" strokeLinejoin="round" />
+              <path d="M120 85 L135 60 L185 12" fill="none" stroke="var(--accent-600)" strokeWidth="1.5" strokeLinejoin="round" />
             </svg>
           </div>
           <h3 className="m-0 text-lg font-bold text-[var(--sea-ink)]">{t('rightRail.joinTitle')}</h3>

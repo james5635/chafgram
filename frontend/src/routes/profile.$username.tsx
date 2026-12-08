@@ -190,7 +190,7 @@ export function Profile() {
               </div>
             </div>
 
-            {error && <p className="mt-4 text-sm text-[#9f3030]">{t('profile.couldNotLoad')} {te(error)}</p>}
+            {error && <p className="mt-4 text-sm text-[var(--danger-ink)]">{t('profile.couldNotLoad')} {te(error)}</p>}
             {loading && <Skeleton className="mt-4 h-16 rounded-xl" />}
             {!loading && !error && username !== 'me' && !member && (
               <p className="mt-4 text-sm text-[var(--sea-ink-soft)]">{t('profile.memberNotFound')}</p>

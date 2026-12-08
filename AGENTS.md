@@ -216,6 +216,13 @@ pnpm run preview           # serve the production build
 - **Frontend:** TypeScript strict; function components; colocate components in
   `src/components/`; routes thin, components dumb; server logic via TanStack Start server
   functions, not ad-hoc fetch wrappers.
+- **Color pattern (60-30-10):** every screen uses 60% dominant `#F8FAFC` Slate White
+  (surfaces), 30% secondary `#0F172A` Deep Charcoal (text/structure), 10% accent `#2563EB`
+  Royal Blue (actions, active nav, focus, badges). Use the tokens in
+  `frontend/src/styles.css` (`--palette-*` anchors, `--tone-*` and `--accent-*` ramps,
+  semantic aliases), never raw hex; status colours (`--danger*`, `--warning*`) are the only
+  documented exception. Dark mode keeps the ratio with the dominance inverted. See
+  `design.md` §5.
 - **Commits:** `<type>(<scope>): <subject>` — e.g. `feat(backend): add refresh-token
   rotation`, `fix(db): align media position columns with entity mappings`,
   `docs(docs): split plans into FR/BR`. Types: `feat`, `fix`, `docs`, `refactor`,
