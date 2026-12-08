@@ -36,6 +36,7 @@ import io.github.james5635.chafgram.messaging.ConversationMember;
 import io.github.james5635.chafgram.messaging.ConversationRole;
 import io.github.james5635.chafgram.messaging.ConversationType;
 import io.github.james5635.chafgram.messaging.Message;
+import io.github.james5635.chafgram.messaging.StoryContext;
 import io.github.james5635.chafgram.messaging.MessageMedia;
 import io.github.james5635.chafgram.messaging.MessageType;
 
@@ -173,7 +174,7 @@ public class MessagingService {
 						.findDirectBetween(actor.getId(), target.getId(), PageRequest.of(0, 1))
 						.stream().findFirst()
 						.orElseGet(() -> createDirect(actor, target));
-				return persist(actor, conversation, body, mediaIds, null, storyId);
+				return persist(actor, conversation, body, mediaIds, null, storyId, StoryContext.REPLY);
 			});
 		}
 	}
@@ -188,7 +189,7 @@ public class MessagingService {
 			Long postId, Long storyId) {
 		Conversation conversation = findAccessible(actor, conversationId);
 		requireWriteable(actor);
-		return persist(actor, conversation, body, mediaIds, postId, storyId);
+		return persist(actor, conversation, body, mediaIds, postId, storyId, StoryContext.SHARE);
 	}
 
 	@Transactional
@@ -327,7 +328,7 @@ public class MessagingService {
 	}
 
 	private Message persist(User actor, Conversation conversation, String body, List<Long> mediaIds,
-			Long postId, Long storyId) {
+			Long postId, Long storyId, StoryContext storyContext) {
 		// Validate and attach media if provided
 		List<MediaAsset> media = List.of();
 		if (postId != null && storyId != null) {
@@ -384,6 +385,7 @@ public class MessagingService {
 		else if (storyId != null) {
 			message.setType(MessageType.STORY);
 			message.setStoryId(storyId);
+			message.setStoryContext(storyContext);
 		}
 		else if (!media.isEmpty()) {
 			boolean hasVideo = media.stream().anyMatch(m -> m.getKind() == MediaKind.VIDEO);

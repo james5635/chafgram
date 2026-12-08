@@ -11,6 +11,7 @@ import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.MediaKind;
 import io.github.james5635.chafgram.media.MediaStatus;
 import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
+import io.github.james5635.chafgram.messaging.Conversation;
 import io.github.james5635.chafgram.messaging.Message;
 import io.github.james5635.chafgram.messaging.dto.MessageDto;
 import io.github.james5635.chafgram.messaging.dto.MessageViews;
@@ -344,6 +345,39 @@ class StoryIntegrationTest extends AbstractIntegrationTest {
 
 		assertThat(story.getExpiresAt()).isAfter(before)
 				.isBefore(Instant.now().plus(3, ChronoUnit.HOURS).plusSeconds(5));
+	}
+
+	@Test
+	void recordsExitsForViewersButNotTheAuthor() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+
+		stories.recordExit(admin, story.getId());
+		stories.recordExit(admin, story.getId());
+		assertThat(jdbc.queryForObject(
+				"SELECT COUNT(*) FROM story_exits WHERE story_id = ?", Integer.class, story.getId())).isEqualTo(2);
+
+		stories.recordExit(member, story.getId());
+		assertThat(jdbc.queryForObject(
+				"SELECT COUNT(*) FROM story_exits WHERE story_id = ?", Integer.class, story.getId())).isEqualTo(2);
+
+		assertThatThrownBy(() -> stories.recordExit(outsider, story.getId()))
+				.isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void storyDmContextDistinguishesRepliesFromShares() {
+		Story story = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		follows.follow(admin, member.getId());
+		Conversation group = messaging.createGroup(admin, "Team", List.of(member.getId()));
+
+		Message reply = messaging.send(admin, member.getId(), null, null, story.getId());
+		Message share = messaging.sendToConversation(admin, group.getId(), null, null, null, story.getId());
+
+		assertThat(jdbc.queryForObject("SELECT story_context FROM messages WHERE id = ?", String.class, reply.getId()))
+				.isEqualTo("reply");
+		assertThat(jdbc.queryForObject("SELECT story_context FROM messages WHERE id = ?", String.class, share.getId()))
+				.isEqualTo("share");
 	}
 
 	@Test

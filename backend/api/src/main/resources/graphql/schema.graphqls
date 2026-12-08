@@ -60,6 +60,7 @@ type Mutation {
   deletePost(id: ID!): Boolean!
   createStory(mediaId: ID!, audience: StoryAudience, overlays: String, audienceMemberIds: [ID!]): Story!
   markStoryViewed(id: ID!): Boolean!
+  recordStoryExit(storyId: ID!): Boolean!
   reactToStory(id: ID!, type: ReactionType!): Story!
   removeStoryReaction(id: ID!): Story!
   createComment(postId: ID!, parentId: ID, body: String!): Comment!

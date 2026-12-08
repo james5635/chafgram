@@ -41,6 +41,12 @@ public class StoryMutationResolver {
 	}
 
 	@MutationMapping
+	public boolean recordStoryExit(@Argument Long storyId) {
+		stories.recordExit(current.require(), storyId);
+		return true;
+	}
+
+	@MutationMapping
 	public StoryDto reactToStory(@Argument Long id, @Argument ReactionType type) {
 		User actor = current.require();
 		stories.reactToStory(actor, id, type);

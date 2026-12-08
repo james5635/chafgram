@@ -18,6 +18,7 @@ import io.github.james5635.chafgram.social.ReactionType;
 import io.github.james5635.chafgram.social.Story;
 import io.github.james5635.chafgram.social.StoryAudience;
 import io.github.james5635.chafgram.social.StoryAudienceMember;
+import io.github.james5635.chafgram.social.StoryExit;
 import io.github.james5635.chafgram.social.StoryReaction;
 import io.github.james5635.chafgram.social.StoryReactionId;
 import io.github.james5635.chafgram.social.StoryView;
@@ -27,6 +28,7 @@ import io.github.james5635.chafgram.social.dto.StoryGroupDto;
 import io.github.james5635.chafgram.social.dto.StoryViewerDto;
 import io.github.james5635.chafgram.social.dto.Views;
 import io.github.james5635.chafgram.social.repository.StoryAudienceMemberRepository;
+import io.github.james5635.chafgram.social.repository.StoryExitRepository;
 import io.github.james5635.chafgram.social.repository.StoryReactionRepository;
 import io.github.james5635.chafgram.social.repository.StoryRepository;
 import io.github.james5635.chafgram.social.repository.StoryViewRepository;
@@ -68,13 +70,15 @@ public class StoryService {
 	private final CloseFriendsService closeFriends;
 	private final StoryAudienceMemberRepository audienceMembers;
 	private final WorkspaceSettingsRepository workspaceSettings;
+	private final StoryExitRepository storyExits;
 
 	public StoryService(StoryRepository stories, StoryViewRepository storyViews, UserRepository users,
 			FollowService follows, BlockService blocks, MediaValidation mediaValidation,
 			MediaAssetRepository mediaAssets, MediaUrlService mediaUrls, Views memberViews, MemberAccess access,
 			StoryReactionRepository storyReactions, NotificationService notifications,
 			StoryOverlayCodec overlayCodec, CloseFriendsService closeFriends,
-			StoryAudienceMemberRepository audienceMembers, WorkspaceSettingsRepository workspaceSettings) {
+			StoryAudienceMemberRepository audienceMembers, WorkspaceSettingsRepository workspaceSettings,
+			StoryExitRepository storyExits) {
 		this.stories = stories;
 		this.storyViews = storyViews;
 		this.users = users;
@@ -91,6 +95,7 @@ public class StoryService {
 		this.closeFriends = closeFriends;
 		this.audienceMembers = audienceMembers;
 		this.workspaceSettings = workspaceSettings;
+		this.storyExits = storyExits;
 	}
 
 	@Transactional
@@ -237,6 +242,19 @@ public class StoryService {
 			return; // the author never marks their own story viewed
 		}
 		storyViews.insertIgnore(storyId, viewer.getId());
+	}
+
+	/** One early departure; the author's own viewing never counts. */
+	@Transactional
+	public void recordExit(User viewer, Long storyId) {
+		Story story = requireVisible(viewer, storyId);
+		if (story.getAuthorId().equals(viewer.getId())) {
+			return;
+		}
+		StoryExit exit = new StoryExit();
+		exit.setStoryId(storyId);
+		exit.setViewerId(viewer.getId());
+		storyExits.save(exit);
 	}
 
 	@Transactional
