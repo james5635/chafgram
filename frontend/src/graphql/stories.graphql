@@ -89,3 +89,7 @@ query Story($id: ID!) {
     overlays
   }
 }
+
+mutation RecordStoryExit($storyId: ID!) {
+  recordStoryExit(storyId: $storyId)
+}

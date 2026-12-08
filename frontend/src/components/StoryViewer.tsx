@@ -3,7 +3,7 @@ import { useMutation } from '@apollo/client/react'
 import { Link } from '@tanstack/react-router'
 import { Eye, MoreHorizontal, Share2, X } from 'lucide-react'
 import { useI18n } from '../i18n'
-import { MarkStoryViewedDocument } from '../generated/graphql'
+import { MarkStoryViewedDocument, RecordStoryExitDocument } from '../generated/graphql'
 import type { StoryTrayQuery } from '../generated/graphql'
 import { formatCreatedAt } from '../lib/post-mappers'
 import { parseOverlay } from '../lib/story-overlays'
@@ -30,18 +30,20 @@ export default function StoryViewer({
   initialGroup,
   onClose,
   readOnly = false,
+  initialStoryIndex = 0,
 }: {
   groups: StoryGroup[]
   initialGroup: number
   onClose: () => void
   readOnly?: boolean
+  initialStoryIndex?: number
 }) {
   const { t, language } = useI18n()
   const autoAdvanceMs = useStoryAutoAdvanceMs()
   // Freeze the sequence at open time: markViewed can refetch and re-sort the tray.
   const [segments] = useState(groups)
   const [groupIndex, setGroupIndex] = useState(initialGroup)
-  const [storyIndex, setStoryIndex] = useState(0)
+  const [storyIndex, setStoryIndex] = useState(initialStoryIndex)
   const [progress, setProgress] = useState(0)
   const [paused, setPaused] = useState(false)
   const [userStarted, setUserStarted] = useState(false)
@@ -52,6 +54,7 @@ export default function StoryViewer({
   const [highlightOpen, setHighlightOpen] = useState(false)
   const overlayOpen = replyOpen || shareOpen || reportOpen || viewersOpen || highlightOpen
   const [markViewed] = useMutation(MarkStoryViewedDocument)
+  const [recordExit] = useMutation(RecordStoryExitDocument)
   // Callback ref: the dialog portal can attach the video after the first effect.
   const [videoEl, setVideoEl] = useState<HTMLVideoElement | null>(null)
   // Overlays are positioned against the contained media rect, not the surface.
@@ -81,6 +84,9 @@ export default function StoryViewer({
   const suppressClick = useRef(false)
   const swipeStart = useRef<{ x: number; y: number } | null>(null)
 
+  const completed = useRef(false)
+  const exited = useRef(false)
+
   const advance = useCallback(() => {
     setProgress(0)
     if (!group) return
@@ -93,8 +99,19 @@ export default function StoryViewer({
       setStoryIndex(0)
       return
     }
+    completed.current = true
     onClose()
   }, [group, storyIndex, groupIndex, segments.length, onClose])
+
+  // One exit per departure, and only when the viewer left before finishing.
+  const close = useCallback(() => {
+    if (exited.current) return
+    exited.current = true
+    if (!readOnly && group && !group.isSelf && !completed.current && story) {
+      void recordExit({ variables: { storyId: story.id } }).catch(() => {})
+    }
+    onClose()
+  }, [readOnly, group, story, onClose, recordExit])
 
   const back = useCallback(() => {
     setProgress(0)
@@ -197,7 +214,7 @@ export default function StoryViewer({
       const target = event.target as HTMLElement | null
       if (target && (target.isContentEditable
           || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') close()
       else if (event.key === 'ArrowRight') advance()
       else if (event.key === 'ArrowLeft') back()
       else if (event.key === ' ') {
@@ -207,7 +224,7 @@ export default function StoryViewer({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [advance, back, onClose, togglePlay, overlayOpen])
+  }, [advance, back, close, togglePlay, overlayOpen])
 
   // Long-press timers must not outlive the viewer.
   useEffect(() => () => {
@@ -246,7 +263,7 @@ export default function StoryViewer({
   const tapZoneInset = reducedMotion && story.mediaKind === 'video' ? 'top-0 bottom-12' : 'inset-y-0'
 
   return (
-    <Dialog open onOpenChange={(next) => { if (!next) onClose() }}>
+    <Dialog open onOpenChange={(next) => { if (!next) close() }}>
       <DialogContent
         showCloseButton={false}
         aria-label={t('stories.viewer')}
@@ -271,7 +288,7 @@ export default function StoryViewer({
             const dx = event.clientX - start.x
             const dy = event.clientY - start.y
             if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) {
-              if (dy > 0) onClose()
+              if (dy > 0) close()
               else if (!group.isSelf && !readOnly) setReplyOpen(true)
               return
             }
@@ -391,7 +408,7 @@ export default function StoryViewer({
                 type="button"
                 variant="ghost"
                 size="icon"
-                onClick={onClose}
+                onClick={close}
                 aria-label={t('stories.close')}
                 className="text-white hover:bg-white/10 hover:text-white"
               >

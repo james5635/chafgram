@@ -102,11 +102,11 @@ function stubMatchMedia(reducedMotion: boolean) {
   })
 }
 
-function renderViewer(groups: StoryTrayQuery['storyTray'] = [group], initialGroup = 0, mocks: unknown[] = [VIEW_1, VIEW_2]) {
+function renderViewer(groups: StoryTrayQuery['storyTray'] = [group], initialGroup = 0, mocks: unknown[] = [VIEW_1, VIEW_2], initialStoryIndex = 0) {
   return render(
     <MockedProvider mocks={mocks as never}>
       <I18nProvider>
-        <StoryViewer groups={groups} initialGroup={initialGroup} onClose={onClose} />
+        <StoryViewer groups={groups} initialGroup={initialGroup} onClose={onClose} initialStoryIndex={initialStoryIndex} />
       </I18nProvider>
     </MockedProvider>,
   )
@@ -400,6 +400,68 @@ describe('StoryViewer', () => {
     renderViewer([withOverlay], 0, [VIEW_S1])
 
     expect(screen.getByText('Overlay!')).toBeInTheDocument()
+  })
+
+  it('starts at the requested story', () => {
+    renderViewer([group], 0, [VIEW_1, VIEW_2], 1)
+    expect(screen.getByLabelText('Story 2 of 2')).toBeInTheDocument()
+  })
+
+  it('records an exit only when leaving early', async () => {
+    let exits = 0
+    const link = new ApolloLink((operation) => new Observable((observer) => {
+      if (operation.operationName === 'RecordStoryExit') exits++
+      observer.next({
+        data: operation.operationName === 'Me'
+          ? { me: null }
+          : { markStoryViewed: true, recordStoryExit: true },
+      })
+      observer.complete()
+    }))
+    render(
+      <MockedProvider link={link}>
+        <I18nProvider><StoryViewer groups={[group]} initialGroup={0} onClose={onClose} /></I18nProvider>
+      </MockedProvider>,
+    )
+    await act(async () => { await Promise.resolve() })
+
+    fireEvent.click(screen.getByLabelText('Close'))
+    await act(async () => { await Promise.resolve() })
+
+    expect(exits).toBe(1)
+  })
+
+  it('does not record an exit after finishing or in read-only playback', async () => {
+    let exits = 0
+    const link = new ApolloLink((operation) => new Observable((observer) => {
+      if (operation.operationName === 'RecordStoryExit') exits++
+      observer.next({
+        data: operation.operationName === 'Me'
+          ? { me: null }
+          : { markStoryViewed: true, recordStoryExit: true },
+      })
+      observer.complete()
+    }))
+    const { unmount } = render(
+      <MockedProvider link={link}>
+        <I18nProvider><StoryViewer groups={[single(author, 'v1')]} initialGroup={0} onClose={onClose} /></I18nProvider>
+      </MockedProvider>,
+    )
+    await act(async () => { await Promise.resolve() })
+    act(() => { vi.advanceTimersByTime(5200) })
+    await act(async () => { await Promise.resolve() })
+    expect(exits).toBe(0)
+    unmount()
+
+    render(
+      <MockedProvider link={link}>
+        <I18nProvider><StoryViewer groups={[group]} initialGroup={0} onClose={onClose} readOnly /></I18nProvider>
+      </MockedProvider>,
+    )
+    await act(async () => { await Promise.resolve() })
+    fireEvent.click(screen.getByLabelText('Close'))
+    await act(async () => { await Promise.resolve() })
+    expect(exits).toBe(0)
   })
 
   it('clears the image timer on unmount', () => {
