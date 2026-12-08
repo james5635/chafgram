@@ -77,6 +77,24 @@ describe('EditProfileDialog', () => {
     expect(onSaved.mock.calls[0][0].displayName).toBe('Alice B')
   })
 
+  it('uploads a cover and saves its media id', async () => {
+    uploadMedia.mockResolvedValue({ id: 77 })
+    const onSaved = vi.fn()
+    renderDialog({}, [mutationMock({
+      displayName: 'Alice Admin', bio: 'Building things', location: 'Phnom Penh',
+      link: 'https://example.com', skills: ['React', 'TypeScript'], avatarMediaId: '42',
+      coverMediaId: '77',
+    })], vi.fn(), onSaved)
+
+    fireEvent.change(screen.getByLabelText('Change cover'), {
+      target: { files: [new File(['x'], 'cover.png', { type: 'image/png' })] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(uploadMedia).toHaveBeenCalledWith(expect.any(File), expect.anything())
+  })
+
   it('adds and removes skills with keyboard and buttons, and enforces the 20-skill cap', { timeout: 20000 }, () => {
     renderDialog({ skills: ['React'] })
     const input = screen.getByLabelText('Add skill')

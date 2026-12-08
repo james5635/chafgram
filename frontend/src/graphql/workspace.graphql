@@ -30,6 +30,8 @@ query Member($username: String!) {
     bio
     avatarMediaId
     avatarUrl
+    coverMediaId
+    coverUrl
     location
     link
     skills
@@ -40,8 +42,8 @@ query Member($username: String!) {
   }
 }
 
-mutation UpdateProfile($displayName: String, $bio: String, $avatarMediaId: ID, $location: String, $link: String, $skills: [String!]) {
-  updateProfile(displayName: $displayName, bio: $bio, avatarMediaId: $avatarMediaId, location: $location, link: $link, skills: $skills) {
+mutation UpdateProfile($displayName: String, $bio: String, $avatarMediaId: ID, $coverMediaId: ID, $location: String, $link: String, $skills: [String!]) {
+  updateProfile(displayName: $displayName, bio: $bio, avatarMediaId: $avatarMediaId, coverMediaId: $coverMediaId, location: $location, link: $link, skills: $skills) {
     id
     username
     displayName
@@ -51,6 +53,8 @@ mutation UpdateProfile($displayName: String, $bio: String, $avatarMediaId: ID, $
     skills
     avatarMediaId
     avatarUrl
+    coverMediaId
+    coverUrl
     role
     status
     language

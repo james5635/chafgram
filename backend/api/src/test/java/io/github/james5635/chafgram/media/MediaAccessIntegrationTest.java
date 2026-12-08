@@ -449,6 +449,18 @@ class MediaAccessIntegrationTest extends AbstractIntegrationTest {
 
 	@Test
 	@WithMockUser(username = "alice2", roles = "MEMBER")
+	void coverMediaIsVisibleToAnyMember() throws Exception {
+		MediaAsset asset = createAndSaveMedia(bob);
+		bob.setCoverMediaId(asset.getId());
+		users.save(bob);
+
+		mockMvc.perform(get("/api/v1/media/{id}/bytes", asset.getId())
+						.with(csrf()))
+				.andExpect(status().isOk());
+	}
+
+	@Test
+	@WithMockUser(username = "alice2", roles = "MEMBER")
 	void avatarMediaIsVisibleToAnyMember() throws Exception {
 		MediaAsset asset = createAndSaveMedia(bob);
 		bob.setAvatarMediaId(asset.getId());

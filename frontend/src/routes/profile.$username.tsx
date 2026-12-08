@@ -116,7 +116,7 @@ export function Profile() {
       <div className="page-wrap px-4 pb-8 pt-6">
         <Card className="rise-in overflow-hidden rounded-xl">
           <div className="relative h-28 sm:h-32">
-            <img src={COVER} alt={t('profile.cover')} className="h-full w-full object-cover" />
+            <img src={member?.coverUrl ?? COVER} alt={t('profile.cover')} className="h-full w-full object-cover" />
           </div>
 
           <div className="px-6 pb-4 sm:px-8">
@@ -260,6 +260,8 @@ export function Profile() {
               skills: member.skills ?? [],
               avatarMediaId: member.avatarMediaId ?? null,
               avatarUrl: member.avatarUrl ?? null,
+              coverMediaId: member.coverMediaId ?? null,
+              coverUrl: member.coverUrl ?? null,
               createdAt: member.createdAt,
             }}
             onSaved={(saved) => {

@@ -27,6 +27,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
 	boolean existsByAvatarMediaId(Long avatarMediaId);
 
+	boolean existsByCoverMediaId(Long coverMediaId);
+
 	/**
 	 * People search (FR-2.x): prefix match on username or display name, excluding
 	 * the actor and one status (e.g. deactivated). Username-prefix matches sort

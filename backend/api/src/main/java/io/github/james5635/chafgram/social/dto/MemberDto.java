@@ -13,6 +13,8 @@ public record MemberDto(
 		List<String> skills,
 		Long avatarMediaId,
 		String avatarUrl,
+		Long coverMediaId,
+		String coverUrl,
 		String role,
 		String status,
 		String language,

@@ -361,6 +361,30 @@ class IdentityFlowIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void updateProfileAcceptsOwnedReadyImageAsCover() {
+		User alice = memberService.bootstrap(
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
+		MediaAsset cover = imageAsset(alice, MediaStatus.READY);
+
+		MemberDto updated = memberService.updateProfile(alice.getUsername(), null, null, null, null, null, null, cover.getId());
+
+		assertThat(updated.coverMediaId()).isEqualTo(cover.getId());
+		assertThat(updated.coverUrl()).isNotNull();
+	}
+
+	@Test
+	void updateProfileRejectsCoverOwnedByAnotherMember() {
+		User alice = memberService.bootstrap(
+				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");
+		User bob = insertUser("bob", "Bob", Role.MEMBER);
+		MediaAsset bobsImage = imageAsset(bob, MediaStatus.READY);
+
+		assertThatThrownBy(() -> memberService.updateProfile(alice.getUsername(), null, null, null, null, null, null, bobsImage.getId()))
+				.isInstanceOf(ApiException.class)
+				.satisfies(e -> assertThat(((ApiException) e).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+	}
+
+	@Test
 	void updateWorkspaceSetsLogo() {
 		User alice = memberService.bootstrap(
 				"alice", "Alice", "alice@example.com", "a-very-strong-password1!");

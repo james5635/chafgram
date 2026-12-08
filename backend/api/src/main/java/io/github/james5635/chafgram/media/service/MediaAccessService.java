@@ -209,7 +209,7 @@ public class MediaAccessService {
 
 	private boolean isAvatarOrLogo(User viewer, MediaAsset asset) {
 		// Asset is avatar of any member — indexed reverse lookup, not a full table scan
-		if (users.existsByAvatarMediaId(asset.getId())) {
+		if (users.existsByAvatarMediaId(asset.getId()) || users.existsByCoverMediaId(asset.getId())) {
 			return true;
 		}
 		// Asset is workspace logo

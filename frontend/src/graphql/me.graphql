@@ -9,6 +9,8 @@ query Me {
     skills
     avatarMediaId
     avatarUrl
+    coverMediaId
+    coverUrl
     role
     status
   language

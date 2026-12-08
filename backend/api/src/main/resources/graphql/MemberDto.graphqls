@@ -8,6 +8,8 @@ type Member {
   skills: [String!]!
   avatarMediaId: ID
   avatarUrl: String
+  coverMediaId: ID
+  coverUrl: String
   role: String!
   status: String!
   language: String!

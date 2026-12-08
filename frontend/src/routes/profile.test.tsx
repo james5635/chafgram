@@ -52,6 +52,8 @@ const MEMBER = {
   link: 'https://example.com',
   skills: ['Python', 'TypeScript'],
   avatarMediaId: null,
+  coverMediaId: null,
+  coverUrl: 'https://cdn.test/cover.jpg',
   role: 'MEMBER',
   status: 'ACTIVE',
   language: 'en',
@@ -202,6 +204,13 @@ describe('Profile screen', () => {
     expect(await screen.findByRole('heading', { name: 'Rojame' })).toBeInTheDocument()
     expect(container.querySelector('img[alt="Rojame"]')).toBeNull()
     expect(container.querySelector('[data-slot="avatar-fallback"]')).toHaveTextContent('R')
+  })
+
+  it('renders the member cover image', async () => {
+    renderScreen(<Profile />)
+
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Profile cover' }))
+      .toHaveAttribute('src', 'https://cdn.test/cover.jpg'))
   })
 
   it('opens Edit Profile with the current member values', async () => {

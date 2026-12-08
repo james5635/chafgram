@@ -73,10 +73,13 @@ public class Views {
 		String avatarUrl = u.getAvatarMediaId() == null || viewer == null
 				? null
 				: mediaUrls.sign(u.getAvatarMediaId(), viewer.getId());
+		String coverUrl = u.getCoverMediaId() == null || viewer == null
+				? null
+				: mediaUrls.sign(u.getCoverMediaId(), viewer.getId());
 		return new MemberDto(
 				u.getId(), u.getUsername(), u.getDisplayName(), u.getBio(),
 				u.getLocation(), u.getLink(), skills,
-				u.getAvatarMediaId(), avatarUrl,
+				u.getAvatarMediaId(), avatarUrl, u.getCoverMediaId(), coverUrl,
 				u.getRole().name().toLowerCase(), u.getStatus().name().toLowerCase(),
 				u.getLanguage().name().toLowerCase(),
 				u.getEmailVerifiedAt(), u.getLastSeenAt(), u.getCreatedAt(),

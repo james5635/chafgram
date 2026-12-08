@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@apollo/client/react'
 import { useBusy } from '../hooks/useBusy'
-import { Camera, X } from 'lucide-react'
+import { Camera, ImagePlus, X } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
 import { Alert, AlertDescription } from './ui/alert'
@@ -33,6 +33,8 @@ export interface EditProfileInitial {
   skills: string[]
   avatarMediaId: string | null
   avatarUrl?: string | null
+  coverMediaId?: string | null
+  coverUrl?: string | null
   createdAt?: string
 }
 
@@ -59,8 +61,11 @@ export default function EditProfileDialog({
   const [formError, setFormError] = useState<string | null>(null)
   const [pendingAvatar, setPendingAvatar] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
+  const [pendingCover, setPendingCover] = useState<File | null>(null)
+  const [coverPreview, setCoverPreview] = useState<string | null>(null)
   const { busy, run } = useBusy()
   const fileInput = useRef<HTMLInputElement>(null)
+  const coverInput = useRef<HTMLInputElement>(null)
   const [updateProfile] = useMutation(UpdateProfileDocument)
 
   const wasOpen = useRef(open)
@@ -81,6 +86,8 @@ export default function EditProfileDialog({
       setFormError(null)
       setPendingAvatar(null)
       setAvatarPreview(null)
+      setPendingCover(null)
+      setCoverPreview(null)
     }
     wasOpen.current = open
   }, [open, initial])
@@ -122,6 +129,11 @@ export default function EditProfileDialog({
           const uploaded = await uploadMedia(pendingAvatar, { onProgress: () => {} })
           avatarId = String(uploaded.id)
         }
+        let coverId = initial.coverMediaId ?? undefined
+        if (pendingCover) {
+          const uploaded = await uploadMedia(pendingCover, { onProgress: () => {} })
+          coverId = String(uploaded.id)
+        }
         const { data } = await updateProfile({
           variables: {
             displayName: trimmedName,
@@ -130,6 +142,7 @@ export default function EditProfileDialog({
             link: link.trim(),
             skills,
             avatarMediaId: avatarId,
+            coverMediaId: coverId,
           },
         })
         toast.add({ title: t('profile.saved') })
@@ -142,6 +155,7 @@ export default function EditProfileDialog({
   }
 
   const avatarSrc = avatarPreview ?? initial.avatarUrl ?? undefined
+  const coverSrc = coverPreview ?? initial.coverUrl ?? undefined
   const canSave = displayName.trim().length > 0 && !linkError && bio.length <= MAX_BIO && location.length <= MAX_LOCATION && !busy
 
   return (
@@ -164,6 +178,30 @@ export default function EditProfileDialog({
         <form onSubmit={(event) => void handleSave(event)} className="flex min-h-0 flex-1 flex-col">
           <fieldset disabled={busy} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
             <FieldGroup>
+              <div className="flex flex-col gap-2">
+                <div className="h-24 w-full overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--brand-light)]">
+                  {coverSrc && <img src={coverSrc} alt="" className="h-full w-full object-cover" />}
+                </div>
+                <Button type="button" variant="outline" size="sm" disabled={busy}
+                  onClick={() => coverInput.current?.click()}>
+                  <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                  {t('profile.changeCover')}
+                </Button>
+                <input
+                  ref={coverInput}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  aria-label={t('profile.changeCover')}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    if (!file) return
+                    setPendingCover(file)
+                    setCoverPreview(URL.createObjectURL(file))
+                  }}
+                />
+              </div>
+
               <div className="flex items-center gap-4">
                 <Avatar className="h-20 w-20" aria-label={displayName || t('profile.changePhoto')}>
                   {avatarSrc && <AvatarImage src={avatarSrc} alt="" />}

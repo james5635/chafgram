@@ -135,6 +135,12 @@ public class MemberService {
 	@Transactional
 	public MemberDto updateProfile(String username, String displayName, String bio, Long avatarMediaId,
 			String location, String link, List<String> skills) {
+		return updateProfile(username, displayName, bio, avatarMediaId, location, link, skills, null);
+	}
+
+	@Transactional
+	public MemberDto updateProfile(String username, String displayName, String bio, Long avatarMediaId,
+			String location, String link, List<String> skills, Long coverMediaId) {
 		User actor = access.requireWriteable(username);
 		if (displayName != null) {
 			actor.setDisplayName(Validation.requireDisplayName(displayName));
@@ -170,6 +176,11 @@ public class MemberService {
 		if (avatarMediaId != null) {
 			actor.setAvatarMediaId(mediaValidation
 					.validateAttachable(actor, List.of(avatarMediaId), 1, MediaKind.IMAGE)
+					.get(0).getId());
+		}
+		if (coverMediaId != null) {
+			actor.setCoverMediaId(mediaValidation
+					.validateAttachable(actor, List.of(coverMediaId), 1, MediaKind.IMAGE)
 					.get(0).getId());
 		}
 		users.save(actor);

@@ -48,6 +48,9 @@ public class User {
 	@Column(name = "avatar_media_id")
 	private Long avatarMediaId;
 
+	@Column(name = "cover_media_id")
+	private Long coverMediaId;
+
 	@Convert(converter = RoleConverter.class)
 	@Column(nullable = false, length = 5)
 	private Role role = Role.MEMBER;
@@ -137,6 +140,14 @@ public class User {
 
 	public Long getAvatarMediaId() {
 		return avatarMediaId;
+	}
+
+	public Long getCoverMediaId() {
+		return coverMediaId;
+	}
+
+	public void setCoverMediaId(Long coverMediaId) {
+		this.coverMediaId = coverMediaId;
 	}
 
 	public void setAvatarMediaId(Long avatarMediaId) {
