@@ -6,6 +6,7 @@ import { HighlightPlaybackDocument, HighlightsDocument } from '../generated/grap
 import type { HighlightPlaybackQuery, HighlightsQuery } from '../generated/graphql'
 import { Button } from './ui/button'
 import StoryViewer from './StoryViewer'
+import EditHighlightDialog from './EditHighlightDialog'
 import { toast } from './ui/toast'
 
 type HighlightItem = HighlightsQuery['highlights'][number]
@@ -17,16 +18,15 @@ const HOLD_MS = 500
 export default function HighlightsRow({
   username,
   isSelf,
-  onEdit,
 }: {
   username: string
   isSelf: boolean
-  onEdit?: (highlight: HighlightItem) => void
 }) {
   const { t } = useI18n()
   const client = useApolloClient()
   const { data } = useQuery(HighlightsDocument, { variables: { username } })
   const [playback, setPlayback] = useState<Playback | null>(null)
+  const [editing, setEditing] = useState<HighlightItem | null>(null)
   const holdTimer = useRef<number | null>(null)
   const highlights = data?.highlights ?? []
 
@@ -46,8 +46,8 @@ export default function HighlightsRow({
   }
 
   function holdStart(highlight: HighlightItem) {
-    if (!isSelf || !onEdit) return
-    holdTimer.current = window.setTimeout(() => onEdit(highlight), HOLD_MS)
+    if (!isSelf) return
+    holdTimer.current = window.setTimeout(() => setEditing(highlight), HOLD_MS)
   }
 
   function holdEnd() {
@@ -82,13 +82,13 @@ export default function HighlightsRow({
                   )}
                 </span>
               </Button>
-              {isSelf && onEdit && (
+              {isSelf && (
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-xs"
                   aria-label={t('highlights.edit', { title: highlight.title })}
-                  onClick={() => onEdit(highlight)}
+                  onClick={() => setEditing(highlight)}
                   className="absolute right-0 top-9 rounded-full bg-[var(--surface)] text-[var(--sea-ink)]"
                 >
                   <MoreHorizontal aria-hidden="true" />
@@ -101,6 +101,14 @@ export default function HighlightsRow({
           ))}
         </ul>
       </section>
+
+      {editing && (
+        <EditHighlightDialog
+          highlight={editing}
+          open
+          onOpenChange={(open) => { if (!open) setEditing(null) }}
+        />
+      )}
 
       {playback && (
         <StoryViewer

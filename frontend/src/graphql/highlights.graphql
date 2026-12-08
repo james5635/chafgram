@@ -50,3 +50,15 @@ mutation CreateHighlight($title: String!, $storyId: ID!) {
 mutation AddStoryToHighlight($highlightId: ID!, $storyId: ID!) {
   addStoryToHighlight(highlightId: $highlightId, storyId: $storyId) { id title }
 }
+
+mutation UpdateHighlight($id: ID!, $title: String, $coverStoryId: ID, $coverMediaId: ID) {
+  updateHighlight(id: $id, title: $title, coverStoryId: $coverStoryId, coverMediaId: $coverMediaId) { id title }
+}
+
+mutation ClearHighlightCover($id: ID!) {
+  clearHighlightCover(id: $id) { id title }
+}
+
+mutation DeleteHighlight($id: ID!) {
+  deleteHighlight(id: $id)
+}
