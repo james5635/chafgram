@@ -7,6 +7,7 @@ import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.identity.service.AccountFlowService;
 import io.github.james5635.chafgram.identity.service.AccountTokenService;
+import io.github.james5635.chafgram.identity.service.LoginImageService;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.MediaKind;
@@ -82,6 +83,7 @@ public class DevFixtureSeeder implements ApplicationRunner {
     private final NotificationService notifications;
     private final ReportService reports;
     private final AuditService audit;
+    private final LoginImageService loginImages;
 
     public DevFixtureSeeder(
             PlatformTransactionManager transactionManager,
@@ -99,7 +101,8 @@ public class DevFixtureSeeder implements ApplicationRunner {
             MessagingService messaging,
             NotificationService notifications,
             ReportService reports,
-            AuditService audit) {
+            AuditService audit,
+            LoginImageService loginImages) {
         this.transactionManager = transactionManager;
         this.members = members;
         this.users = users;
@@ -116,6 +119,7 @@ public class DevFixtureSeeder implements ApplicationRunner {
         this.notifications = notifications;
         this.reports = reports;
         this.audit = audit;
+        this.loginImages = loginImages;
     }
 
     @Override
@@ -143,9 +147,38 @@ public class DevFixtureSeeder implements ApplicationRunner {
         // Avatars are uploaded through the app; the old generated flat-colour
         // PNGs looked like broken images instead of a member without a picture.
         socialGraph(admin, maya, tao, lena, extras);
+        seedLoginImages(admin);
         conversations(admin, maya, tao);
         notificationsAndModeration(admin, maya, lena);
         accountFlowsAndAudit(admin, maya);
+    }
+
+    /** Login-screen backgrounds shipped under images/. */
+    static List<String> loginImageFiles() {
+        return List.of(
+                "login_bg_dark_fluid_glass_waves_16x9.jpeg",
+                "login_bg_pastel_glassmorphic_3d_shapes_16x9.jpeg",
+                "login_bg_synthwave_cyber_neon_landscape_16x9.jpeg",
+                "login_bg_warm_architectural_arches_16x9.jpeg");
+    }
+
+    private void seedLoginImages(User admin) {
+        for (String filename : loginImageFiles()) {
+            String storageKey = "demo/login/" + filename;
+            long size = writeClasspathBlob(storageKey, "images/" + filename);
+            MediaAsset asset = new MediaAsset();
+            asset.setOwnerUserId(admin.getId());
+            asset.setKind(MediaKind.IMAGE);
+            asset.setStatus(MediaStatus.READY);
+            asset.setStorageKey(storageKey);
+            asset.setMimeType(imageMimeType(filename));
+            asset.setWidth(1600);
+            asset.setHeight(900);
+            asset.setSizeBytes(size);
+            asset.setBlurhash("LEHV6nWB2yk8pyo0adR*.7kCMdnj");
+            MediaAsset saved = mediaAssets.save(asset);
+            loginImages.add(admin.getUsername(), saved.getId());
+        }
     }
 
     private User join(String username, String displayName, String email) {
