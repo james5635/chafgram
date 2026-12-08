@@ -11,6 +11,8 @@ import io.github.james5635.chafgram.social.Highlight;
 import io.github.james5635.chafgram.social.HighlightStory;
 import io.github.james5635.chafgram.social.Story;
 import io.github.james5635.chafgram.social.dto.HighlightDto;
+import io.github.james5635.chafgram.social.dto.HighlightPlaybackDto;
+import io.github.james5635.chafgram.social.dto.StoryDto;
 import io.github.james5635.chafgram.social.dto.Views;
 import io.github.james5635.chafgram.social.repository.HighlightRepository;
 import io.github.james5635.chafgram.social.repository.HighlightStoryRepository;
@@ -38,10 +40,12 @@ public class HighlightService {
 	private final Views memberViews;
 	private final MemberAccess access;
 	private final BlockService blocks;
+	private final StoryService storyService;
 
 	public HighlightService(HighlightRepository highlights, HighlightStoryRepository highlightStories,
 			StoryRepository stories, MediaAssetRepository mediaAssets, MediaUrlService mediaUrls,
-			UserRepository users, Views memberViews, MemberAccess access, BlockService blocks) {
+			UserRepository users, Views memberViews, MemberAccess access, BlockService blocks,
+			StoryService storyService) {
 		this.highlights = highlights;
 		this.highlightStories = highlightStories;
 		this.stories = stories;
@@ -51,6 +55,7 @@ public class HighlightService {
 		this.memberViews = memberViews;
 		this.access = access;
 		this.blocks = blocks;
+		this.storyService = storyService;
 	}
 
 	@Transactional
@@ -98,6 +103,24 @@ public class HighlightService {
 		return highlights.findByOwnerIdOrderByCreatedAtDesc(owner.getId()).stream()
 				.map(highlight -> toDto(highlight, viewer))
 				.toList();
+	}
+
+	@Transactional(readOnly = true)
+	public HighlightPlaybackDto playback(User viewer, Long highlightId) {
+		Highlight highlight = highlights.findById(highlightId)
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Highlight not found"));
+		User owner = users.findById(highlight.getOwnerId())
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found"));
+		if (blocks.blocks(viewer.getId(), owner.getId()) || blocks.blocks(owner.getId(), viewer.getId())) {
+			throw new ApiException(HttpStatus.NOT_FOUND, "Highlight not found");
+		}
+		List<StoryDto> items = highlightStories.findByHighlightIdOrderByPositionAsc(highlightId).stream()
+				.map(entry -> stories.findById(entry.getStoryId()).orElse(null))
+				.filter(story -> story != null)
+				.map(story -> storyService.toDto(story, viewer))
+				.toList();
+		return new HighlightPlaybackDto(highlight.getId(), highlight.getTitle(),
+				memberViews.member(owner, viewer), items);
 	}
 
 	public HighlightDto toDto(Highlight highlight, User viewer) {

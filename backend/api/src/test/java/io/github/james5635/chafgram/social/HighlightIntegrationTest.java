@@ -10,6 +10,8 @@ import io.github.james5635.chafgram.media.MediaKind;
 import io.github.james5635.chafgram.media.MediaStatus;
 import io.github.james5635.chafgram.media.repository.MediaAssetRepository;
 import io.github.james5635.chafgram.social.dto.HighlightDto;
+import io.github.james5635.chafgram.social.dto.HighlightPlaybackDto;
+import io.github.james5635.chafgram.social.dto.StoryDto;
 import io.github.james5635.chafgram.social.repository.HighlightStoryRepository;
 import io.github.james5635.chafgram.social.service.BlockService;
 import io.github.james5635.chafgram.social.service.HighlightService;
@@ -128,6 +130,23 @@ class HighlightIntegrationTest extends AbstractIntegrationTest {
 
 		blocks.block(member, admin.getId());
 		assertThatThrownBy(() -> highlights.list(admin, "bob")).isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void playbackKeepsExpiredAndOnlyMeStoriesInOrder() {
+		Story first = stories.create(member, image(member).getId(), StoryAudience.ONLY_ME);
+		Story second = stories.create(member, image(member).getId(), StoryAudience.FOLLOWERS);
+		Highlight highlight = highlights.create(member, "Trip", first.getId());
+		highlights.addStory(member, highlight.getId(), second.getId());
+		jdbc.update("UPDATE stories SET expires_at = ?", Timestamp.from(Instant.now().minusSeconds(60)));
+
+		HighlightPlaybackDto playback = highlights.playback(admin, highlight.getId());
+		assertThat(playback.owner().username()).isEqualTo("bob");
+		assertThat(playback.stories()).extracting(StoryDto::id).containsExactly(first.getId(), second.getId());
+
+		blocks.block(member, admin.getId());
+		assertThatThrownBy(() -> highlights.playback(admin, highlight.getId()))
+				.isInstanceOf(ApiException.class);
 	}
 
 	private MediaAsset image(User owner) {

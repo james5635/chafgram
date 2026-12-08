@@ -8,3 +8,10 @@ type Highlight {
   storyCount: Int!
   createdAt: String!
 }
+
+type HighlightPlayback {
+  id: ID!
+  title: String!
+  owner: Member!
+  stories: [Story!]!
+}

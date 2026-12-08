@@ -3,6 +3,7 @@ package io.github.james5635.chafgram.social.controller;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.social.Highlight;
 import io.github.james5635.chafgram.social.dto.HighlightDto;
+import io.github.james5635.chafgram.social.dto.HighlightPlaybackDto;
 import io.github.james5635.chafgram.social.service.HighlightService;
 import io.github.james5635.chafgram.social.utils.CurrentMember;
 import org.springframework.graphql.data.method.annotation.Argument;
@@ -28,6 +29,11 @@ public class HighlightResolver {
 	@QueryMapping
 	public List<HighlightDto> highlights(@Argument String username) {
 		return highlights.list(current.require(), username);
+	}
+
+	@QueryMapping
+	public HighlightPlaybackDto highlight(@Argument Long id) {
+		return highlights.playback(current.require(), id);
 	}
 
 	@MutationMapping
