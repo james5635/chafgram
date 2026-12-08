@@ -4,7 +4,7 @@ import io.github.james5635.chafgram.common.utils.LowercaseEnumConverter;
 import jakarta.persistence.Converter;
 
 public enum MessageType {
-	TEXT, IMAGE, VIDEO, FILE, SYSTEM, POST
+	TEXT, IMAGE, VIDEO, FILE, SYSTEM, POST, STORY
 }
 
 @Converter

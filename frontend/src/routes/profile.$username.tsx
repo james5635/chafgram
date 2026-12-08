@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import AppShell from '@/components/AppShell'
 import EditProfileDialog from '@/components/EditProfileDialog'
 import PostCard from '@/components/PostCard'
+import HighlightsRow from '@/components/HighlightsRow'
 import FollowButton from '@/components/FollowButton'
 import { profileCoverPlaceholder } from '@/lib/placeholders'
 import { toPostCardData } from '@/lib/post-mappers'
@@ -159,12 +160,20 @@ export function Profile() {
               </div>
               <div className="flex flex-shrink-0 items-start gap-2">
                 {isSelf ? (
-                  <Button
-                    className="rounded-full bg-[var(--brand)] border border-[var(--brand)] px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-[var(--brand)]/30 transition hover:bg-[var(--brand-dark)]"
-                    onClick={() => setEditOpen(true)}
-                  >
-                    {t('profile.editProfile')}
-                  </Button>
+                  <>
+                    <Button
+                      className="rounded-full bg-[var(--brand)] border border-[var(--brand)] px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-[var(--brand)]/30 transition hover:bg-[var(--brand-dark)]"
+                      onClick={() => setEditOpen(true)}
+                    >
+                      {t('profile.editProfile')}
+                    </Button>
+                    <Link
+                      to="/archive"
+                      className="rounded-full border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--sea-ink)] no-underline transition hover:bg-[var(--brand-light)]"
+                    >
+                      {t('archive.title')}
+                    </Link>
+                  </>
                 ) : member ? (
                   <FollowButton
                     userId={member.id}
@@ -206,6 +215,8 @@ export function Profile() {
 
           </div>
         </Card>
+
+        {member && <HighlightsRow username={member.username} isSelf={isSelf} />}
 
         <section className="mt-8 space-y-6">
           <div aria-busy={postsPending}>

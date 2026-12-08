@@ -81,12 +81,19 @@ Motion (design.md §9): `.rise-in` 700ms `cubic-bezier(0.16,1,0.3,1)`, `translat
 | `/register` | No | Register | Open account creation (username, email, password, confirm) → auto sign-in → `/onboarding` |
 | `/onboarding` | After sign-in | Profile setup | Avatar, display name, bio and skills, then the home feed (skippable) |
 | `/login` | No | Login | Password sign in (username or email) |
-| `/` | Yes | Home feed | Click the prompt card to compose in a modal; scroll following-feed |
+| `/` | Yes | Home feed | Stories tray at the top (own + ring, + create), then the prompt card/composer and the following feed |
+| Story viewer | Overlay | Full-screen stories | Segmented progress, tap zones, workspace-paced auto-advance (default 5s, video on end), pause, swipe down to close, swipe up to reply by DM, six quick reactions, share, report, author viewer list, avatar → profile, keyboard |
+| Story creation | In the create dialog | One image/video from camera or gallery, overlay editor (draggable text, freehand drawing, location/mention/hashtag stickers), audience (Followers / Close friends / Custom list / Only me), save to device, share |
+| Settings → Privacy | Yes | Close Friends | Search members, add, remove; the list feeds the Close friends story audience |
+| Settings → Workspace | Admin | Workspace | Story expiry (1–168 h) and viewer auto-advance (2–15 s), one Save; applies workspace-wide |
+| `/archive` | Yes | Story archive | Author-only month calendar of expired stories; a day sheet lists stories with Views/Replies/Shares/Exits and replays read-only from the tapped story |
+| `/story/:storyId` | Yes | Story permalink | Opens the viewer for one story; expired or not-visible stories show an unavailable state |
 | `/explore` | Yes | Explore | Browse For You / Following / Trending / Nearby |
 | `/watch` | Yes | Watch — vertical shorts feed | Swipe / wheel / ↑↓ through shorts ≤ 60 s |
 | `/watch/:postId` | Yes | Watch deep link | Opens the feed scrolled to that video |
 | `/notifications` | Yes | Notifications | Read + mark activity read |
 | `/profile/:username` | Yes | Profile | View posts / replies / media / likes; edit own or follow others |
+| Profile highlights | On profile | Highlights | Rings under the bio; tap replays all stories read-only; own rings open edit (title, cover, delete) on menu/long-press |
 | `/profile/:username/followers` | Yes | Followers | List members following the profile |
 | `/profile/:username/following` | Yes | Following | List members the profile follows |
 | `/messages` | Yes | Direct messages (list) | Open a conversation |

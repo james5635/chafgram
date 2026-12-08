@@ -1,21 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import {
-  Angry,
   Bookmark,
-  Frown,
   Heart,
-  Laugh,
   MessageSquare,
   MoreVertical,
   Share2,
-  Smile,
-  ThumbsUp,
   Volume2,
   VolumeX,
   Flag,
   Link2,
 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -29,16 +23,8 @@ import FollowButton from '../FollowButton'
 import { useI18n } from '../../i18n'
 import type { TranslationKey } from '../../i18n'
 import type { ReactionType } from '@/generated/types'
+import { REACTION_OPTIONS } from '@/lib/reactions'
 import type { WatchPost } from './WatchFeed'
-
-const REACTIONS: { type: ReactionType; icon: LucideIcon }[] = [
-  { type: 'LIKE', icon: ThumbsUp },
-  { type: 'LOVE', icon: Heart },
-  { type: 'HAHA', icon: Laugh },
-  { type: 'WOW', icon: Smile },
-  { type: 'SAD', icon: Frown },
-  { type: 'ANGRY', icon: Angry },
-]
 
 export interface WatchReaction {
   count: number
@@ -87,7 +73,7 @@ export default function WatchActions({
   const author = post.author
   const suspended = author.status !== 'ACTIVE'
   const CurrentReactionIcon =
-    REACTIONS.find((reactionOption) => reactionOption.type === reaction.myReaction)?.icon ?? Heart
+    REACTION_OPTIONS.find((reactionOption) => reactionOption.type === reaction.myReaction)?.icon ?? Heart
 
   return (
     <div className="absolute bottom-24 right-2 z-10 flex flex-col items-center gap-4 sm:bottom-28 sm:right-3">
@@ -125,7 +111,7 @@ export default function WatchActions({
             role="group"
             aria-label={t('watch.react')}
           >
-            {REACTIONS.map(({ type, icon: Icon }) => (
+            {REACTION_OPTIONS.map(({ type, icon: Icon }) => (
               <Button
                 key={type}
                 type="button"

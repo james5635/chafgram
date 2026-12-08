@@ -4,6 +4,21 @@ query Workspace {
     slug
     primaryColor
     logoMediaId
+    storyTtlHours
+    storyAutoAdvanceSeconds
+  }
+}
+
+mutation UpdateWorkspace($name: String, $slug: String, $primaryColor: String, $logoMediaId: ID,
+                         $storyTtlHours: Int, $storyAutoAdvanceSeconds: Int) {
+  updateWorkspace(name: $name, slug: $slug, primaryColor: $primaryColor, logoMediaId: $logoMediaId,
+                  storyTtlHours: $storyTtlHours, storyAutoAdvanceSeconds: $storyAutoAdvanceSeconds) {
+    name
+    slug
+    primaryColor
+    logoMediaId
+    storyTtlHours
+    storyAutoAdvanceSeconds
   }
 }
 

@@ -152,5 +152,61 @@ workspace settings (name/slug/logo/color).
 **FR-10.5 (C)** Scheduled retention jobs (e.g., purge `processing` media).
 *(proposal)*
 
+
+## 11. Stories
+
+**FR-11.1 (M)** Members create ephemeral stories from uploaded images or videos (one
+media item per story), visible for the workspace story lifetime (default 24 hours) and hidden from every live
+query after `expires_at` (rows are retained for the future archive).
+**FR-11.2 (M)** Story audience is `followers` (default) or `only_me`; blocked members in
+either direction never see a story. The tray lists the viewer's own stories plus followed
+members', unseen groups first.
+**FR-11.3 (M)** Opening a story marks it viewed for that member (never the author);
+the tray ring shows unseen vs viewed. The viewer auto-advances at the workspace pace
+(default 5s for images; video on end),
+pauses on long-press or Space, and supports tap zones, arrow keys, swipe and Escape.
+**FR-11.4 (M)** Swiping up in the viewer opens a reply composer pre-filled with the author
+handle; the DM references the live story (author + permalink) and never copies its media.
+A story can also be forwarded into any conversation. After expiry the card reads as
+expired. *(proposal)*
+**FR-11.5 (M)** Members react to a story with one of six reaction types (like, love, haha,
+wow, sad, angry); one reaction per viewer, changeable, and the author is notified once.
+*(proposal)*
+**FR-11.6 (M)** Members report a story from the viewer's more menu with the standard
+reason and optional details; a member cannot report their own story. *(proposal)*
+**FR-11.7 (M)** The author sees the viewer list (avatar, name, time, reaction) for their
+own story, refreshed while open; nobody else can query it. *(proposal)*
+**FR-11.8 (M)** `GET /story/:storyId` (web route) opens a single story through the same
+audience, block and expiry rules as the tray; missing, expired and not-visible are
+indistinguishable. *(proposal)*
+**FR-11.9 (M)** Authors decorate a story with structured overlays: text, freehand drawing and
+location/mention/hashtag stickers. The server validates a versioned JSON document (limits,
+coordinates, colors, sticker fields); overlays render over images and videos, mentions link
+to profiles and hashtags to search. *(proposal)*
+**FR-11.10 (M)** Creation offers a camera capture input (native camera on mobile) or a single
+gallery image/video, and "Save to device" exports the composed image as PNG (for video it
+saves the source file). *(proposal)*
+**FR-11.11 (M)** Story audience includes the author's persistent Close Friends list and a
+per-story custom member list (both capped, managed from Settings → Privacy and the creation
+dialog). Listed members can view a story even without following the author; blocks and
+expiry always take precedence, and list membership is live (removal revokes access).
+*(proposal)*
+**FR-11.12 (M)** Admins configure the story expiry (default 24 hours, 1–168) and viewer
+auto-advance (default 5 seconds, 2–15) for the workspace; members cannot. New stories use
+the configured expiry at creation (existing stories keep theirs), and the viewer uses the
+configured pace. *(proposal)*
+
+**FR-11.13 (M)** Members keep their own stories as named highlights on their profile.
+A highlight replays its stories sequentially in the viewer without expiry and is visible to
+anyone who can see the profile (blocks still apply); only the owner can create, rename,
+re-cover (a story frame or an uploaded image) or delete one. *(proposal)*
+
+**FR-11.14 (M)** The author has a private archive of expired stories, browsable as a month
+calendar in the viewer's timezone; a day opens its stories with read-only replay. No other
+member (admin included) can read it. *(proposal)*
+**FR-11.15 (M)** The archive shows author-only insights per story, day and month: views,
+replies, shares and early exits (a viewer leaving before the sequence finishes, counted per
+departure; DM story context distinguishes replies from shares). *(proposal)*
+
 See also: [`product.md`](../product.md) (intent), [`business-rules.md`](business-rules.md)
 (rules), [`architecture.md`](architecture.md) (how).

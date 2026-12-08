@@ -36,6 +36,17 @@ query Messages($conversationId: ID!, $first: Int = 50, $cursor: String) {
         avatarUrl
       }
     }
+    sharedStory {
+      id
+      author {
+        id
+        username
+        displayName
+        avatarMediaId
+        avatarUrl
+      }
+      expired
+    }
     media {
       id
       kind
@@ -78,4 +89,26 @@ mutation SendMessage($conversationId: ID!, $body: String, $mediaIds: [ID!], $pos
 
 mutation MarkConversationRead($id: ID!) {
   markConversationRead(id: $id)
+}
+
+mutation ReplyToStory($userId: ID!, $body: String, $storyId: ID) {
+  sendDirectMessage(userId: $userId, body: $body, storyId: $storyId) {
+    id
+    conversationId
+    senderId
+    type
+    body
+    createdAt
+  }
+}
+
+mutation ShareStory($conversationId: ID!, $storyId: ID) {
+  sendMessage(conversationId: $conversationId, storyId: $storyId) {
+    id
+    conversationId
+    senderId
+    type
+    body
+    createdAt
+  }
 }

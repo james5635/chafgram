@@ -909,11 +909,13 @@ describe('PostCard replies', () => {
     fireEvent.change(input, { target: { value: 'Nice' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send reply' }))
 
-    // Re-query after the mutation settles: the optimistic row is replaced by
-    // the server one (a new key), so the earlier element is detached.
+    // The reply form closes only after the mutation resolves, which avoids
+    // asserting against the transient optimistic cache layer (same reason as
+    // the top-level comment test).
+    await waitFor(() => expect(screen.queryByPlaceholderText('Reply…')).not.toBeInTheDocument())
     const replies = await screen.findByTestId('replies-c1')
     expect(replies).toHaveClass('ml-12')
-    expect(within(replies).getByText('Nice')).toBeInTheDocument()
+    expect(within(replies).getAllByText('Nice')).toHaveLength(1)
     expect(await screen.findByRole('button', { name: '1 reply' })).toBeInTheDocument()
   })
 

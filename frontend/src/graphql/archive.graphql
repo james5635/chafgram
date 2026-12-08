@@ -1,0 +1,46 @@
+query MyStoryArchive($month: String!, $timezone: String) {
+  myStoryArchive(month: $month, timezone: $timezone) {
+    month
+    days {
+      date
+      stories {
+        story {
+          id
+          mediaId
+          mediaUrl
+          mediaKind
+          createdAt
+          expiresAt
+          viewed
+          myReaction
+          overlays
+          author {
+            id
+            username
+            displayName
+            avatarMediaId
+            avatarUrl
+          }
+        }
+        insights {
+          views
+          replies
+          shares
+          exits
+        }
+      }
+      insights {
+        views
+        replies
+        shares
+        exits
+      }
+    }
+    insights {
+      views
+      replies
+      shares
+      exits
+    }
+  }
+}

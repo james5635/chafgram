@@ -265,10 +265,14 @@ and any other code change that can regress. A change without tests is not done.
   UI changed. Assert on observable output, never on implementation details.
 - **Bug fixes:** write a failing test that reproduces the bug first, then make it pass. The
   regression test stays in the suite permanently.
-- **Verification:** run `just verify` (tests + builds) before claiming done; the pre-push hook
-  installed by `just bootstrap` enforces this. Never disable or skip it without saying so.
-- **Docs-only changes** (markdown, specs, AGENTS.md updates) are exempt from code tests, but
-  still run `just verify` when the docs describe shipped behavior.
+- **Verification:** run `just verify` (tests + builds) only when the change can affect shipped
+  behavior, or when you are about to declare a non-trivial change done or push it. While
+  iterating, run the focused tests instead (`just backend::test`, `just frontend::test`, or a
+  single test file). The pre-push hook installed by `just bootstrap` still enforces
+  `just verify` before every push; never disable or skip it without saying so.
+- **Docs-only changes** (markdown, specs, AGENTS.md updates) are exempt from code tests and
+  from `just verify`; run it only when the docs describe shipped behavior that changed in the
+  same work.
 
 ## Guardrails
 
@@ -291,8 +295,9 @@ and any other code change that can regress. A change without tests is not done.
 ## Definition of done for a change
 
 1. Tests written and committed for the change (see "Testing (mandatory)" above), including a
-   regression test for any bug fix. `just verify` is green — this runs backend + frontend
-   tests and both builds.
+   regression test for any bug fix. For changes that affect shipped behavior, `just verify` is
+   green (backend + frontend tests and both builds); docs-only changes need neither tests nor
+   `just verify` unless they describe behavior changed in the same work.
 2. Backend: `./gradlew :api:test` green; migration (if any) is forward-only and reversible by a
    documented restore; OpenAPI/GraphQL schema updated where applicable.
 3. Frontend: `pnpm run build` clean; new UI verified in light/dark/auto; keyboard focus

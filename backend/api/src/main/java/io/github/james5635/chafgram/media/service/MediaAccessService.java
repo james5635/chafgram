@@ -11,15 +11,28 @@ import io.github.james5635.chafgram.messaging.Message;
 import io.github.james5635.chafgram.messaging.MessageMedia;
 import io.github.james5635.chafgram.messaging.repository.MessageMediaRepository;
 import io.github.james5635.chafgram.messaging.repository.MessageRepository;
+import io.github.james5635.chafgram.social.Highlight;
+import io.github.james5635.chafgram.social.HighlightStory;
 import io.github.james5635.chafgram.social.Post;
 import io.github.james5635.chafgram.social.PostMedia;
+import io.github.james5635.chafgram.social.Story;
+import io.github.james5635.chafgram.social.repository.CloseFriendRepository;
+import io.github.james5635.chafgram.social.repository.HighlightRepository;
+import io.github.james5635.chafgram.social.repository.HighlightStoryRepository;
+import io.github.james5635.chafgram.social.repository.FollowRepository;
 import io.github.james5635.chafgram.social.repository.PostMediaRepository;
 import io.github.james5635.chafgram.social.repository.PostRepository;
+import io.github.james5635.chafgram.social.repository.StoryAudienceMemberRepository;
+import io.github.james5635.chafgram.social.repository.StoryRepository;
 import io.github.james5635.chafgram.social.repository.UserBlockRepository;
 import io.github.james5635.chafgram.social.utils.PostVisibilityPolicy;
+import io.github.james5635.chafgram.social.utils.StoryVisibilityPolicy;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.MediaStatus;
@@ -34,6 +47,7 @@ import io.github.james5635.chafgram.media.MediaStatus;
  *   <li>Viewer owns the asset → allow.</li>
  *   <li>Asset attached to a message → viewer is sender or conversation member → allow.</li>
  *   <li>Asset attached to a post → post is non-tombstoned and viewer is not blocked by author → allow.</li>
+ *   <li>Asset attached to a story → story is live, audience allows the viewer, no block → allow.</li>
  *   <li>Asset is avatar or workspace logo → allow (any member).</li>
  *   <li>Deny → identical 404 for all deny branches (no information leakage).</li>
  * </ol>
@@ -46,6 +60,12 @@ public class MediaAccessService {
 	private final ConversationMemberRepository conversationMembers;
 	private final PostMediaRepository postMedia;
 	private final PostRepository posts;
+	private final StoryRepository stories;
+	private final FollowRepository follows;
+	private final CloseFriendRepository closeFriends;
+	private final StoryAudienceMemberRepository audienceMembers;
+	private final HighlightRepository highlights;
+	private final HighlightStoryRepository highlightStories;
 	private final UserBlockRepository blocks;
 	private final UserRepository users;
 	private final WorkspaceSettingsRepository workspaceSettings;
@@ -55,6 +75,12 @@ public class MediaAccessService {
 			ConversationMemberRepository conversationMembers,
 			PostMediaRepository postMedia,
 			PostRepository posts,
+			StoryRepository stories,
+			FollowRepository follows,
+			CloseFriendRepository closeFriends,
+			StoryAudienceMemberRepository audienceMembers,
+			HighlightRepository highlights,
+			HighlightStoryRepository highlightStories,
 			UserBlockRepository blocks,
 			UserRepository users,
 			WorkspaceSettingsRepository workspaceSettings) {
@@ -63,6 +89,12 @@ public class MediaAccessService {
 		this.conversationMembers = conversationMembers;
 		this.postMedia = postMedia;
 		this.posts = posts;
+		this.stories = stories;
+		this.follows = follows;
+		this.closeFriends = closeFriends;
+		this.audienceMembers = audienceMembers;
+		this.highlights = highlights;
+		this.highlightStories = highlightStories;
 		this.blocks = blocks;
 		this.users = users;
 		this.workspaceSettings = workspaceSettings;
@@ -132,12 +164,46 @@ public class MediaAccessService {
 			}
 		}
 
-		// 6. Avatar or workspace logo → allow (any member)
+		// 6. Story media → live, audience-visible, not blocked → allow
+		Instant now = Instant.now();
+		for (Story story : stories.findByMediaId(asset.getId())) {
+			boolean following = follows.isFollowing(viewer.getId(), story.getAuthorId());
+			boolean blocked = blocks.isBlockedBy(story.getAuthorId(), viewer.getId())
+					|| blocks.isBlockedBy(viewer.getId(), story.getAuthorId());
+			boolean listed = switch (story.getAudience()) {
+				case CLOSE_FRIENDS -> closeFriends.existsByOwnerIdAndMemberId(story.getAuthorId(), viewer.getId());
+				case CUSTOM -> audienceMembers.existsByStoryIdAndUserId(story.getId(), viewer.getId());
+				default -> false;
+			};
+			if (StoryVisibilityPolicy.canView(story, viewer.getId(), following, blocked, listed, now)) {
+				return;
+			}
+		}
+
+		// 7. Highlight media is re-shared with profile viewers (past expiry and audience)
+		Set<Long> highlightOwners = new HashSet<>();
+		for (Story story : stories.findByMediaId(asset.getId())) {
+			for (HighlightStory entry : highlightStories.findByStoryId(story.getId())) {
+				highlights.findById(entry.getHighlightId())
+						.ifPresent(highlight -> highlightOwners.add(highlight.getOwnerId()));
+			}
+		}
+		for (Highlight cover : highlights.findByCoverMediaId(asset.getId())) {
+			highlightOwners.add(cover.getOwnerId());
+		}
+		for (Long ownerId : highlightOwners) {
+			if (!blocks.isBlockedBy(ownerId, viewer.getId())
+					&& !blocks.isBlockedBy(viewer.getId(), ownerId)) {
+				return;
+			}
+		}
+
+		// 8. Avatar or workspace logo → allow (any member)
 		if (isAvatarOrLogo(viewer, asset)) {
 			return;
 		}
 
-		// 7. Deny → identical 404
+		// 9. Deny → identical 404
 		throw new ApiException(HttpStatus.NOT_FOUND, "Media not found", ErrorCode.MEDIA_NOT_FOUND);
 	}
 

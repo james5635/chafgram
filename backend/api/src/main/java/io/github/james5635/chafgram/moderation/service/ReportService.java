@@ -5,7 +5,9 @@ import io.github.james5635.chafgram.identity.Role;
 import io.github.james5635.chafgram.identity.User;
 import io.github.james5635.chafgram.identity.service.MemberAccess;
 import io.github.james5635.chafgram.common.service.AuditService;
+import io.github.james5635.chafgram.social.Story;
 import io.github.james5635.chafgram.social.service.PostService;
+import io.github.james5635.chafgram.social.service.StoryService;
 import io.github.james5635.chafgram.social.service.CommentService;
 import io.github.james5635.chafgram.messaging.service.MessagingService;
 import org.springframework.data.domain.PageRequest;
@@ -33,12 +35,15 @@ public class ReportService {
 	private final ReportRepository reports;
 	private final PostService posts;
 	private final CommentService comments;
+	private final StoryService storiesRef;
 	private final AuditService audit;
 
-	public ReportService(ReportRepository reports, PostService posts, CommentService comments, AuditService audit) {
+	public ReportService(ReportRepository reports, PostService posts, CommentService comments,
+			StoryService storiesRef, AuditService audit) {
 		this.reports = reports;
 		this.posts = posts;
 		this.comments = comments;
+		this.storiesRef = storiesRef;
 		this.audit = audit;
 	}
 
@@ -46,6 +51,12 @@ public class ReportService {
 	public Report file(User actor, ReportTargetType targetType, Long targetId, ReportReason reason, String details) {
 		if (reason == null) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "A reason is required");
+		}
+		if (targetType == ReportTargetType.STORY) {
+			Story story = storiesRef.requireVisible(actor, targetId);
+			if (story.getAuthorId().equals(actor.getId())) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "You cannot report your own story");
+			}
 		}
 		Report report = new Report();
 		report.setReporterId(actor.getId());

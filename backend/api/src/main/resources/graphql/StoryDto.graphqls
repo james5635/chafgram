@@ -1,0 +1,32 @@
+type Story {
+  id: ID!
+  author: Member!
+  mediaId: ID!
+  mediaUrl: String!
+  mediaKind: String!
+  createdAt: String!
+  expiresAt: String!
+  viewed: Boolean!
+  myReaction: ReactionType
+  overlays: String
+}
+
+type StoryViewer {
+  member: Member!
+  viewedAt: String!
+  reaction: ReactionType
+}
+
+type StoryGroup {
+  member: Member!
+  stories: [Story!]!
+  hasUnseen: Boolean!
+  isSelf: Boolean!
+}
+
+enum StoryAudience {
+  FOLLOWERS
+  ONLY_ME
+  CLOSE_FRIENDS
+  CUSTOM
+}

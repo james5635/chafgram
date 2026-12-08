@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@apollo/client/react'
 import { createFileRoute } from '@tanstack/react-router'
 import AppShell from '../components/AppShell'
 import ComposerPost from '../components/ComposerPost'
+import StoriesTray from '../components/StoriesTray'
 import PostCard from '../components/PostCard'
 import RightRail from '../components/RightRail'
 import { CreatePostDocument, FollowingFeedDocument } from '../generated/graphql'
@@ -51,6 +52,8 @@ export function Home() {
     <AppShell rightRail={<RightRail />}>
       <div className="px-4 pb-8 pt-4 sm:pt-6">
         <div className="page-wrap">
+          <StoriesTray />
+
           <ComposerPost
             member={{
               name: me?.displayName ?? cached?.displayName ?? 'You',

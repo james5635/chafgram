@@ -42,7 +42,10 @@ const ACTION_KEYS: Record<string, TranslationKey> = {
 
 type Notification = MyNotificationsQuery['myNotifications'][number]
 
-function actionText(notification: Notification, t: (key: TranslationKey) => string): string {
+export function actionText(notification: Notification, t: (key: TranslationKey) => string): string {
+  if (notification.type === 'LIKE' && notification.entityType?.toUpperCase() === 'STORY') {
+    return t('notifications.reactedStory')
+  }
   return t(ACTION_KEYS[notification.type] ?? 'notifications.actions.default')
 }
 

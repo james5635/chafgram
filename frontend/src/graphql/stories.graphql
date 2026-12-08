@@ -1,0 +1,95 @@
+query StoryTray {
+  storyTray {
+    member {
+      id
+      username
+      displayName
+      avatarMediaId
+      avatarUrl
+    }
+    hasUnseen
+    isSelf
+    stories {
+      id
+      mediaId
+      mediaUrl
+      mediaKind
+      createdAt
+      expiresAt
+      viewed
+      myReaction
+      overlays
+      author {
+        id
+        username
+        displayName
+        avatarMediaId
+        avatarUrl
+      }
+    }
+  }
+}
+
+mutation CreateStory($mediaId: ID!, $audience: StoryAudience, $overlays: String, $audienceMemberIds: [ID!]) {
+  createStory(mediaId: $mediaId, audience: $audience, overlays: $overlays, audienceMemberIds: $audienceMemberIds) {
+    id
+  }
+}
+
+mutation MarkStoryViewed($id: ID!) {
+  markStoryViewed(id: $id)
+}
+
+query MediaAssetStatus($id: ID!) {
+  mediaAsset(id: $id) {
+    id
+    status
+  }
+}
+
+mutation ReactToStory($id: ID!, $type: ReactionType!) {
+  reactToStory(id: $id, type: $type) { id }
+}
+
+mutation RemoveStoryReaction($id: ID!) {
+  removeStoryReaction(id: $id) { id }
+}
+
+query StoryViewers($storyId: ID!) {
+  storyViewers(storyId: $storyId) {
+    member {
+      id
+      username
+      displayName
+      avatarMediaId
+      avatarUrl
+    }
+    viewedAt
+    reaction
+  }
+}
+
+query Story($id: ID!) {
+  story(id: $id) {
+    id
+    author {
+      id
+      username
+      displayName
+      avatarMediaId
+      avatarUrl
+    }
+    mediaId
+    mediaUrl
+    mediaKind
+    createdAt
+    expiresAt
+    viewed
+    myReaction
+    overlays
+  }
+}
+
+mutation RecordStoryExit($storyId: ID!) {
+  recordStoryExit(storyId: $storyId)
+}

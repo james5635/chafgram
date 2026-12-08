@@ -41,6 +41,13 @@ public class Message {
 	@Column(name = "post_id")
 	private Long postId;
 
+	@Column(name = "story_id")
+	private Long storyId;
+
+	@Convert(converter = StoryContext.StoryContextConverter.class)
+	@Column(name = "story_context")
+	private StoryContext storyContext;
+
 	@Column(name = "edited_at")
 	private Instant editedAt;
 

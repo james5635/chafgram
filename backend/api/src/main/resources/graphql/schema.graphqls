@@ -23,6 +23,12 @@ type Query {
   discoverFeed(first: Int = 20, cursor: String): FeedPage!
   watchFeed(first: Int = 20, cursor: String): FeedPage!
   post(id: ID!): Post
+  storyTray: [StoryGroup!]!
+  highlights(username: String!): [Highlight!]!
+  myStoryArchive(month: String!, timezone: String): StoryArchive!
+  highlight(id: ID!): HighlightPlayback!
+  story(id: ID!): Story!
+  storyViewers(storyId: ID!): [StoryViewer!]!
   memberPosts(username: String!, first: Int = 20): [Post!]!
   postComments(postId: ID!, first: Int = 50): [Comment!]!
   searchPosts(query: String!, first: Int = 20, kind: PostType): [Post!]!
@@ -30,6 +36,7 @@ type Query {
   myNotifications(first: Int = 30): [Notification!]!
   unreadNotifications: Int!
   blockedMembers: [Member!]!
+  closeFriends: [Member!]!
 
   # workspace (see WorkspaceDto.graphqls)
   workspace: Workspace!
@@ -52,12 +59,24 @@ type Mutation {
   createPost(type: PostType!, body: String, mediaIds: [ID!], visibility: PostVisibility): Post!
   updatePost(id: ID!, body: String): Post!
   deletePost(id: ID!): Boolean!
+  createStory(mediaId: ID!, audience: StoryAudience, overlays: String, audienceMemberIds: [ID!]): Story!
+  markStoryViewed(id: ID!): Boolean!
+  recordStoryExit(storyId: ID!): Boolean!
+  reactToStory(id: ID!, type: ReactionType!): Story!
+  removeStoryReaction(id: ID!): Story!
   createComment(postId: ID!, parentId: ID, body: String!): Comment!
   editComment(id: ID!, body: String!): Comment!
   deleteComment(id: ID!): Boolean!
   follow(id: ID!): Boolean!
   unfollow(id: ID!): Boolean!
   blockMember(id: ID!): Boolean!
+  addCloseFriend(userId: ID!): Boolean!
+  createHighlight(title: String!, storyId: ID!): Highlight!
+  addStoryToHighlight(highlightId: ID!, storyId: ID!): Highlight!
+  updateHighlight(id: ID!, title: String, coverStoryId: ID, coverMediaId: ID): Highlight!
+  clearHighlightCover(id: ID!): Highlight!
+  deleteHighlight(id: ID!): Boolean!
+  removeCloseFriend(userId: ID!): Boolean!
   unblockMember(id: ID!): Boolean!
   reactToPost(id: ID!, type: ReactionType!): ReactionSummary!
   unreactToPost(id: ID!): Boolean!
@@ -71,7 +90,8 @@ type Mutation {
   unmuteNotificationType(type: NotificationType!): Boolean!
 
   # workspace & members ------------------------------------------------------
-  updateWorkspace(name: String, slug: String, primaryColor: String, logoMediaId: ID): Workspace!
+  updateWorkspace(name: String, slug: String, primaryColor: String, logoMediaId: ID,
+                  storyTtlHours: Int, storyAutoAdvanceSeconds: Int): Workspace!
   updateProfile(displayName: String, bio: String, avatarMediaId: ID, location: String, link: String, skills: [String!]): Member!
   setLanguage(language: String!): Member!
   setMemberRole(id: ID!, role: String!): MemberDetail!
@@ -87,8 +107,8 @@ type Mutation {
   verifyEmail(token: String!): Boolean!
 
   # messaging -----------------------------------------------------------------
-  sendDirectMessage(userId: ID!, body: String, mediaIds: [ID!]): Message!
-  sendMessage(conversationId: ID!, body: String, mediaIds: [ID!], postId: ID): Message!
+  sendDirectMessage(userId: ID!, body: String, mediaIds: [ID!], storyId: ID): Message!
+  sendMessage(conversationId: ID!, body: String, mediaIds: [ID!], postId: ID, storyId: ID): Message!
   createGroupConversation(title: String!, memberIds: [ID!]): Conversation!
   addGroupMember(id: ID!, userId: ID!, role: String): Conversation!
   removeGroupMember(id: ID!, userId: ID!): Conversation!

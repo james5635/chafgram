@@ -41,6 +41,7 @@ class WorkspaceControllerTest extends AbstractIntegrationTest {
 	void cleanAndBootstrap() {
 		users.deleteAll();
 		memberService.bootstrap("alice", "Alice", "alice@example.com", "a-very-strong-password1!");
+		jdbc.update("UPDATE workspace_settings SET story_ttl_hours = 24, story_auto_advance_seconds = 5");
 	}
 
 	@Test
@@ -110,6 +111,40 @@ class WorkspaceControllerTest extends AbstractIntegrationTest {
 						.content("{\"query\":\"mutation { updateWorkspace(primaryColor: \\\"#4fb8b2\\\") { primaryColor } }\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.data.updateWorkspace.primaryColor", is("#4fb8b2")));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void adminUpdatesStoryDurations() throws Exception {
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"mutation { updateWorkspace(storyTtlHours: 48, storyAutoAdvanceSeconds: 8) { storyTtlHours storyAutoAdvanceSeconds } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.updateWorkspace.storyTtlHours", is(48)))
+				.andExpect(jsonPath("$.data.updateWorkspace.storyAutoAdvanceSeconds", is(8)));
+
+		mockMvc.perform(post("/graphql")
+						.with(csrf())
+						.contentType("application/json")
+						.content("{\"query\":\"{ workspace { storyTtlHours storyAutoAdvanceSeconds } }\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.workspace.storyTtlHours", is(48)))
+				.andExpect(jsonPath("$.data.workspace.storyAutoAdvanceSeconds", is(8)));
+	}
+
+	@Test
+	@WithMockUser(username = "alice", roles = "ADMIN")
+	void rejectsOutOfRangeDurations() throws Exception {
+		for (String args : new String[]{"storyTtlHours: 0", "storyTtlHours: 169",
+				"storyAutoAdvanceSeconds: 1", "storyAutoAdvanceSeconds: 16"}) {
+			mockMvc.perform(post("/graphql")
+							.with(csrf())
+							.contentType("application/json")
+							.content("{\"query\":\"mutation { updateWorkspace(" + args + ") { name } }\"}"))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.errors").exists());
+		}
 	}
 
 	@Test

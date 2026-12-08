@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MessagesRouteImport } from './routes/messages'
@@ -22,6 +23,7 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as MessagesConversationIdRouteImport } from './routes/messages.$conversationId'
 import { Route as PostPostIdRouteImport } from './routes/post.$postId'
 import { Route as ProfileUsernameRouteImport } from './routes/profile.$username'
+import { Route as StoryStoryIdRouteImport } from './routes/story.$storyId'
 import { Route as WatchPostIdRouteImport } from './routes/watch.$postId'
 import { Route as ApiMediaIdRouteImport } from './routes/api/media/$id'
 import { Route as ApiMediaUploadRouteImport } from './routes/api/media/upload'
@@ -31,6 +33,11 @@ import { Route as ProfileUsernameFollowingRouteImport } from './routes/profile_.
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArchiveRoute = ArchiveRouteImport.update({
+  id: '/archive',
+  path: '/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExploreRoute = ExploreRouteImport.update({
@@ -93,6 +100,11 @@ const ProfileUsernameRoute = ProfileUsernameRouteImport.update({
   path: '/profile/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StoryStoryIdRoute = StoryStoryIdRouteImport.update({
+  id: '/story/$storyId',
+  path: '/story/$storyId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WatchPostIdRoute = WatchPostIdRouteImport.update({
   id: '/$postId',
   path: '/$postId',
@@ -123,6 +135,7 @@ const ProfileUsernameFollowingRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/archive': typeof ArchiveRoute
   '/explore': typeof ExploreRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
@@ -135,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/messages/$conversationId': typeof MessagesConversationIdRoute
   '/post/$postId': typeof PostPostIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
+  '/story/$storyId': typeof StoryStoryIdRoute
   '/watch/$postId': typeof WatchPostIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
@@ -143,6 +157,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/archive': typeof ArchiveRoute
   '/explore': typeof ExploreRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
@@ -155,6 +170,7 @@ export interface FileRoutesByTo {
   '/messages/$conversationId': typeof MessagesConversationIdRoute
   '/post/$postId': typeof PostPostIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
+  '/story/$storyId': typeof StoryStoryIdRoute
   '/watch/$postId': typeof WatchPostIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
@@ -164,6 +180,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/archive': typeof ArchiveRoute
   '/explore': typeof ExploreRoute
   '/login': typeof LoginRoute
   '/messages': typeof MessagesRouteWithChildren
@@ -176,6 +193,7 @@ export interface FileRoutesById {
   '/messages/$conversationId': typeof MessagesConversationIdRoute
   '/post/$postId': typeof PostPostIdRoute
   '/profile/$username': typeof ProfileUsernameRoute
+  '/story/$storyId': typeof StoryStoryIdRoute
   '/watch/$postId': typeof WatchPostIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
@@ -186,6 +204,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/archive'
     | '/explore'
     | '/login'
     | '/messages'
@@ -198,6 +217,7 @@ export interface FileRouteTypes {
     | '/messages/$conversationId'
     | '/post/$postId'
     | '/profile/$username'
+    | '/story/$storyId'
     | '/watch/$postId'
     | '/api/media/$id'
     | '/api/media/upload'
@@ -206,6 +226,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/archive'
     | '/explore'
     | '/login'
     | '/messages'
@@ -218,6 +239,7 @@ export interface FileRouteTypes {
     | '/messages/$conversationId'
     | '/post/$postId'
     | '/profile/$username'
+    | '/story/$storyId'
     | '/watch/$postId'
     | '/api/media/$id'
     | '/api/media/upload'
@@ -226,6 +248,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/archive'
     | '/explore'
     | '/login'
     | '/messages'
@@ -238,6 +261,7 @@ export interface FileRouteTypes {
     | '/messages/$conversationId'
     | '/post/$postId'
     | '/profile/$username'
+    | '/story/$storyId'
     | '/watch/$postId'
     | '/api/media/$id'
     | '/api/media/upload'
@@ -247,6 +271,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ArchiveRoute: typeof ArchiveRoute
   ExploreRoute: typeof ExploreRoute
   LoginRoute: typeof LoginRoute
   MessagesRoute: typeof MessagesRouteWithChildren
@@ -258,6 +283,7 @@ export interface RootRouteChildren {
   WelcomeRoute: typeof WelcomeRoute
   PostPostIdRoute: typeof PostPostIdRoute
   ProfileUsernameRoute: typeof ProfileUsernameRoute
+  StoryStoryIdRoute: typeof StoryStoryIdRoute
   ApiMediaIdRoute: typeof ApiMediaIdRoute
   ApiMediaUploadRoute: typeof ApiMediaUploadRoute
   ProfileUsernameFollowersRoute: typeof ProfileUsernameFollowersRoute
@@ -271,6 +297,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/archive': {
+      id: '/archive'
+      path: '/archive'
+      fullPath: '/archive'
+      preLoaderRoute: typeof ArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/explore': {
@@ -357,6 +390,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/story/$storyId': {
+      id: '/story/$storyId'
+      path: '/story/$storyId'
+      fullPath: '/story/$storyId'
+      preLoaderRoute: typeof StoryStoryIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/watch/$postId': {
       id: '/watch/$postId'
       path: '/$postId'
@@ -419,6 +459,7 @@ const WatchRouteWithChildren = WatchRoute._addFileChildren(WatchRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ArchiveRoute: ArchiveRoute,
   ExploreRoute: ExploreRoute,
   LoginRoute: LoginRoute,
   MessagesRoute: MessagesRouteWithChildren,
@@ -430,6 +471,7 @@ const rootRouteChildren: RootRouteChildren = {
   WelcomeRoute: WelcomeRoute,
   PostPostIdRoute: PostPostIdRoute,
   ProfileUsernameRoute: ProfileUsernameRoute,
+  StoryStoryIdRoute: StoryStoryIdRoute,
   ApiMediaIdRoute: ApiMediaIdRoute,
   ApiMediaUploadRoute: ApiMediaUploadRoute,
   ProfileUsernameFollowersRoute: ProfileUsernameFollowersRoute,

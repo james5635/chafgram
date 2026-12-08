@@ -5,5 +5,7 @@ public record UpdateWorkspaceRequest(
 		String name,
 		String slug,
 		String primaryColor,
-		Long logoMediaId) {
+		Long logoMediaId,
+		Integer storyTtlHours,
+		Integer storyAutoAdvanceSeconds) {
 }

@@ -1,0 +1,64 @@
+query Highlights($username: String!) {
+  highlights(username: $username) {
+    id
+    title
+    coverUrl
+    coverKind
+    coverMediaId
+    coverStoryId
+    storyCount
+    createdAt
+  }
+}
+
+query HighlightPlayback($id: ID!) {
+  highlight(id: $id) {
+    id
+    title
+    owner {
+      id
+      username
+      displayName
+      avatarMediaId
+      avatarUrl
+    }
+    stories {
+      id
+      mediaId
+      mediaUrl
+      mediaKind
+      createdAt
+      expiresAt
+      viewed
+      myReaction
+      overlays
+      author {
+        id
+        username
+        displayName
+        avatarMediaId
+        avatarUrl
+      }
+    }
+  }
+}
+
+mutation CreateHighlight($title: String!, $storyId: ID!) {
+  createHighlight(title: $title, storyId: $storyId) { id title }
+}
+
+mutation AddStoryToHighlight($highlightId: ID!, $storyId: ID!) {
+  addStoryToHighlight(highlightId: $highlightId, storyId: $storyId) { id title }
+}
+
+mutation UpdateHighlight($id: ID!, $title: String, $coverStoryId: ID, $coverMediaId: ID) {
+  updateHighlight(id: $id, title: $title, coverStoryId: $coverStoryId, coverMediaId: $coverMediaId) { id title }
+}
+
+mutation ClearHighlightCover($id: ID!) {
+  clearHighlightCover(id: $id) { id title }
+}
+
+mutation DeleteHighlight($id: ID!) {
+  deleteHighlight(id: $id)
+}
