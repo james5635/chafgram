@@ -112,6 +112,31 @@ class LoginImageIntegrationTest extends AbstractIntegrationTest {
 				.andExpect(status().isNotFound());
 	}
 
+	@Test
+	void selectsAndClearsTheLoginImage() {
+		MediaAsset asset = image(admin, MediaStatus.READY);
+		LoginImage added = loginImages.add("alice", asset.getId());
+
+		loginImages.select("alice", added.getId());
+		assertThat(loginImages.selected().mediaId()).isEqualTo(asset.getId());
+
+		loginImages.select("alice", null);
+		assertThat(loginImages.selected()).isNull();
+
+		assertThatThrownBy(() -> loginImages.select("carol", added.getId())).isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void removingTheSelectedImageClearsTheSelection() {
+		MediaAsset asset = image(admin, MediaStatus.READY);
+		LoginImage added = loginImages.add("alice", asset.getId());
+		loginImages.select("alice", added.getId());
+
+		loginImages.remove("alice", added.getId());
+
+		assertThat(loginImages.selected()).isNull();
+	}
+
 	private MediaAsset image(User owner, MediaStatus status) {
 		MediaAsset asset = new MediaAsset();
 		asset.setOwnerUserId(owner.getId());

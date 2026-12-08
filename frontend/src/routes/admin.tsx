@@ -26,6 +26,7 @@ import {
   ResolveReportDocument,
   AddLoginImageDocument,
   RemoveLoginImageDocument,
+  SelectLoginImageDocument,
   SetMemberRoleDocument,
   SuspendMemberDocument,
   UpdateWorkspaceDocument,
@@ -385,9 +386,11 @@ function LoginImagesPanel() {
   const { data, loading, error } = useQuery(WorkspaceDocument)
   const [addLoginImage] = useMutation(AddLoginImageDocument, { refetchQueries: [WorkspaceDocument] })
   const [removeLoginImage] = useMutation(RemoveLoginImageDocument, { refetchQueries: [WorkspaceDocument] })
+  const [selectLoginImage] = useMutation(SelectLoginImageDocument, { refetchQueries: [WorkspaceDocument] })
   const [uploading, setUploading] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
   const images = data?.workspace.loginImages ?? []
+  const selectedId = data?.workspace.loginImage?.id ?? null
   const full = images.length >= 10
 
   async function upload(files: FileList | null) {
@@ -443,6 +446,9 @@ function LoginImagesPanel() {
         <Button type="button" variant="outline" disabled={uploading || full} onClick={() => fileInput.current?.click()}>
           {t('loginImages.upload')}
         </Button>
+        <Button type="button" variant="ghost" onClick={() => void selectLoginImage({ variables: { id: null } })}>
+          {t('loginImages.useDefault')}
+        </Button>
         <span className="text-xs text-[var(--sea-ink-soft)]">{t('loginImages.limit', { max: 10 })}</span>
       </div>
 
@@ -457,6 +463,20 @@ function LoginImagesPanel() {
         {images.map((image) => (
           <li key={image.id} className="relative overflow-hidden rounded-xl border border-[var(--line)]">
             <img src={`/api/login-images/${image.mediaId}`} alt="" className="aspect-video w-full object-cover" />
+            {selectedId === image.id && (
+              <Badge className="absolute left-1 top-1">{t('loginImages.inUse')}</Badge>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              aria-label={`${t('loginImages.use')} ${image.mediaId}`}
+              disabled={selectedId === image.id}
+              onClick={() => void selectLoginImage({ variables: { id: image.id } })}
+              className="absolute bottom-1 left-1"
+            >
+              {t('loginImages.use')}
+            </Button>
             <Button
               type="button"
               size="icon-xs"

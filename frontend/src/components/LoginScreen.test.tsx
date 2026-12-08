@@ -1,4 +1,4 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
@@ -45,11 +45,18 @@ const WORKSPACE = {
   storyTtlHours: 24,
   storyAutoAdvanceSeconds: 5,
   loginImages: [] as (typeof LOGIN_IMAGE)[],
+  loginImage: null as typeof LOGIN_IMAGE | null,
 }
-const workspaceMock = (loginImages = WORKSPACE.loginImages) => ({
+const workspaceMock = (loginImages = WORKSPACE.loginImages, loginImage = WORKSPACE.loginImage) => ({
   request: { query: WorkspaceDocument },
-  result: { data: { workspace: { ...WORKSPACE, loginImages } } },
+  result: { data: { workspace: { ...WORKSPACE, loginImages, loginImage } } },
 })
+
+class ImmediateImage {
+  onload: (() => void) | null = null
+  onerror: (() => void) | null = null
+  set src(_value: string) { queueMicrotask(() => this.onload?.()) }
+}
 
 function renderLogin(mocks: unknown[] = [workspaceMock()]) {
   return render(<MockedProvider mocks={mocks as never}><LoginScreen /></MockedProvider>)
@@ -65,22 +72,27 @@ function deferred<T>() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.stubGlobal('Image', ImmediateImage)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
 })
 
 describe('Login screen without passkeys', () => {
-  it('offers only the password form', () => {
+  it('offers only the password form', async () => {
     renderLogin()
 
+    expect(await screen.findByLabelText('Password')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Sign in with passkey/ })).not.toBeInTheDocument()
     expect(screen.queryByText(/Passkey sign-in is not available/)).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Password')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument()
   })
 
-  it('links to registration and no longer mentions invites', () => {
+  it('links to registration and no longer mentions invites', async () => {
     renderLogin()
 
-    expect(screen.getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/register')
+    expect(await screen.findByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/register')
     expect(screen.queryByText(/invite/i)).not.toBeInTheDocument()
   })
 
@@ -94,7 +106,7 @@ describe('Login screen without passkeys', () => {
     const user = userEvent.setup()
 
     renderLogin()
-    await user.type(screen.getByLabelText('Email or username'), 'rojame')
+    await user.type(await screen.findByLabelText('Email or username'), 'rojame')
     await user.type(screen.getByLabelText('Password'), 'hunter2')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 
@@ -110,7 +122,7 @@ describe('Login screen without passkeys', () => {
     const user = userEvent.setup()
 
     renderLogin()
-    await user.type(screen.getByLabelText('Email or username'), 'rojame')
+    await user.type(await screen.findByLabelText('Email or username'), 'rojame')
     await user.type(screen.getByLabelText('Password'), 'bad')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 
@@ -129,7 +141,7 @@ describe('Login screen without passkeys', () => {
     mocks.loginRequest.mockReturnValue(gate.promise)
 
     renderLogin()
-    await userEvent.type(screen.getByLabelText('Email or username'), 'rojame')
+    await userEvent.type(await screen.findByLabelText('Email or username'), 'rojame')
     await userEvent.type(screen.getByLabelText('Password'), 'hunter2')
 
     const submit = screen.getByRole('button', { name: 'Continue' })
@@ -162,17 +174,34 @@ describe('Login screen without passkeys', () => {
     expect(region).toHaveAttribute('aria-busy', 'false')
   })
 
-  it('uses the translucent floating card', () => {
+  it('uses the translucent floating card', async () => {
     renderLogin()
 
-    expect(screen.getByTestId('login-card')).toHaveClass('login-card')
+    expect(await screen.findByTestId('login-card')).toHaveClass('login-card')
   })
 
   it('shows a login background photo when one is configured', async () => {
-    renderLogin([workspaceMock([LOGIN_IMAGE])])
+    renderLogin([workspaceMock([LOGIN_IMAGE], LOGIN_IMAGE)])
     expect(await screen.findByTestId('login-background')).toHaveAttribute('src', '/api/login-images/9')
     // Never flash the default white page before the photo paints.
     expect(screen.getByRole('main')).toHaveClass('bg-[var(--photo-backdrop)]')
+  })
+
+  it('waits for the chosen photo before showing the form', async () => {
+    let resolveImage: (() => void) | null = null
+    class PendingImage {
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      set src(_value: string) { resolveImage = () => this.onload?.() }
+    }
+    vi.stubGlobal('Image', PendingImage)
+    renderLogin([workspaceMock([LOGIN_IMAGE], LOGIN_IMAGE)])
+
+    await waitFor(() => expect(resolveImage).toBeTypeOf('function'))
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
+
+    act(() => resolveImage!())
+    expect(await screen.findByLabelText('Password')).toBeInTheDocument()
   })
 
   it('renders the form when the workspace query fails', async () => {
@@ -182,7 +211,7 @@ describe('Login screen without passkeys', () => {
     expect(screen.queryByTestId('login-background')).not.toBeInTheDocument()
   })
 
-  it('renders the sign-in form in Japanese when the language is ja', () => {
+  it('renders the sign-in form in Japanese when the language is ja', async () => {
     localStorage.setItem('language', 'ja')
     render(
       <MockedProvider mocks={[workspaceMock()] as never}>
@@ -190,7 +219,7 @@ describe('Login screen without passkeys', () => {
       </MockedProvider>,
     )
 
-    expect(screen.getByLabelText('メールまたはユーザー名')).toBeInTheDocument()
+    expect(await screen.findByLabelText('メールまたはユーザー名')).toBeInTheDocument()
     expect(screen.getByLabelText('パスワード')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '続ける' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument()

@@ -38,7 +38,7 @@ public class WorkspaceService {
 
 	@Transactional(readOnly = true)
 	public WorkspaceResponse get() {
-		return toResponse(singleton(), loginImages.list());
+		return toResponse(singleton(), loginImages.list(), loginImages.selected());
 	}
 
 	@Transactional
@@ -78,7 +78,7 @@ public class WorkspaceService {
 		}
 
 		settings.save(workspace);
-		return toResponse(workspace, loginImages.list());
+		return toResponse(workspace, loginImages.list(), loginImages.selected());
 	}
 
 	private WorkspaceSettings singleton() {
@@ -87,7 +87,8 @@ public class WorkspaceService {
 						"workspace_settings singleton (id=1) is missing"));
 	}
 
-	static WorkspaceResponse toResponse(WorkspaceSettings workspace, List<LoginImageDto> loginImages) {
+	static WorkspaceResponse toResponse(WorkspaceSettings workspace, List<LoginImageDto> loginImages,
+			LoginImageDto loginImage) {
 		return new WorkspaceResponse(
 				workspace.getName(),
 				workspace.getSlug(),
@@ -95,6 +96,7 @@ public class WorkspaceService {
 				workspace.getLogoMediaId(),
 				workspace.getStoryTtlHours() == null ? 24 : workspace.getStoryTtlHours(),
 				workspace.getStoryAutoAdvanceSeconds() == null ? 5 : workspace.getStoryAutoAdvanceSeconds(),
-				loginImages);
+				loginImages,
+				loginImage);
 	}
 }

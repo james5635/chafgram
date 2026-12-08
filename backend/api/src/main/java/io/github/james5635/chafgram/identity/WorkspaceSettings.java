@@ -41,6 +41,9 @@ public class WorkspaceSettings {
 	@Column(name = "story_auto_advance_seconds", nullable = false)
 	private Integer storyAutoAdvanceSeconds = 5;
 
+	@Column(name = "login_image_id")
+	private Long loginImageId;
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -99,6 +102,14 @@ public class WorkspaceSettings {
 
 	public void setStoryAutoAdvanceSeconds(Integer storyAutoAdvanceSeconds) {
 		this.storyAutoAdvanceSeconds = storyAutoAdvanceSeconds;
+	}
+
+	public Long getLoginImageId() {
+		return loginImageId;
+	}
+
+	public void setLoginImageId(Long loginImageId) {
+		this.loginImageId = loginImageId;
 	}
 
 	public Instant getCreatedAt() {

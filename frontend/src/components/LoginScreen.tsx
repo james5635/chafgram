@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@apollo/client/react'
 import { WorkspaceDocument } from '../generated/graphql'
 import { useI18n } from '../i18n'
@@ -22,10 +22,20 @@ export default function LoginScreen() {
   const { t, te } = useI18n()
   const busyLabel = t('auth.signingIn')
   const { data: workspaceData, loading: workspaceLoading } = useQuery(WorkspaceDocument)
-  // One image per visit: pick once per mount and keep it stable while typing.
-  const [pick] = useState(() => Math.floor(Math.random() * 1000))
-  const images = workspaceData?.workspace.loginImages ?? []
-  const loginImage = images.length > 0 ? images[pick % images.length] : null
+  // The admin chooses the artwork; null keeps the default surface.
+  const loginImage = workspaceData?.workspace.loginImage ?? null
+  const [imageReady, setImageReady] = useState(false)
+  const [imageFailed, setImageFailed] = useState(false)
+
+  useEffect(() => {
+    setImageReady(false)
+    setImageFailed(false)
+    if (!loginImage) return
+    const image = new Image()
+    image.onload = () => setImageReady(true)
+    image.onerror = () => setImageFailed(true)
+    image.src = `/api/login-images/${loginImage.mediaId}`
+  }, [loginImage?.mediaId])
 
   async function signIn(event: React.FormEvent) {
     event.preventDefault()
@@ -49,11 +59,15 @@ export default function LoginScreen() {
     })
   }
 
+  const photoVisible = Boolean(loginImage) && imageReady
+  // With artwork chosen, wait for it: never paint the default surface first.
+  const waitingForPhoto = workspaceLoading || (Boolean(loginImage) && !imageReady && !imageFailed)
+
   return (
     <>
       <span className="sr-only" role="status" aria-live="polite">{busy ? busyLabel : ''}</span>
-      <main className={`relative flex min-h-dvh items-center justify-center px-4 py-10 ${workspaceLoading || loginImage ? 'bg-[var(--photo-backdrop)]' : ''}`}>
-        {loginImage && (
+      <main className={`relative flex min-h-dvh items-center justify-center px-4 py-10 ${waitingForPhoto || photoVisible ? 'bg-[var(--photo-backdrop)]' : ''}`}>
+        {photoVisible && loginImage && (
           <>
             <img
               data-testid="login-background"
@@ -67,6 +81,7 @@ export default function LoginScreen() {
             />
           </>
         )}
+        {!waitingForPhoto && (
         <section
           data-testid="login-card"
           className="login-card rise-in relative z-10 w-full max-w-md rounded-2xl border border-[var(--line)] p-8 shadow-2xl backdrop-blur-md sm:p-12"
@@ -146,6 +161,7 @@ export default function LoginScreen() {
           </div>
           {busy && <BusyOverlay label={busyLabel} />}
         </section>
+        )}
       </main>
     </>
   )

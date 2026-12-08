@@ -11,4 +11,5 @@ type Workspace {
   storyTtlHours: Int!
   storyAutoAdvanceSeconds: Int!
   loginImages: [LoginImage!]!
+  loginImage: LoginImage
 }

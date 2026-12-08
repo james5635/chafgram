@@ -64,7 +64,7 @@ public class IdentityMutationResolver {
 						storyTtlHours, storyAutoAdvanceSeconds));
 		return new WorkspaceDto(updated.name(), updated.slug(), updated.primaryColor(),
 				updated.logoMediaId(), updated.storyTtlHours(), updated.storyAutoAdvanceSeconds(),
-				updated.loginImages());
+				updated.loginImages(), updated.loginImage());
 	}
 
 	@MutationMapping
@@ -78,6 +78,13 @@ public class IdentityMutationResolver {
 	@PreAuthorize("hasRole('ADMIN')")
 	public boolean removeLoginImage(@Argument Long id) {
 		return loginImages.remove(current.require().getUsername(), id);
+	}
+
+	@MutationMapping
+	@PreAuthorize("hasRole('ADMIN')")
+	public boolean selectLoginImage(@Argument Long id) {
+		loginImages.select(current.require().getUsername(), id);
+		return true;
 	}
 
 	@MutationMapping

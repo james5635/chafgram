@@ -10,6 +10,10 @@ query Workspace {
       id
       mediaId
     }
+    loginImage {
+      id
+      mediaId
+    }
   }
 }
 
@@ -67,4 +71,8 @@ mutation UpdateProfile($displayName: String, $bio: String, $avatarMediaId: ID, $
     followingCount
     isFollowing
   }
+}
+
+mutation SelectLoginImage($id: ID) {
+  selectLoginImage(id: $id)
 }

@@ -8,7 +8,9 @@ import io.github.james5635.chafgram.identity.repository.UserRepository;
 import io.github.james5635.chafgram.identity.service.AccountFlowService;
 import io.github.james5635.chafgram.identity.service.AccountTokenService;
 import io.github.james5635.chafgram.identity.LoginImage;
+import io.github.james5635.chafgram.identity.WorkspaceSettings;
 import io.github.james5635.chafgram.identity.repository.LoginImageRepository;
+import io.github.james5635.chafgram.identity.repository.WorkspaceSettingsRepository;
 import io.github.james5635.chafgram.identity.service.MemberService;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.MediaKind;
@@ -85,6 +87,7 @@ public class DevFixtureSeeder implements ApplicationRunner {
     private final ReportService reports;
     private final AuditService audit;
     private final LoginImageRepository loginImages;
+    private final WorkspaceSettingsRepository workspaceSettings;
 
     public DevFixtureSeeder(
             PlatformTransactionManager transactionManager,
@@ -103,7 +106,8 @@ public class DevFixtureSeeder implements ApplicationRunner {
             NotificationService notifications,
             ReportService reports,
             AuditService audit,
-            LoginImageRepository loginImages) {
+            LoginImageRepository loginImages,
+            WorkspaceSettingsRepository workspaceSettings) {
         this.transactionManager = transactionManager;
         this.members = members;
         this.users = users;
@@ -121,6 +125,7 @@ public class DevFixtureSeeder implements ApplicationRunner {
         this.reports = reports;
         this.audit = audit;
         this.loginImages = loginImages;
+        this.workspaceSettings = workspaceSettings;
     }
 
     @Override
@@ -167,6 +172,7 @@ public class DevFixtureSeeder implements ApplicationRunner {
         // Insert through the repository: LoginImageService takes a username and
         // touches presence in a REQUIRES_NEW transaction, which deadlocks against
         // the seeder's long transaction and costs a 50s lock timeout per image.
+        Long firstId = null;
         for (String filename : loginImageFiles()) {
             String storageKey = "demo/login/" + filename;
             long size = writeClasspathBlob(storageKey, "images/" + filename);
@@ -183,8 +189,16 @@ public class DevFixtureSeeder implements ApplicationRunner {
             MediaAsset saved = mediaAssets.save(asset);
             LoginImage row = new LoginImage();
             row.setMediaId(saved.getId());
-            loginImages.save(row);
+            LoginImage stored = loginImages.save(row);
+            if (firstId == null) {
+                firstId = stored.getId();
+            }
         }
+        // Show one of the seeded backgrounds by default.
+        WorkspaceSettings workspace = workspaceSettings.findById(WorkspaceSettings.SINGLETON_ID)
+                .orElseThrow();
+        workspace.setLoginImageId(firstId);
+        workspaceSettings.save(workspace);
     }
 
     private User join(String username, String displayName, String email) {

@@ -32,6 +32,7 @@ import {
   WorkspaceDocument,
   AddLoginImageDocument,
   RemoveLoginImageDocument,
+  SelectLoginImageDocument,
 } from '../generated/graphql'
 import { I18nProvider } from '../i18n'
 
@@ -203,6 +204,21 @@ describe('Admin dashboard', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Remove login image 9' }))
 
     expect(await screen.findByText('Could not remove the image.')).toBeInTheDocument()
+  })
+
+  it('selects a login image and can clear it', async () => {
+    renderAdmin([
+      meMock(), meMock(), membersMock, reportsMock, auditMock,
+      { request: { query: WorkspaceDocument }, result: { data: { workspace: { ...WORKSPACE, loginImages: [LOGIN_IMAGE], loginImage: null } } } },
+      { request: { query: SelectLoginImageDocument, variables: { id: '1' } }, result: { data: { selectLoginImage: true } } },
+      { request: { query: WorkspaceDocument }, result: { data: { workspace: { ...WORKSPACE, loginImages: [LOGIN_IMAGE], loginImage: LOGIN_IMAGE } } } },
+      { request: { query: SelectLoginImageDocument, variables: { id: null } }, result: { data: { selectLoginImage: true } } },
+      { request: { query: WorkspaceDocument }, result: { data: { workspace: { ...WORKSPACE, loginImages: [LOGIN_IMAGE], loginImage: null } } } },
+    ])
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Login images' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Use this image 9' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Use the default background' }))
   })
 
   it('turns non-admins away', async () => {

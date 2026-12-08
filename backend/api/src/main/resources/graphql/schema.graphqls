@@ -92,6 +92,7 @@ type Mutation {
   # workspace & members ------------------------------------------------------
   addLoginImage(mediaId: ID!): LoginImage!
   removeLoginImage(id: ID!): Boolean!
+  selectLoginImage(id: ID): Boolean!
   updateWorkspace(name: String, slug: String, primaryColor: String, logoMediaId: ID,
                   storyTtlHours: Int, storyAutoAdvanceSeconds: Int): Workspace!
   updateProfile(displayName: String, bio: String, avatarMediaId: ID, coverMediaId: ID, location: String, link: String, skills: [String!]): Member!

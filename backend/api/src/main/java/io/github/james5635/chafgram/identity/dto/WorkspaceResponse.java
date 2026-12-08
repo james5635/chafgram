@@ -9,5 +9,6 @@ public record WorkspaceResponse(
 		Long logoMediaId,
 		int storyTtlHours,
 		int storyAutoAdvanceSeconds,
-		List<LoginImageDto> loginImages) {
+		List<LoginImageDto> loginImages,
+		LoginImageDto loginImage) {
 }
