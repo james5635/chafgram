@@ -32,14 +32,24 @@ describe('BootGate', () => {
     expect(screen.queryByText('route content')).not.toBeInTheDocument()
   })
 
-  it('offsets the boot skeleton for the rail that stays mounted on protected routes', () => {
+  it('offsets the boot skeleton for the rail on protected routes', () => {
+    const { container } = render(
+      <BootGate isPublic={false} booted={false} pathname="/notifications">
+        <p>route content</p>
+      </BootGate>,
+    )
+
+    expect(container.querySelector('[data-testid="skeleton-list"] .pl-64')).not.toBeNull()
+  })
+
+  it('keeps the home boot skeleton rail-less so signed-out visitors see no shell', () => {
     const { container } = render(
       <BootGate isPublic={false} booted={false} pathname="/">
         <p>route content</p>
       </BootGate>,
     )
 
-    expect(container.querySelector('[data-testid="skeleton-feed"] .pl-64')).not.toBeNull()
+    expect(container.querySelector('[data-testid="skeleton-feed"] .pl-64')).toBeNull()
   })
 
   it('renders public routes immediately', () => {

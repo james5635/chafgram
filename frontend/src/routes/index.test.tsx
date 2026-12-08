@@ -126,7 +126,7 @@ beforeEach(() => {
 })
 
 describe('Home', () => {
-  it('uses the cached identity for the composer avatar while me is pending', async () => {
+  it('renders no shell while me is pending', () => {
     window.localStorage.setItem('chafgram.viewer', JSON.stringify({ username: 'noface', displayName: 'No Face' }))
     render(
       <MockedProvider mocks={[FEED_MOCK]}>
@@ -134,12 +134,13 @@ describe('Home', () => {
       </MockedProvider>,
     )
 
-    const composer = await screen.findByRole('button', { name: /No Face/ })
-    expect(composer.querySelector('[data-slot="avatar-fallback"]')).toHaveTextContent('N')
+    expect(screen.queryByLabelText('Main navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /No Face/ })).not.toBeInTheDocument()
   })
 
-  it('keeps the feed content near the top edge', () => {
+  it('keeps the feed content near the top edge', async () => {
     renderHome()
+    await screen.findByRole('button', { name: /What's on your mind\?/ })
     expect(document.querySelector('.page-wrap')?.parentElement).toHaveClass('pt-1')
   })
 

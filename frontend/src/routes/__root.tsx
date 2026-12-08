@@ -62,7 +62,9 @@ export function BootGate({
   pathname: string
 }) {
   if (isPublic || booted) return <>{children}</>
-  return <BootSkeleton pathname={pathname} withRail={!isPublic} />
+  // The home feed redirects signed-out visitors to a public page, so its
+    // boot state must not paint the rail first.
+    return <BootSkeleton pathname={pathname} withRail={!isPublic && pathname !== '/'} />
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {

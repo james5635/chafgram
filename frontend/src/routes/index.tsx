@@ -9,8 +9,6 @@ import { CreatePostDocument, FollowingFeedDocument } from '../generated/graphql'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { useSessionGuard } from '../hooks/useSessionGuard'
-import { useHydrated } from '../hooks/useHydrated'
-import { readViewer } from '../lib/viewer-cache'
 import { toPostCardData } from '../lib/post-mappers'
 import type { ComposerMedia } from '../components/Composer'
 import { useI18n } from '../i18n'
@@ -21,12 +19,11 @@ export const Route = createFileRoute('/')({
 })
 
 export function Home() {
-  const { me } = useSessionGuard()
-  const hydrated = useHydrated()
-  const cached = hydrated ? readViewer() : null
+  const { me, loading: sessionLoading } = useSessionGuard()
   const { t, te, language } = useI18n()
   const { data, loading, error } = useQuery(FollowingFeedDocument, {
     variables: { first: 20 },
+    skip: !me,
   })
   const [createPost] = useMutation(CreatePostDocument, {
     refetchQueries: [FollowingFeedDocument],
@@ -48,6 +45,12 @@ export function Home() {
     return true
   }
 
+  // Signed-out visitors go to /welcome from the session guard; never paint the
+  // app shell for them first.
+  if (!me) {
+    return <div className="min-h-dvh bg-[var(--bg-base)]" aria-busy={sessionLoading} />
+  }
+
   return (
     <AppShell rightRail={<RightRail />}>
       <div className="px-4 pb-8 pt-1 sm:pt-2">
@@ -55,10 +58,10 @@ export function Home() {
           <div className="mb-4">
             <ComposerPost
               member={{
-                name: me?.displayName ?? cached?.displayName ?? 'You',
-                username: me?.username ?? cached?.username ?? 'me',
-                initials: (me?.displayName ?? cached?.displayName ?? 'You').slice(0, 2).toUpperCase(),
-                avatar: me?.avatarUrl ?? undefined,
+                name: me.displayName,
+                username: me.username,
+                initials: me.displayName.slice(0, 2).toUpperCase(),
+                avatar: me.avatarUrl ?? undefined,
               }}
               onSubmit={publish}
             />
