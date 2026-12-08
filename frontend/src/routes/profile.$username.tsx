@@ -114,7 +114,7 @@ export function Profile() {
   return (
     <AppShell rightRail={<ProfilePanels member={member ?? undefined} />}>
       <div className="page-wrap px-4 pb-8 pt-6">
-        <Card className="rise-in overflow-hidden rounded-xl">
+        <Card className="rise-in gap-0 overflow-hidden rounded-xl py-0 [--card-spacing:0]">
           <div className="relative h-28 sm:h-32">
             <img src={member?.coverUrl ?? COVER} alt={t('profile.cover')} className="h-full w-full object-cover" />
           </div>

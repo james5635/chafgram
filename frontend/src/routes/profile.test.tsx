@@ -211,6 +211,9 @@ describe('Profile screen', () => {
 
     await waitFor(() => expect(screen.getByRole('img', { name: 'Profile cover' }))
       .toHaveAttribute('src', 'https://cdn.test/cover.jpg'))
+    // The banner is flush with the card's top/sides, not inset by card padding.
+    expect(screen.getByRole('img', { name: 'Profile cover' }).closest('[data-slot="card"]'))
+      .toHaveClass('py-0')
   })
 
   it('opens Edit Profile with the current member values', async () => {
