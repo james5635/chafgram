@@ -79,6 +79,17 @@ describe('CreateStoryDialog', () => {
     expect(uploadMedia).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the popup fixed so opening it cannot scroll the feed', () => {
+    renderDialog()
+
+    // A `relative` override here turned the popup into a normal block at the
+    // end of the document, and focusing it scrolled the feed to the bottom.
+    const popup = document.querySelector('[data-slot="dialog-content"]')
+    expect(popup).not.toBeNull()
+    expect(popup?.className).toContain('fixed')
+    expect(popup?.className).not.toContain(' relative')
+  })
+
   it('replaces the selection when another file is chosen', () => {
     renderDialog()
 

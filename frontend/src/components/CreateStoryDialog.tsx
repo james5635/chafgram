@@ -162,7 +162,7 @@ export default function CreateStoryDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!busy) onOpenChange(next) }}>
       <span className="sr-only" role="status" aria-live="polite">{busy ? t('stories.sharing') : ''}</span>
-      <DialogContent className="relative sm:max-w-md" aria-busy={busy}>
+      <DialogContent className="sm:max-w-md" aria-busy={busy}>
         <div inert={busy ? true : undefined}>
           <DialogHeader>
             <DialogTitle>{t('stories.createTitle')}</DialogTitle>
