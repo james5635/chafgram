@@ -60,13 +60,18 @@ export default function LoginScreen() {
   }
 
   const photoVisible = Boolean(loginImage) && imageReady
-  // With artwork chosen, wait for it: never paint the default surface first.
+  // With artwork chosen, show nothing until it has loaded: never paint the
+  // default surface first.
   const waitingForPhoto = workspaceLoading || (Boolean(loginImage) && !imageReady && !imageFailed)
+
+  if (waitingForPhoto) {
+    return null
+  }
 
   return (
     <>
       <span className="sr-only" role="status" aria-live="polite">{busy ? busyLabel : ''}</span>
-      <main className={`relative flex min-h-dvh items-center justify-center px-4 py-10 ${waitingForPhoto || photoVisible ? 'bg-[var(--photo-backdrop)]' : ''}`}>
+      <main className="relative flex min-h-dvh items-center justify-center px-4 py-10">
         {photoVisible && loginImage && (
           <>
             <img

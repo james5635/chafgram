@@ -59,7 +59,7 @@ describe('Login screen', () => {
     const user = userEvent.setup()
     renderScreen(<LoginScreen />)
 
-    await user.type(screen.getByLabelText('Email or username'), 'rojame')
+    await user.type(await screen.findByLabelText('Email or username'), 'rojame')
     await user.type(screen.getByLabelText('Password'), 'hunter2')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 
@@ -72,7 +72,7 @@ describe('Login screen', () => {
     const user = userEvent.setup()
     renderScreen(<LoginScreen />)
 
-    await user.type(screen.getByLabelText('Email or username'), 'rojame')
+    await user.type(await screen.findByLabelText('Email or username'), 'rojame')
     await user.type(screen.getByLabelText('Password'), 'wrong')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 

@@ -183,11 +183,9 @@ describe('Login screen without passkeys', () => {
   it('shows a login background photo when one is configured', async () => {
     renderLogin([workspaceMock([LOGIN_IMAGE], LOGIN_IMAGE)])
     expect(await screen.findByTestId('login-background')).toHaveAttribute('src', '/api/login-images/9')
-    // Never flash the default white page before the photo paints.
-    expect(screen.getByRole('main')).toHaveClass('bg-[var(--photo-backdrop)]')
   })
 
-  it('never paints the default background while the chosen photo loads', async () => {
+  it('shows nothing until the chosen photo loads', async () => {
     let resolveImage: (() => void) | null = null
     class PendingImage {
       onload: (() => void) | null = null
@@ -198,8 +196,7 @@ describe('Login screen without passkeys', () => {
     renderLogin([workspaceMock([LOGIN_IMAGE], LOGIN_IMAGE)])
 
     await waitFor(() => expect(resolveImage).toBeTypeOf('function'))
-    expect(screen.getByRole('main')).toHaveClass('bg-[var(--photo-backdrop)]')
-    expect(screen.queryByTestId('login-background')).not.toBeInTheDocument()
+    expect(screen.queryByRole('main')).not.toBeInTheDocument()
 
     act(() => resolveImage!())
     expect(await screen.findByTestId('login-background')).toBeInTheDocument()
