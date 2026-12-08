@@ -24,6 +24,7 @@ type Query {
   watchFeed(first: Int = 20, cursor: String): FeedPage!
   post(id: ID!): Post
   storyTray: [StoryGroup!]!
+  highlights(username: String!): [Highlight!]!
   story(id: ID!): Story!
   storyViewers(storyId: ID!): [StoryViewer!]!
   memberPosts(username: String!, first: Int = 20): [Post!]!
@@ -67,6 +68,8 @@ type Mutation {
   unfollow(id: ID!): Boolean!
   blockMember(id: ID!): Boolean!
   addCloseFriend(userId: ID!): Boolean!
+  createHighlight(title: String!, storyId: ID!): Highlight!
+  addStoryToHighlight(highlightId: ID!, storyId: ID!): Highlight!
   removeCloseFriend(userId: ID!): Boolean!
   unblockMember(id: ID!): Boolean!
   reactToPost(id: ID!, type: ReactionType!): ReactionSummary!

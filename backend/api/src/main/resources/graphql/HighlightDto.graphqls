@@ -1,0 +1,10 @@
+type Highlight {
+  id: ID!
+  title: String!
+  coverUrl: String
+  coverKind: String
+  coverMediaId: ID
+  coverStoryId: ID
+  storyCount: Int!
+  createdAt: String!
+}
