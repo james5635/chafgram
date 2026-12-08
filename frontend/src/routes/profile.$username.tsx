@@ -160,12 +160,17 @@ export function Profile() {
               </div>
               <div className="flex flex-shrink-0 items-start gap-2">
                 {isSelf ? (
-                  <Button
-                    className="rounded-full bg-[var(--brand)] border border-[var(--brand)] px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-[var(--brand)]/30 transition hover:bg-[var(--brand-dark)]"
-                    onClick={() => setEditOpen(true)}
-                  >
-                    {t('profile.editProfile')}
-                  </Button>
+                  <>
+                    <Button
+                      className="rounded-full bg-[var(--brand)] border border-[var(--brand)] px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-[var(--brand)]/30 transition hover:bg-[var(--brand-dark)]"
+                      onClick={() => setEditOpen(true)}
+                    >
+                      {t('profile.editProfile')}
+                    </Button>
+                    <Button asChild variant="outline" className="rounded-full">
+                      <Link to="/archive">{t('archive.title')}</Link>
+                    </Button>
+                  </>
                 ) : member ? (
                   <FollowButton
                     userId={member.id}
