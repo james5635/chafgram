@@ -176,160 +176,162 @@ export default function EditProfileDialog({
         </DialogHeader>
 
         <form onSubmit={(event) => void handleSave(event)} className="flex min-h-0 flex-1 flex-col">
-          <fieldset disabled={busy} className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-            <FieldGroup>
-              <div className="flex flex-col gap-2">
-                <div className="h-24 w-full overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--brand-light)]">
-                  {coverSrc && <img src={coverSrc} alt="" className="h-full w-full object-cover" />}
-                </div>
-                <Button type="button" variant="outline" size="sm" disabled={busy}
-                  onClick={() => coverInput.current?.click()}>
-                  <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                  {t('profile.changeCover')}
-                </Button>
-                <input
-                  ref={coverInput}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  aria-label={t('profile.changeCover')}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0]
-                    if (!file) return
-                    setPendingCover(file)
-                    setCoverPreview(URL.createObjectURL(file))
-                  }}
-                />
-              </div>
-
-              <div className="flex items-center gap-4">
-                <Avatar className="h-20 w-20" aria-label={displayName || t('profile.changePhoto')}>
-                  {avatarSrc && <AvatarImage src={avatarSrc} alt="" />}
-                  <AvatarFallback name={displayName || 'Member'} seed={initial.username} />
-                </Avatar>
-                <div className="flex flex-col gap-1">
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+            <fieldset disabled={busy} className="m-0 min-w-0 border-0 p-0">
+              <FieldGroup>
+                <div className="flex flex-col gap-2">
+                  <div className="h-24 w-full overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--brand-light)]">
+                    {coverSrc && <img src={coverSrc} alt="" className="h-full w-full object-cover" />}
+                  </div>
                   <Button type="button" variant="outline" size="sm" disabled={busy}
-                    onClick={() => fileInput.current?.click()}>
-                    <Camera className="h-4 w-4" aria-hidden="true" />
-                    {t('profile.changePhoto')}
+                    onClick={() => coverInput.current?.click()}>
+                    <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                    {t('profile.changeCover')}
                   </Button>
                   <input
-                    ref={fileInput}
+                    ref={coverInput}
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    aria-label={t('profile.changePhoto')}
+                    aria-label={t('profile.changeCover')}
                     onChange={(event) => {
                       const file = event.target.files?.[0]
                       if (!file) return
-                      setPendingAvatar(file)
-                      setAvatarPreview(URL.createObjectURL(file))
+                      setPendingCover(file)
+                      setCoverPreview(URL.createObjectURL(file))
                     }}
                   />
                 </div>
-              </div>
 
-              <Field data-invalid={displayName.trim().length === 0 || undefined}>
-                <FieldLabel htmlFor="edit-display-name">{t('profile.displayName')}</FieldLabel>
-                <Input
-                  id="edit-display-name"
-                  autoFocus
-                  value={displayName}
-                  maxLength={80}
-                  onChange={(event) => setDisplayName(event.target.value)}
-                  required
-                />
-              </Field>
-
-              <Field>
-                <div className="flex items-center justify-between">
-                  <FieldLabel htmlFor="edit-bio">{t('profile.bio')}</FieldLabel>
-                  <span id="edit-bio-count" className="text-xs tabular-nums text-[var(--sea-ink-soft)]">
-                    {bio.length}/{MAX_BIO}
-                  </span>
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-20 w-20" aria-label={displayName || t('profile.changePhoto')}>
+                    {avatarSrc && <AvatarImage src={avatarSrc} alt="" />}
+                    <AvatarFallback name={displayName || 'Member'} seed={initial.username} />
+                  </Avatar>
+                  <div className="flex flex-col gap-1">
+                    <Button type="button" variant="outline" size="sm" disabled={busy}
+                      onClick={() => fileInput.current?.click()}>
+                      <Camera className="h-4 w-4" aria-hidden="true" />
+                      {t('profile.changePhoto')}
+                    </Button>
+                    <input
+                      ref={fileInput}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      aria-label={t('profile.changePhoto')}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0]
+                        if (!file) return
+                        setPendingAvatar(file)
+                        setAvatarPreview(URL.createObjectURL(file))
+                      }}
+                    />
+                  </div>
                 </div>
-                <Textarea
-                  id="edit-bio"
-                  aria-describedby="edit-bio-count"
-                  value={bio}
-                  rows={3}
-                  maxLength={MAX_BIO}
-                  onChange={(event) => setBio(event.target.value)}
-                />
-              </Field>
 
-              <Field>
-                <FieldLabel htmlFor="edit-location">{t('profile.locationLabel')}</FieldLabel>
-                <Input
-                  id="edit-location"
-                  value={location}
-                  maxLength={MAX_LOCATION}
-                  placeholder={t('profile.locationPlaceholder')}
-                  onChange={(event) => setLocation(event.target.value)}
-                />
-              </Field>
+                <Field data-invalid={displayName.trim().length === 0 || undefined}>
+                  <FieldLabel htmlFor="edit-display-name">{t('profile.displayName')}</FieldLabel>
+                  <Input
+                    id="edit-display-name"
+                    autoFocus
+                    value={displayName}
+                    maxLength={80}
+                    onChange={(event) => setDisplayName(event.target.value)}
+                    required
+                  />
+                </Field>
 
-              <Field data-invalid={linkError ? true : undefined}>
-                <FieldLabel htmlFor="edit-link">{t('profile.linkLabel')}</FieldLabel>
-                <Input
-                  id="edit-link"
-                  type="url"
-                  value={link}
-                  placeholder={t('profile.linkPlaceholder')}
-                  onChange={(event) => setLink(event.target.value)}
-                />
-                {linkError && (
-                  <p className="m-0 text-sm text-destructive" role="alert">{linkError}</p>
-                )}
-              </Field>
+                <Field>
+                  <div className="flex items-center justify-between">
+                    <FieldLabel htmlFor="edit-bio">{t('profile.bio')}</FieldLabel>
+                    <span id="edit-bio-count" className="text-xs tabular-nums text-[var(--sea-ink-soft)]">
+                      {bio.length}/{MAX_BIO}
+                    </span>
+                  </div>
+                  <Textarea
+                    id="edit-bio"
+                    aria-describedby="edit-bio-count"
+                    value={bio}
+                    rows={3}
+                    maxLength={MAX_BIO}
+                    onChange={(event) => setBio(event.target.value)}
+                  />
+                </Field>
 
-              <Field>
-                <div className="flex items-center justify-between">
-                  <FieldLabel htmlFor="edit-skill">{t('profile.skills')}</FieldLabel>
-                  <span id="edit-skills-count" className="text-xs tabular-nums text-[var(--sea-ink-soft)]">
-                    {skills.length}/{MAX_SKILLS}
-                  </span>
-                </div>
-                <Input
-                  id="edit-skill"
-                  value={skillInput}
-                  placeholder={t('profile.skillsHint')}
-                  onChange={(event) => setSkillInput(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ',') {
-                      event.preventDefault()
-                      addSkill(skillInput)
-                    }
-                  }}
-                  onBlur={() => addSkill(skillInput)}
-                  aria-label={t('profile.addSkill')}
-                  aria-describedby="edit-skills-count"
-                />
-                {skillError && <p className="m-0 text-sm text-destructive" role="alert">{skillError}</p>}
-                <div className="flex flex-wrap gap-2">
-                  {skills.map((skill) => (
-                    <Badge key={skill} variant="secondary" className="gap-1 pr-1">
-                      {skill}
-                      <button
-                        type="button"
-                        aria-label={t('profile.removeSkill', { skill })}
-                        onClick={() => removeSkill(skill)}
-                        className="rounded-full p-0.5 hover:bg-[var(--brand-light)]/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--lagoon)]"
-                      >
-                        <X className="h-3 w-3" aria-hidden="true" />
-                      </button>
-                    </Badge>
-                  ))}
-                </div>
-              </Field>
-            </FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="edit-location">{t('profile.locationLabel')}</FieldLabel>
+                  <Input
+                    id="edit-location"
+                    value={location}
+                    maxLength={MAX_LOCATION}
+                    placeholder={t('profile.locationPlaceholder')}
+                    onChange={(event) => setLocation(event.target.value)}
+                  />
+                </Field>
 
-            {formError && (
-              <Alert variant="destructive" className="mt-4">
-                <AlertDescription>{formError}</AlertDescription>
-              </Alert>
-            )}
-          </fieldset>
+                <Field data-invalid={linkError ? true : undefined}>
+                  <FieldLabel htmlFor="edit-link">{t('profile.linkLabel')}</FieldLabel>
+                  <Input
+                    id="edit-link"
+                    type="url"
+                    value={link}
+                    placeholder={t('profile.linkPlaceholder')}
+                    onChange={(event) => setLink(event.target.value)}
+                  />
+                  {linkError && (
+                    <p className="m-0 text-sm text-destructive" role="alert">{linkError}</p>
+                  )}
+                </Field>
+
+                <Field>
+                  <div className="flex items-center justify-between">
+                    <FieldLabel htmlFor="edit-skill">{t('profile.skills')}</FieldLabel>
+                    <span id="edit-skills-count" className="text-xs tabular-nums text-[var(--sea-ink-soft)]">
+                      {skills.length}/{MAX_SKILLS}
+                    </span>
+                  </div>
+                  <Input
+                    id="edit-skill"
+                    value={skillInput}
+                    placeholder={t('profile.skillsHint')}
+                    onChange={(event) => setSkillInput(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ',') {
+                        event.preventDefault()
+                        addSkill(skillInput)
+                      }
+                    }}
+                    onBlur={() => addSkill(skillInput)}
+                    aria-label={t('profile.addSkill')}
+                    aria-describedby="edit-skills-count"
+                  />
+                  {skillError && <p className="m-0 text-sm text-destructive" role="alert">{skillError}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    {skills.map((skill) => (
+                      <Badge key={skill} variant="secondary" className="gap-1 pr-1">
+                        {skill}
+                        <button
+                          type="button"
+                          aria-label={t('profile.removeSkill', { skill })}
+                          onClick={() => removeSkill(skill)}
+                          className="rounded-full p-0.5 hover:bg-[var(--brand-light)]/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--lagoon)]"
+                        >
+                          <X className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                </Field>
+              </FieldGroup>
+
+              {formError && (
+                <Alert variant="destructive" className="mt-4">
+                  <AlertDescription>{formError}</AlertDescription>
+                </Alert>
+              )}
+            </fieldset>
+          </div>
 
           <div className="flex items-center justify-end gap-2 border-t border-[var(--line)] px-5 py-4">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>

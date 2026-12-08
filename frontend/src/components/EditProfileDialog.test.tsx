@@ -63,6 +63,17 @@ describe('EditProfileDialog', () => {
     expect(screen.getByText('2/20')).toBeInTheDocument()
   })
 
+  it('scrolls the form in a plain container, not the fieldset', () => {
+    renderDialog()
+
+    // Chrome refuses to scroll a fieldset constrained by flex layout, which
+    // left the lower fields unreachable. The scroll container must be a div.
+    const scroller = screen.getByLabelText('Display name').closest('.overflow-y-auto')
+    expect(scroller).not.toBeNull()
+    expect(scroller?.tagName).not.toBe('FIELDSET')
+    expect(scroller?.querySelector('fieldset')).not.toBeNull()
+  })
+
   it('saves trimmed values and reports the mutation result', async () => {
     const onSaved = vi.fn()
     renderDialog({ displayName: 'Alice B' }, [mutationMock({
