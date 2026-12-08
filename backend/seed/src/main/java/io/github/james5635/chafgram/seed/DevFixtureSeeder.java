@@ -46,6 +46,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -136,11 +137,12 @@ public class DevFixtureSeeder implements ApplicationRunner {
         User maya = join("maya", "Maya", "maya@chafgram.test");
         User tao = join("tao", "Tao", "tao@chafgram.test");
         User lena = join("lena", "Lena", "lena@chafgram.test");
+        List<User> extras = seedExtraPeople();
 
         // Demo users start without avatars so the initials fallback is visible.
         // Avatars are uploaded through the app; the old generated flat-colour
         // PNGs looked like broken images instead of a member without a picture.
-        socialGraph(admin, maya, tao, lena);
+        socialGraph(admin, maya, tao, lena, extras);
         conversations(admin, maya, tao);
         notificationsAndModeration(admin, maya, lena);
         accountFlowsAndAudit(admin, maya);
@@ -148,6 +150,29 @@ public class DevFixtureSeeder implements ApplicationRunner {
 
     private User join(String username, String displayName, String email) {
         return members.registerOpen(username, displayName, email, PASSWORD);
+    }
+
+    /** Ten more directory members so search, grids and lists have real volume. */
+    private List<User> seedExtraPeople() {
+        record Person(String username, String displayName) {
+        }
+        List<Person> people = List.of(
+                new Person("sofia", "Sofia"),
+                new Person("kenji", "Kenji"),
+                new Person("amara", "Amara"),
+                new Person("lucas", "Lucas"),
+                new Person("priya", "Priya"),
+                new Person("noah", "Noah"),
+                new Person("yuki", "Yuki"),
+                new Person("diego", "Diego"),
+                new Person("hana", "Hana"),
+                new Person("omar", "Omar"));
+        List<User> created = new ArrayList<>();
+        for (Person person : people) {
+            created.add(join(person.username(), person.displayName(),
+                    person.username() + "@chafgram.test"));
+        }
+        return created;
     }
 
     /** Five real photos shipped as classpath resources under images/. */
@@ -281,7 +306,7 @@ public class DevFixtureSeeder implements ApplicationRunner {
         return "image/png";
     }
 
-    private void socialGraph(User admin, User maya, User tao, User lena) {
+    private void socialGraph(User admin, User maya, User tao, User lena, List<User> extras) {
         MediaAsset adminPostImage = asset(admin, MediaKind.IMAGE, "demo/posts/all-hands.png",
                 "image/png", 1600, 900, null, 834_400);
         MediaAsset teaBoard = asset(maya, MediaKind.IMAGE, "demo/posts/tea-board.png",
@@ -303,7 +328,8 @@ public class DevFixtureSeeder implements ApplicationRunner {
 
         // Following feed is pull-based: follow everyone so the demo workspace
         // shows all seeded posts (including all videos) to every member.
-        List<User> everyone = List.of(admin, maya, tao, lena);
+        List<User> everyone = new ArrayList<>(List.of(admin, maya, tao, lena));
+        everyone.addAll(extras);
         for (User follower : everyone) {
             for (User target : everyone) {
                 if (!follower.getId().equals(target.getId())) {
@@ -363,7 +389,7 @@ public class DevFixtureSeeder implements ApplicationRunner {
         String token = accountTokens.create(maya.getId(), AccountTokenType.VERIFY_EMAIL);
         accountFlows.verifyEmail(token);
         audit.log(admin.getId(), "seed.fixtures", "workspace", 1L,
-                Map.of("members", 4, "source", "seed-subproject"));
+                Map.of("members", users.count(), "source", "seed-subproject"));
     }
 
     private MediaAsset asset(User owner, MediaKind kind, String storageKey, String mimeType,
