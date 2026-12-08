@@ -50,7 +50,7 @@ export function Home() {
 
   return (
     <AppShell rightRail={<RightRail />}>
-      <div className="px-4 pb-8 pt-4 sm:pt-6">
+      <div className="px-4 pb-8 pt-1 sm:pt-2">
         <div className="page-wrap">
           <div className="mb-4">
             <ComposerPost

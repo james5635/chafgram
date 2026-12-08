@@ -138,6 +138,11 @@ describe('Home', () => {
     expect(composer.querySelector('[data-slot="avatar-fallback"]')).toHaveTextContent('N')
   })
 
+  it('keeps the feed content near the top edge', () => {
+    renderHome()
+    expect(document.querySelector('.page-wrap')?.parentElement).toHaveClass('pt-1')
+  })
+
   it('puts the composer above the stories tray', async () => {
     renderHome()
 
