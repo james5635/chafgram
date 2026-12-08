@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@apollo/client/react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Shield, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import AppShell from '@/components/AppShell'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -68,12 +68,7 @@ export function Admin() {
 
   return (
     <AppShell>
-      <div className="page-wrap px-4 pb-8 pt-6">
-        <h1 className="m-0 mb-5 flex items-center gap-2 text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">
-          <Shield className="size-6" aria-hidden="true" />
-          {t('admin.title')}
-        </h1>
-
+      <div className="mx-auto w-full max-w-[1440px] px-4 pb-8 pt-4">
         <Tabs defaultValue="dashboard" orientation="vertical" className="flex flex-col gap-5 sm:flex-row">
           <TabsList className="h-fit w-full justify-start gap-1 bg-transparent p-0 sm:w-48 sm:shrink-0">
             <TabsTrigger value="dashboard" className={navItem}>{t('admin.tabs.dashboard')}</TabsTrigger>
