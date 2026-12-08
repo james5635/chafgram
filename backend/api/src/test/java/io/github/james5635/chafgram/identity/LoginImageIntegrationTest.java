@@ -5,6 +5,7 @@ import io.github.james5635.chafgram.common.ApiException;
 import io.github.james5635.chafgram.identity.dto.LoginImageDto;
 import io.github.james5635.chafgram.identity.service.LoginImageService;
 import io.github.james5635.chafgram.identity.service.MemberService;
+import io.github.james5635.chafgram.media.InMemoryMediaStorage;
 import io.github.james5635.chafgram.media.MediaAsset;
 import io.github.james5635.chafgram.media.MediaKind;
 import io.github.james5635.chafgram.media.MediaStatus;
@@ -13,9 +14,12 @@ import io.github.james5635.chafgram.media.service.MediaService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** The admin-managed login artwork gallery: add/list/remove, ownership, duplicates and cap. */
 class LoginImageIntegrationTest extends AbstractIntegrationTest {
@@ -31,6 +35,12 @@ class LoginImageIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private MediaService media;
+
+	@Autowired
+	private InMemoryMediaStorage storage;
+
+	@Autowired
+	private MockMvc mockMvc;
 
 	private User admin;
 	private User member;
@@ -81,6 +91,25 @@ class LoginImageIntegrationTest extends AbstractIntegrationTest {
 		media.deleteForModeration(admin, asset.getId());
 
 		assertThat(loginImages.list()).isEmpty();
+	}
+
+	@Test
+	void publicBytesServeOnlyRegisteredLoginImages() throws Exception {
+		MediaAsset asset = image(admin, MediaStatus.READY);
+		storage.put(asset.getStorageKey(), new byte[]{1, 2, 3});
+		LoginImage added = loginImages.add("alice", asset.getId());
+
+		mockMvc.perform(get("/api/v1/login-images/{id}/bytes", asset.getId()))
+				.andExpect(status().isOk());
+
+		loginImages.remove("alice", added.getId());
+		mockMvc.perform(get("/api/v1/login-images/{id}/bytes", asset.getId()))
+				.andExpect(status().isNotFound());
+
+		MediaAsset unregistered = image(admin, MediaStatus.READY);
+		storage.put(unregistered.getStorageKey(), new byte[]{1});
+		mockMvc.perform(get("/api/v1/login-images/{id}/bytes", unregistered.getId()))
+				.andExpect(status().isNotFound());
 	}
 
 	private MediaAsset image(User owner, MediaStatus status) {

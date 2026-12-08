@@ -26,6 +26,7 @@ import { Route as PostPostIdRouteImport } from './routes/post.$postId'
 import { Route as ProfileUsernameRouteImport } from './routes/profile.$username'
 import { Route as StoryStoryIdRouteImport } from './routes/story.$storyId'
 import { Route as WatchPostIdRouteImport } from './routes/watch.$postId'
+import { Route as ApiLoginImagesIdRouteImport } from './routes/api/login-images/$id'
 import { Route as ApiMediaIdRouteImport } from './routes/api/media/$id'
 import { Route as ApiMediaUploadRouteImport } from './routes/api/media/upload'
 import { Route as ProfileUsernameFollowersRouteImport } from './routes/profile_.$username.followers'
@@ -116,6 +117,11 @@ const WatchPostIdRoute = WatchPostIdRouteImport.update({
   path: '/$postId',
   getParentRoute: () => WatchRoute,
 } as any)
+const ApiLoginImagesIdRoute = ApiLoginImagesIdRouteImport.update({
+  id: '/api/login-images/$id',
+  path: '/api/login-images/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMediaIdRoute = ApiMediaIdRouteImport.update({
   id: '/api/media/$id',
   path: '/api/media/$id',
@@ -157,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/profile/$username': typeof ProfileUsernameRoute
   '/story/$storyId': typeof StoryStoryIdRoute
   '/watch/$postId': typeof WatchPostIdRoute
+  '/api/login-images/$id': typeof ApiLoginImagesIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
   '/profile/$username/followers': typeof ProfileUsernameFollowersRoute
@@ -180,6 +187,7 @@ export interface FileRoutesByTo {
   '/profile/$username': typeof ProfileUsernameRoute
   '/story/$storyId': typeof StoryStoryIdRoute
   '/watch/$postId': typeof WatchPostIdRoute
+  '/api/login-images/$id': typeof ApiLoginImagesIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
   '/profile/$username/followers': typeof ProfileUsernameFollowersRoute
@@ -204,6 +212,7 @@ export interface FileRoutesById {
   '/profile/$username': typeof ProfileUsernameRoute
   '/story/$storyId': typeof StoryStoryIdRoute
   '/watch/$postId': typeof WatchPostIdRoute
+  '/api/login-images/$id': typeof ApiLoginImagesIdRoute
   '/api/media/$id': typeof ApiMediaIdRoute
   '/api/media/upload': typeof ApiMediaUploadRoute
   '/profile_/$username/followers': typeof ProfileUsernameFollowersRoute
@@ -229,6 +238,7 @@ export interface FileRouteTypes {
     | '/profile/$username'
     | '/story/$storyId'
     | '/watch/$postId'
+    | '/api/login-images/$id'
     | '/api/media/$id'
     | '/api/media/upload'
     | '/profile/$username/followers'
@@ -252,6 +262,7 @@ export interface FileRouteTypes {
     | '/profile/$username'
     | '/story/$storyId'
     | '/watch/$postId'
+    | '/api/login-images/$id'
     | '/api/media/$id'
     | '/api/media/upload'
     | '/profile/$username/followers'
@@ -275,6 +286,7 @@ export interface FileRouteTypes {
     | '/profile/$username'
     | '/story/$storyId'
     | '/watch/$postId'
+    | '/api/login-images/$id'
     | '/api/media/$id'
     | '/api/media/upload'
     | '/profile_/$username/followers'
@@ -297,6 +309,7 @@ export interface RootRouteChildren {
   PostPostIdRoute: typeof PostPostIdRoute
   ProfileUsernameRoute: typeof ProfileUsernameRoute
   StoryStoryIdRoute: typeof StoryStoryIdRoute
+  ApiLoginImagesIdRoute: typeof ApiLoginImagesIdRoute
   ApiMediaIdRoute: typeof ApiMediaIdRoute
   ApiMediaUploadRoute: typeof ApiMediaUploadRoute
   ProfileUsernameFollowersRoute: typeof ProfileUsernameFollowersRoute
@@ -424,6 +437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WatchPostIdRouteImport
       parentRoute: typeof WatchRoute
     }
+    '/api/login-images/$id': {
+      id: '/api/login-images/$id'
+      path: '/api/login-images/$id'
+      fullPath: '/api/login-images/$id'
+      preLoaderRoute: typeof ApiLoginImagesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/media/$id': {
       id: '/api/media/$id'
       path: '/api/media/$id'
@@ -493,6 +513,7 @@ const rootRouteChildren: RootRouteChildren = {
   PostPostIdRoute: PostPostIdRoute,
   ProfileUsernameRoute: ProfileUsernameRoute,
   StoryStoryIdRoute: StoryStoryIdRoute,
+  ApiLoginImagesIdRoute: ApiLoginImagesIdRoute,
   ApiMediaIdRoute: ApiMediaIdRoute,
   ApiMediaUploadRoute: ApiMediaUploadRoute,
   ProfileUsernameFollowersRoute: ProfileUsernameFollowersRoute,

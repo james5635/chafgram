@@ -92,6 +92,7 @@ public class SecurityConfiguration {
 				// controller/service validate them (Task 4). Header-authenticated
 				// callers still go through the same controller, which requires a member.
 				.requestMatchers(HttpMethod.GET, "/api/v1/media/{id}/bytes").permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/v1/login-images/**").permitAll()
 				.requestMatchers("/error").permitAll()
 				// GraphQL and GraphiQL are public at the HTTP boundary; authorization
 				// is enforced per resolver (class-level @PreAuthorize("isFullyAuthenticated()"),
