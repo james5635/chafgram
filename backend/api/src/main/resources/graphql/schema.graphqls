@@ -25,6 +25,7 @@ type Query {
   post(id: ID!): Post
   storyTray: [StoryGroup!]!
   highlights(username: String!): [Highlight!]!
+  myStoryArchive(month: String!, timezone: String): StoryArchive!
   highlight(id: ID!): HighlightPlayback!
   story(id: ID!): Story!
   storyViewers(storyId: ID!): [StoryViewer!]!

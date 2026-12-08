@@ -1,8 +1,10 @@
 package io.github.james5635.chafgram.social.controller;
 
+import io.github.james5635.chafgram.social.dto.StoryArchiveDto;
 import io.github.james5635.chafgram.social.dto.StoryDto;
 import io.github.james5635.chafgram.social.dto.StoryGroupDto;
 import io.github.james5635.chafgram.social.dto.StoryViewerDto;
+import io.github.james5635.chafgram.social.service.StoryArchiveService;
 import io.github.james5635.chafgram.social.service.StoryService;
 import io.github.james5635.chafgram.social.utils.CurrentMember;
 import org.springframework.graphql.data.method.annotation.Argument;
@@ -17,16 +19,23 @@ import java.util.List;
 public class StoryQueryResolver {
 
 	private final StoryService stories;
+	private final StoryArchiveService archive;
 	private final CurrentMember current;
 
-	public StoryQueryResolver(StoryService stories, CurrentMember current) {
+	public StoryQueryResolver(StoryService stories, StoryArchiveService archive, CurrentMember current) {
 		this.stories = stories;
+		this.archive = archive;
 		this.current = current;
 	}
 
 	@QueryMapping
 	public List<StoryGroupDto> storyTray() {
 		return stories.tray(current.require());
+	}
+
+	@QueryMapping
+	public StoryArchiveDto myStoryArchive(@Argument String month, @Argument String timezone) {
+		return archive.archive(current.require(), month, timezone);
 	}
 
 	@QueryMapping

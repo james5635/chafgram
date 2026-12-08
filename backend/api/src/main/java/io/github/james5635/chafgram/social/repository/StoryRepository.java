@@ -16,6 +16,12 @@ public interface StoryRepository extends JpaRepository<Story, Long> {
 			+ "order by s.createdAt asc, s.id asc")
 	List<Story> findLiveByAuthorIds(@Param("authorIds") Collection<Long> authorIds, @Param("now") Instant now);
 
+	/** The author's expired stories created inside the month window. */
+	@Query("select s from Story s where s.authorId = :authorId and s.expiresAt <= :now "
+			+ "and s.createdAt >= :start and s.createdAt < :end order by s.createdAt desc, s.id desc")
+	List<Story> findArchivedByAuthor(@Param("authorId") Long authorId, @Param("start") Instant start,
+			@Param("end") Instant end, @Param("now") Instant now);
+
 	/** Every story (live or expired) referencing a media asset, for byte authorization. */
 	List<Story> findByMediaId(Long mediaId);
 }

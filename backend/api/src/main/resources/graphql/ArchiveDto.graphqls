@@ -1,0 +1,23 @@
+type StoryInsights {
+  views: Int!
+  replies: Int!
+  shares: Int!
+  exits: Int!
+}
+
+type ArchivedStory {
+  story: Story!
+  insights: StoryInsights!
+}
+
+type StoryArchiveDay {
+  date: String!
+  stories: [ArchivedStory!]!
+  insights: StoryInsights!
+}
+
+type StoryArchive {
+  month: String!
+  days: [StoryArchiveDay!]!
+  insights: StoryInsights!
+}

@@ -15,6 +15,10 @@ public interface StoryViewRepository extends JpaRepository<StoryView, Long> {
 
 	List<StoryView> findByStoryIdOrderByViewedAtDesc(Long storyId);
 
+	/** [storyId, count] for the given stories, one query for the archive. */
+	@Query("select v.storyId, count(v) from StoryView v where v.storyId in :ids group by v.storyId")
+	List<Object[]> countByStoryIds(@Param("ids") Collection<Long> ids);
+
 	/** Idempotent view mark: a repeat tap keeps the single unique row. */
 	@Modifying
 	@Query(value = "INSERT IGNORE INTO story_views (story_id, viewer_id) VALUES (:storyId, :viewerId)",
