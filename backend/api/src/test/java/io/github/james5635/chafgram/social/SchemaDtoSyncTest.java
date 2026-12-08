@@ -110,6 +110,7 @@ class SchemaDtoSyncTest {
 			Map.entry("Workspace", "io.github.james5635.chafgram.identity.dto"),
 			Map.entry("MemberDetail", "io.github.james5635.chafgram.identity.dto"),
 			Map.entry("MediaAsset", "io.github.james5635.chafgram.media.dto"),
+			Map.entry("LoginImage", "io.github.james5635.chafgram.identity.dto"),
 			Map.entry("Conversation", "io.github.james5635.chafgram.messaging.dto"),
 			Map.entry("Message", "io.github.james5635.chafgram.messaging.dto"),
 			Map.entry("SharedStory", "io.github.james5635.chafgram.messaging.dto"),
