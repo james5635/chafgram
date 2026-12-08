@@ -1,5 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useQuery } from '@apollo/client/react'
+import { WorkspaceDocument } from '../generated/graphql'
 import { useI18n } from '../i18n'
 import { BusyOverlay } from './BusyOverlay'
 import { Button } from '@/components/ui/button'
@@ -19,6 +21,11 @@ export default function LoginScreen() {
   const { busy, run } = useBusy()
   const { t, te } = useI18n()
   const busyLabel = t('auth.signingIn')
+  const { data: workspaceData } = useQuery(WorkspaceDocument)
+  // One image per visit: pick once per mount and keep it stable while typing.
+  const [pick] = useState(() => Math.floor(Math.random() * 1000))
+  const images = workspaceData?.workspace.loginImages ?? []
+  const loginImage = images.length > 0 ? images[pick % images.length] : null
 
   async function signIn(event: React.FormEvent) {
     event.preventDefault()
@@ -45,9 +52,24 @@ export default function LoginScreen() {
   return (
     <>
       <span className="sr-only" role="status" aria-live="polite">{busy ? busyLabel : ''}</span>
-      <main className="min-h-[calc(100vh-13rem)] flex items-center justify-center px-4 pb-8 pt-14">
+      <main className="relative flex min-h-dvh items-center justify-center px-4 py-10">
+        {loginImage && (
+          <>
+            <img
+              data-testid="login-background"
+              src={`/api/login-images/${loginImage.mediaId}`}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-[linear-gradient(180deg,rgba(9,20,38,0.35),rgba(9,20,38,0.65))]"
+            />
+          </>
+        )}
         <section
-          className="island-shell rise-in rounded-xl p-8 sm:p-12 max-w-md w-full relative"
+          className="island-shell rise-in relative z-10 w-full max-w-md rounded-2xl p-8 shadow-2xl backdrop-blur-md sm:p-12"
+          style={{ backgroundColor: 'color-mix(in oklab, var(--surface-strong) 82%, transparent)' }}
           aria-busy={busy}
         >
           <div inert={busy ? true : undefined}>

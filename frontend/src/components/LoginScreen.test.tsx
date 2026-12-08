@@ -33,6 +33,27 @@ vi.mock('../lib/auth-client', () => ({
 
 import LoginScreen from './LoginScreen'
 import { I18nProvider } from '../i18n'
+import { WorkspaceDocument } from '../generated/graphql'
+
+const LOGIN_IMAGE = { __typename: 'LoginImage' as const, id: '1', mediaId: '9' }
+const WORKSPACE = {
+  __typename: 'Workspace' as const,
+  name: 'Chafgram',
+  slug: 'chafgram',
+  primaryColor: null,
+  logoMediaId: null,
+  storyTtlHours: 24,
+  storyAutoAdvanceSeconds: 5,
+  loginImages: [] as (typeof LOGIN_IMAGE)[],
+}
+const workspaceMock = (loginImages = WORKSPACE.loginImages) => ({
+  request: { query: WorkspaceDocument },
+  result: { data: { workspace: { ...WORKSPACE, loginImages } } },
+})
+
+function renderLogin(mocks: unknown[] = [workspaceMock()]) {
+  return render(<MockedProvider mocks={mocks as never}><LoginScreen /></MockedProvider>)
+}
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -48,7 +69,7 @@ beforeEach(() => {
 
 describe('Login screen without passkeys', () => {
   it('offers only the password form', () => {
-    render(<LoginScreen />)
+    renderLogin()
 
     expect(screen.queryByRole('button', { name: /Sign in with passkey/ })).not.toBeInTheDocument()
     expect(screen.queryByText(/Passkey sign-in is not available/)).not.toBeInTheDocument()
@@ -57,7 +78,7 @@ describe('Login screen without passkeys', () => {
   })
 
   it('links to registration and no longer mentions invites', () => {
-    render(<LoginScreen />)
+    renderLogin()
 
     expect(screen.getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/register')
     expect(screen.queryByText(/invite/i)).not.toBeInTheDocument()
@@ -72,7 +93,7 @@ describe('Login screen without passkeys', () => {
     })
     const user = userEvent.setup()
 
-    render(<LoginScreen />)
+    renderLogin()
     await user.type(screen.getByLabelText('Email or username'), 'rojame')
     await user.type(screen.getByLabelText('Password'), 'hunter2')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
@@ -88,7 +109,7 @@ describe('Login screen without passkeys', () => {
     mocks.loginRequest.mockResolvedValue({ ok: false, message: 'Wrong credentials' })
     const user = userEvent.setup()
 
-    render(<LoginScreen />)
+    renderLogin()
     await user.type(screen.getByLabelText('Email or username'), 'rojame')
     await user.type(screen.getByLabelText('Password'), 'bad')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
@@ -107,7 +128,7 @@ describe('Login screen without passkeys', () => {
     }>()
     mocks.loginRequest.mockReturnValue(gate.promise)
 
-    render(<LoginScreen />)
+    renderLogin()
     await userEvent.type(screen.getByLabelText('Email or username'), 'rojame')
     await userEvent.type(screen.getByLabelText('Password'), 'hunter2')
 
@@ -141,10 +162,22 @@ describe('Login screen without passkeys', () => {
     expect(region).toHaveAttribute('aria-busy', 'false')
   })
 
+  it('shows a login background photo when one is configured', async () => {
+    renderLogin([workspaceMock([LOGIN_IMAGE])])
+    expect(await screen.findByTestId('login-background')).toHaveAttribute('src', '/api/login-images/9')
+  })
+
+  it('renders the form when the workspace query fails', async () => {
+    renderLogin([])
+
+    expect(await screen.findByLabelText('Password')).toBeInTheDocument()
+    expect(screen.queryByTestId('login-background')).not.toBeInTheDocument()
+  })
+
   it('renders the sign-in form in Japanese when the language is ja', () => {
     localStorage.setItem('language', 'ja')
     render(
-      <MockedProvider mocks={[]}>
+      <MockedProvider mocks={[workspaceMock()] as never}>
         <I18nProvider><LoginScreen /></I18nProvider>
       </MockedProvider>,
     )

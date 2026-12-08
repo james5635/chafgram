@@ -699,4 +699,5 @@ a {
 }
 @media (prefers-reduced-motion: reduce) {
   .watch-heart-burst { animation: none; opacity: 0; }
+  .rise-in { animation: none; }
 }
