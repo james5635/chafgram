@@ -50,7 +50,7 @@ export default function LeftRail({ booted = true }: { booted?: boolean }) {
       className={`fixed left-0 top-0 bottom-0 z-20 flex flex-col border-r border-[var(--line)] bg-[var(--surface)] py-4 backdrop-blur-md ${collapsed ? 'w-16 px-2' : 'w-64 px-3'}`}
       aria-label={t('rail.main')}
     >
-      <div className="mb-4 flex items-center gap-2">
+      <div className={`flex items-center gap-2 ${collapsed ? 'mb-6' : 'mb-4'}`}>
         {!collapsed && (
           <Link
             to="/"
@@ -67,9 +67,9 @@ export default function LeftRail({ booted = true }: { booted?: boolean }) {
           size="icon"
           aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}
           onClick={toggle}
-          className="ml-auto size-8 shrink-0 text-[var(--sea-ink-soft)]"
+          className={`size-8 shrink-0 text-[var(--sea-ink-soft)] ${collapsed ? 'mx-auto' : 'ml-auto'}`}
         >
-          <RailIcon className="h-5 w-5" aria-hidden="true" />
+          <RailIcon className="size-5" aria-hidden="true" />
         </Button>
       </div>
 

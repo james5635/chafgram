@@ -138,7 +138,12 @@ describe('LeftRail', () => {
     expect(screen.getByRole('button', { name: 'Collapse navigation' })).toHaveClass('ml-auto')
 
     fireEvent.click(screen.getByRole('button', { name: 'Collapse navigation' }))
-    expect(screen.getByRole('button', { name: 'Expand navigation' })).toBeInTheDocument()
+    const expand = screen.getByRole('button', { name: 'Expand navigation' })
+    expect(expand).toBeInTheDocument()
+    // Same icon size as the nav links, centered, with breathing room below.
+    expect(expand).toHaveClass('mx-auto')
+    expect(expand.querySelector('svg')).toHaveClass('size-5')
+    expect(expand.parentElement).toHaveClass('mb-6')
     expect(screen.queryByRole('link', { name: 'Chafgram home' })).not.toBeInTheDocument()
     expect(screen.queryByText('Chafgram')).not.toBeInTheDocument()
   })
