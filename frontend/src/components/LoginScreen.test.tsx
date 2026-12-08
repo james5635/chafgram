@@ -202,6 +202,22 @@ describe('Login screen without passkeys', () => {
     expect(await screen.findByTestId('login-background')).toBeInTheDocument()
   })
 
+  it('falls back to the form when the photo never loads', async () => {
+    vi.useFakeTimers()
+    class NeverImage {
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      set src(_value: string) {}
+    }
+    vi.stubGlobal('Image', NeverImage)
+    renderLogin([workspaceMock([LOGIN_IMAGE], LOGIN_IMAGE)])
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(10_100) })
+
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
   it('renders the form when the workspace query fails', async () => {
     renderLogin([])
 

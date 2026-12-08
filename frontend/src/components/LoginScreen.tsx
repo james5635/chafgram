@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { useBusy } from '../hooks/useBusy'
+import { useHydrated } from '../hooks/useHydrated'
 import { setAccessToken } from '../lib/auth-client'
 import { loginRequest } from '../lib/session-server'
 
@@ -21,6 +22,7 @@ export default function LoginScreen() {
   const { busy, run } = useBusy()
   const { t, te } = useI18n()
   const busyLabel = t('auth.signingIn')
+  const hydrated = useHydrated()
   const { data: workspaceData, loading: workspaceLoading } = useQuery(WorkspaceDocument)
   // The admin chooses the artwork; null keeps the default surface.
   const loginImage = workspaceData?.workspace.loginImage ?? null
@@ -32,9 +34,22 @@ export default function LoginScreen() {
     setImageFailed(false)
     if (!loginImage) return
     const image = new Image()
-    image.onload = () => setImageReady(true)
-    image.onerror = () => setImageFailed(true)
+    // A stalled request must never leave the page blank forever.
+    const timer = window.setTimeout(() => setImageFailed(true), 10_000)
+    image.onload = () => {
+      window.clearTimeout(timer)
+      setImageReady(true)
+    }
+    image.onerror = () => {
+      window.clearTimeout(timer)
+      setImageFailed(true)
+    }
     image.src = `/api/login-images/${loginImage.mediaId}`
+    return () => {
+      window.clearTimeout(timer)
+      image.onload = null
+      image.onerror = null
+    }
   }, [loginImage?.mediaId])
 
   async function signIn(event: React.FormEvent) {
@@ -60,9 +75,11 @@ export default function LoginScreen() {
   }
 
   const photoVisible = Boolean(loginImage) && imageReady
-  // With artwork chosen, show nothing until it has loaded: never paint the
-  // default surface first.
-  const waitingForPhoto = workspaceLoading || (Boolean(loginImage) && !imageReady && !imageFailed)
+  // Keep SSR and the first client render identical (the server Apollo cache
+  // may or may not hold the workspace), then hold the page until the chosen
+  // artwork has loaded: never paint the default surface first.
+  const waitingForPhoto = !hydrated || workspaceLoading
+      || (Boolean(loginImage) && !imageReady && !imageFailed)
 
   if (waitingForPhoto) {
     return null
