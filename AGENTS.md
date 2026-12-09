@@ -216,13 +216,16 @@ pnpm run preview           # serve the production build
 - **Frontend:** TypeScript strict; function components; colocate components in
   `src/components/`; routes thin, components dumb; server logic via TanStack Start server
   functions, not ad-hoc fetch wrappers.
-- **Color pattern (60-30-10):** every screen uses 60% dominant `#F8FAFC` Slate White
-  (surfaces), 30% secondary `#0F172A` Deep Charcoal (text/structure), 10% accent `#2563EB`
-  Royal Blue (actions, active nav, focus, badges). Use the tokens in
-  `frontend/src/styles.css` (`--palette-*` anchors, `--tone-*` and `--accent-*` ramps,
-  semantic aliases), never raw hex; status colours (`--danger*`, `--warning*`) are the only
-  documented exception. Dark mode keeps the ratio with the dominance inverted. See
-  `design.md` §5.
+- **UI colour:** use the established palette and semantic tokens in
+  `frontend/src/styles.css` (`design.md` §5) — dominant `#F8FAFC` Slate White for
+  backgrounds and large surfaces, secondary `#0F172A` Deep Charcoal for typography,
+  navigation and structure, accent `#2563EB` Royal Blue selectively for primary actions,
+  interactive elements and highlights. The 60-30-10 split is a guiding principle, not a
+  strict requirement: prioritise hierarchy, usability, contrast and accessibility. Use
+  semantic colours for success/warning/error/info, and allow extra shades where a
+  component needs them (charts, data visualisation, status indicators, illustrations) as
+  long as they do not conflict with the visual identity. Prefer tokens and reusable
+  components over hardcoded values, and keep colour usage consistent across screens.
 - **Commits:** `<type>(<scope>): <subject>` — e.g. `feat(backend): add refresh-token
   rotation`, `fix(db): align media position columns with entity mappings`,
   `docs(docs): split plans into FR/BR`. Types: `feat`, `fix`, `docs`, `refactor`,

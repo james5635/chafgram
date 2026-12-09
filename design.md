@@ -89,22 +89,28 @@ Rules:
 
 ## 5. Color system
 
-**The 60-30-10 rule.** Every surface splits its colour into three roles at a fixed ratio:
+**The 60-30-10 principle.** Colour is organised in three roles, weighted roughly
+60/30/10. It is a design guideline, not a mathematical requirement: hierarchy, contrast
+and the component's purpose decide the final distribution.
 
-| Role | Share | Anchor | Where it goes |
-|------|-------|--------|---------------|
-| Dominant | 60% | `#F8FAFC` Slate White | Page canvas, cards, sheets, dialogs, large surfaces |
-| Secondary | 30% | `#0F172A` Deep Charcoal | Text/ink, borders, dark media surfaces (player, overlays) |
-| Accent | 10% | `#2563EB` Royal Blue | Primary actions, active nav, links, focus ring, unread badges |
+| Role | Anchor | Where it goes |
+|------|--------|---------------|
+| Dominant | `#F8FAFC` Slate White | Backgrounds and spacious surfaces: page canvas, cards, sheets, dialogs |
+| Secondary | `#0F172A` Deep Charcoal | Typography, navigation, borders and structural elements; dark media surfaces |
+| Accent | `#2563EB` Royal Blue | Selectively: primary actions, interactive elements, focus ring, important highlights |
 
 The anchors are declared once in `frontend/src/styles.css` as `--palette-dominant`,
-`--palette-secondary`, `--palette-accent`; every other colour token derives from them:
-`--tone-*` for the Slate White / Deep Charcoal ramps and `--accent-*` for the Royal Blue
-ramp. Never introduce a colour outside these ramps — functional status colours are the
-documented exception (see below).
+`--palette-secondary`, `--palette-accent`; the `--tone-*` and `--accent-*` ramps derive
+from them. They are the base palette: prefer these shades and the semantic tokens before
+introducing a new hue. Additional shades are allowed when a component needs them (charts,
+data visualisation, status indicators, illustrations) as long as they do not conflict
+with the visual identity.
 
-Dark mode keeps the same ratio and inverts the dominance: Deep Charcoal becomes the 60%
-canvas, Slate White returns as the 30% ink, and Royal Blue stays the 10% accent.
+Keep sufficient contrast and accessibility at every step. Use the semantic status tokens
+for success, warning, error and informational states instead of raw palette colours.
+
+Dark mode keeps the roles and inverts the dominance: Deep Charcoal becomes the canvas,
+Slate White returns as the ink, and Royal Blue stays the accent.
 
 Tokens are CSS custom properties on `:root` (light) and the `data-theme` blocks
 (explicit dark), plus a `prefers-color-scheme` fallback for `auto`. Use token names, never
@@ -139,8 +145,8 @@ raw hex, in components.
 
 ### Dark
 
-Dark keeps the ratio with the dominance inverted: the 60% canvas is Deep Charcoal and
-the 30% ink is Slate White.
+Dark keeps the roles with the dominance inverted: the canvas is Deep Charcoal and the
+ink is Slate White.
 
 | Token | Value | Role |
 |-------|-------|------|
@@ -174,28 +180,30 @@ scope the gradient to that component — never to `body`.
 
 ### Status colors
 
-Functional status colours are the one exception to the 60-30-10 palette; they are defined
-as tokens so every screen uses the same values:
+Semantic colours are additions to the base palette for states that must be recognisable,
+and are defined as tokens so every screen uses the same values:
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--danger` / `--danger-ink` | `#c44747` / `#9f3030` | Destructive text and icons |
+| `--danger` / `--danger-ink` | `#c44747` / `#9f3030` | Errors, destructive text and icons |
 | `--danger-tint` / `--danger-line` | 10% / 30% of `--danger` | Error alert fills and borders |
 | `--warning` | `#c17e2a` | Warnings |
 | `--warning-tint` / `--warning-line` | 10% / 30% of `--warning` | Warning alert fills and borders |
-| success | accent-neutral family | Success states reuse ink/accent, never a fourth hue |
-| info | `--brand` | Informational accents |
+| `--success` / `--success-ink` | `#2f7a54` / `#1d5c3d` | Success confirmations |
+| `--success-tint` / `--success-line` | 10% / 30% of `--success` | Success alert fills and borders |
+| `--info` | `var(--accent-600)` | Informational accents |
 
-All status UI uses tinted backgrounds at ~10% alpha with matching 30% alpha borders,
-never solid fills.
+Status UI uses tinted backgrounds at ~10% alpha with matching 30% alpha borders rather
+than solid fills; status colours are never reused as brand or decorative colours.
 
 ### Color hierarchy
 
-**The 60-30-10 rule is the hierarchy.** Accent blue marks the single primary action on a
-surface — filled button, active nav item, link, or unread badge. Together with focus and
-status accents it never exceeds ~10% of a screen; if everything is blue, nothing is.
-Secondary charcoal carries all text and structure; Slate White carries all surfaces.
-Never use blue for static text or decoration.
+**The 60-30-10 principle guides the hierarchy.** Accent blue marks the primary action on
+a surface — filled button, active nav item, link, or unread badge. Keep it selective: if
+everything is blue, nothing is. Secondary charcoal carries text and structure; Slate
+White carries surfaces. Pages may adapt their distribution to their purpose (a video
+player is allowed to be mostly dark; a data screen may need many hues), but they never
+introduce colours that fight the identity. Never use blue for static text or decoration.
 
 Media and content colours (the story overlay text palette, generated placeholder
 gradients, theme-preview swatches) are data rather than UI chrome: inline SVG and

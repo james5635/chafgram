@@ -47,11 +47,14 @@ screen with `LeftRail` + the `lg:pl-64` content offset, optionally with a right 
 All values are CSS custom properties from `design.md` §5 in
 `frontend/src/styles.css`. Use tokens, never raw hex.
 
-**The 60-30-10 rule:** 60% dominant `#F8FAFC` Slate White (surfaces), 30% secondary
-`#0F172A` Deep Charcoal (text/structure), 10% accent `#2563EB` Royal Blue (actions).
-Dark mode keeps the ratio with the dominance inverted. The anchors are
-`--palette-dominant` / `--palette-secondary` / `--palette-accent`; ramps are `--tone-*`
-and `--accent-*`.
+**The 60-30-10 principle:** dominant `#F8FAFC` Slate White for backgrounds and spacious
+surfaces, secondary `#0F172A` Deep Charcoal for typography, navigation and structure,
+accent `#2563EB` Royal Blue used selectively for primary actions and highlights. It is a
+guideline, not a strict requirement — prioritise hierarchy, usability, contrast and
+accessibility, and adapt the distribution to the page's purpose. Additional shades are
+fine for charts, data visualisation, status indicators and illustrations. Dark mode keeps
+the roles with the dominance inverted. The anchors are `--palette-dominant` /
+`--palette-secondary` / `--palette-accent`; ramps are `--tone-*` and `--accent-*`.
 
 | Role | Token | Value | Use |
 |------|-------|-------|-----|
@@ -69,7 +72,10 @@ and `--accent-*`.
 | Header bg | `--header-bg` | `rgba(255,255,255,0.86)` / `rgba(15,23,42,0.86)` | Unused — no global header |
 | Chip | `--chip-bg` / `--chip-line` | — | Pills, brand chip |
 | Link bg hover | `--link-bg-hover` | `rgba(255,255,255,0.9)` / `rgba(30,41,59,0.82)` | Ghost button hover |
-| Danger | `--danger-ink` / `--danger-tint` | `#9f3030` / 10% tint | Errors, destructive actions (status exception) |
+| Danger | `--danger-ink` / `--danger-tint` | `#9f3030` / 10% tint | Errors, destructive actions |
+| Warning | `--warning` / `--warning-tint` | `#c17e2a` / 10% tint | Warnings |
+| Success | `--success-ink` / `--success-tint` | `#1d5c3d` / 10% tint | Success confirmations |
+| Info | `--info` | `#2563eb` | Informational accents |
 
 Typography (design.md §4):
 - **Display/headings**: Fraunces (variable, `opsz` 9–144, weights 500/700). `line-height ≈ 1.02–1.05`. Never below ~1.25rem.

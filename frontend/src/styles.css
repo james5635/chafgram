@@ -22,8 +22,8 @@ html[lang="ja"] {
 }
 
 :root {
-  /* 60-30-10 palette (design.md §5): 60% dominant Slate White,
-     30% secondary Deep Charcoal, 10% accent Royal Blue. */
+  /* Base palette guided by 60-30-10 (design.md §5): dominant Slate
+     White, secondary Deep Charcoal, accent Royal Blue. */
   --palette-dominant: #f8fafc;
   --palette-secondary: #0f172a;
   --palette-accent: #2563eb;
@@ -56,6 +56,11 @@ html[lang="ja"] {
   --warning: #c17e2a;
   --warning-tint: color-mix(in srgb, var(--warning) 10%, transparent);
   --warning-line: color-mix(in srgb, var(--warning) 30%, transparent);
+  --success: #2f7a54;
+  --success-ink: #1d5c3d;
+  --success-tint: color-mix(in srgb, var(--success) 10%, transparent);
+  --success-line: color-mix(in srgb, var(--success) 30%, transparent);
+  --info: var(--accent-600);
 
   --sea-ink: var(--tone-900);
   --sea-ink-soft: var(--tone-600);
