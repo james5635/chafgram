@@ -30,7 +30,7 @@ changed** and is implemented in `frontend/src/`.
 
 | Screen | What changed / added |
 |--------|----------------------|
-| **Landing** (`/welcome`) | Full-page colour chapters with a plain nav (Home · Explore · About anchor, "Sign In" link + "Get Started" button), a two-ink hero statement "Connect. Share. Belong.", a self-hosted privacy chapter, an interactive product chapter (Feed / Stories / Watch / Messages previews), a closing CTA chapter and a tile footer with the wordmark at full width. There is no app shell. |
+| **Landing** (`/welcome`) | Product-led marketing page: plain nav (Home · Explore · About anchor, "Sign In" link + "Get Started" button), a two-line hero "Connect. Share. Belong." beside a real app-window fragment (rail, stories, composer, feed), a surfaces band, the self-hosted promise, a blue closing CTA and a simple footer. There is no app shell. |
 | **Home feed** (`/`) | Unchanged layout; the top card is now a **post prompt** (avatar + "What's on your mind?", no Post button) that opens the composer in a **modal dialog**; the left rail ends with a **user chip** (avatar + name + `@handle` + chevron) instead of a Create Post button. |
 | **Explore** (`/explore`) | Grid of **public photo posts** from all members (followed or not) with real signed images; static tab pills, no Suggested Topics panel. |
 | **Profile** (`/profile/:username`) | Added a **cover photo** banner with an overlapping avatar (real image via the signed `Member.avatarUrl`, initials fallback), Edit Profile button below the cover on your own profile (`/profile/me`), stats row, Posts/Replies/Media/Likes tabs; right rail has **About** (live location, link, joined date) and **Skills** panels. **Edit Profile** opens a modal dialog (full-screen below `sm`) for display name, bio, avatar, location, link and skills; saving shows a "Profile updated" toast. |
@@ -297,23 +297,25 @@ Three-column layout: **left rail / content column / right rail**. Content column
 
 ### 4.1 Welcome (`/welcome`)
 
-A public marketing page of full-bleed colour chapters, built from the 60-30-10 palette
-(`design.md` §5). It always uses the light anchors - like the login artwork it is a brand
-surface, not a themed app screen. No app shell, no global header.
+A public marketing page with a product-led, airy composition built on the app
+tokens (`design.md` §5). No app shell; it has its own plain header and footer.
 
-**Chapters, in order:**
+**Sections, in order:**
 
-| Chapter | Field | Content |
-|---------|-------|---------|
-| 1. Statement | Slate White | Plain nav (wordmark, Home · Explore · About, Sign In link, Get Started button); two-line `h1` in Fraunces, line one in a pale ink and line two in full ink; supporting column bottom-right with the subtitle, [Get Started] and a "Learn More ↓" anchor to the product chapter |
-| 2. Privacy | Deep Charcoal | `h2` in the dominant ink, then the self-hosted paragraph and the open-source / self-hosted / no-telemetry / your-storage line in the right columns |
-| 3. Product | Slate White | `h2`, intro, and a vertical `Tabs` (Feed / Stories / Watch / Messages): each trigger is a label + one-sentence description, the panel is a `data-ui` interface fragment of that surface (post card, story frame, vertical video, conversation) |
-| 4. Close | Royal Blue | `h2` "Your company feed starts here.", one paragraph, white [Get Started] button and a white Sign In link |
-| Footer | Slate White | Board of tiles: statement tile, link tile, accent tile linking to `/register`, then a full-width charcoal tile with the wordmark at display size |
+| Section | Content |
+|---------|---------|
+| Header | Wordmark (accent disc + name); Home · Explore · About; Sign In link; Get Started button |
+| Hero | Two-line `h1` in Fraunces (left, 5 columns), subtitle, [Get Started] + "Learn More ↓", storage line; right (7 columns) a `data-ui` app-window fragment: workspace bar with a "Private workspace" pill, icon nav rail with an active Home item and member chip, stories rings, composer, two posts (text and photo) |
+| Surfaces | Tone-100 band: `h2`, then "Feed. Stories. Watch. Messages." at display size and the intro sentence |
+| Privacy | `h2` "Nothing leaves your building." in the left columns; the self-hosted paragraph and storage line on the right |
+| Close | Brand-blue band: `h2`, paragraph, white [Get Started] button and a white Sign In link |
+| Footer | Wordmark, link row, copyright + footer note |
 
-**Motion:** hero lines rise in on load (staggered); sections use a scroll-driven
-`view()` rise where supported; stage switches cross-fade. All of it is CSS-only and
-disabled under `prefers-reduced-motion`.
+The app-window fragment is real HTML with real labels (not a grey-bar dashboard)
+and is the page's main picture.
+
+**Motion:** hero blocks rise in on load (staggered); later sections use the
+scroll-driven `view()` rise. CSS-only, disabled under `prefers-reduced-motion`.
 
 **Flow:** [Get Started] → `/register` (open signup, BR-1.5) → auto sign-in → `/onboarding`.
 [Sign In] → `/login`.

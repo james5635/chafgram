@@ -599,9 +599,6 @@ a {
   animation: welcome-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.welcome-swap {
-  animation: welcome-rise 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
 
 @media (prefers-reduced-motion: no-preference) {
   .welcome-reveal {
@@ -613,8 +610,7 @@ a {
 
 @media (prefers-reduced-motion: reduce) {
   .welcome-rise,
-  .welcome-reveal,
-  .welcome-swap {
+  .welcome-reveal {
     animation: none;
   }
 }

@@ -1,6 +1,6 @@
 import { MockedProvider } from '@apollo/client/testing/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
@@ -82,15 +82,18 @@ describe('Welcome screen', () => {
     expect(screen.getByText(/open source and self-hosted/)).toBeInTheDocument()
   })
 
-  it('switches the product preview between surfaces', () => {
+  it('shows a real fragment of the product in the hero', () => {
     renderScreen(<Welcome />)
 
-    expect(screen.getByText(/Sprint review moved to 3pm/)).toBeInTheDocument()
+    expect(screen.getByText('Acme HQ')).toBeInTheDocument()
+    expect(screen.getByText('Private workspace')).toBeInTheDocument()
+    expect(screen.getByText('Sprint review moved to 3pm. Slides are in the team drive.')).toBeInTheDocument()
+    expect(screen.getByText('The new plants survived the move.')).toBeInTheDocument()
+  })
 
-    fireEvent.click(screen.getByRole('tab', { name: /Stories/ }))
-    expect(screen.getByText('All-hands at 10:00, room 4B.')).toBeInTheDocument()
+  it('names the four surfaces', () => {
+    renderScreen(<Welcome />)
 
-    fireEvent.click(screen.getByRole('tab', { name: /Messages/ }))
-    expect(screen.getByText('Do you have the Q4 deck?')).toBeInTheDocument()
+    expect(screen.getByText('Feed. Stories. Watch. Messages.')).toBeInTheDocument()
   })
 })
