@@ -57,6 +57,7 @@ docs/architecture.md  Architecture (system design)
 docs/development-workflow.md  Setup, dev loop, DB, testing, verification
 product.md    Product definition
 design.md     Design system
+docs/design-tokens.md  Token reference (palette, ramps, semantic aliases)
 AGENTS.md     Guide for AI agents and contributors
 ```
 

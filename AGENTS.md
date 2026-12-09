@@ -24,6 +24,7 @@ docs/architecture.md  Architecture (system design)
 docs/development-workflow.md  Setup, dev loop, DB, testing, verification
 product.md  Product definition (what/who/why, goals, non-goals)
 design.md   Design system (tokens, components, motion, a11y)
+docs/design-tokens.md  Token reference (palette anchors, ramps, semantic aliases, shadcn bridge)
 docs/web-ui.md   Responsive web UI spec (desktop/tablet + mobile web tracks)
 docs/mobile-app-ui.md  Native app UI spec (React Native/Expo, proposal)
 docs/superpowers/  Git-ignored local designs and plans from superpowers skills (not shipped)
