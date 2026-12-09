@@ -98,9 +98,11 @@ build: backend::build frontend::build
 # Run backend and frontend tests (backend tests are hermetic — Testcontainers MySQL)
 test: backend::test frontend::test
 
-# Verify the repo is healthy: run just test and just build
+check: backend::check frontend::check
+
+# Verify the repo is healthy: run just check, just test and just build
 # (run before pushing or on a fresh clone)
-verify: test build
+verify: check test build
 
 # Remove build artifacts in backend and frontend (not node_modules, not .agents, not sources)
 clean: backend::clean frontend::clean

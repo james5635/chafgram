@@ -3,7 +3,8 @@
 # Generate GraphQL types/documents from the backend schema (never hand-edit output)
 generate:
     pnpm run generate
-
+check:
+    pnpm run typecheck
 # Install frontend dependencies from the lockfile
 install:
     pnpm install --frozen-lockfile
@@ -18,6 +19,7 @@ build:
 
 # Run frontend tests with Vitest
 test:
+    pnpm run pretest
     pnpm run test
 
 # Verify the frontend is healthy: run tests and build the production bundle

@@ -8,6 +8,8 @@ dev:
 # Run backend tests (hermetic — Testcontainers MySQL)
 test:
     ./gradlew :api:test :seed:test
+check:
+    ./gradlew :api:classes :seed:classes
 
 # Build the backend production jar
 build:
